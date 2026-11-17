@@ -100,3 +100,8 @@ The router composed consumer repeats explicit host policy, ID middleware, error 
 Gorelease executed outside module go.mod in a temporary production-source copy with `GOWORK=off GOPROXY=off /private/tmp/go-engine-tools/gorelease -base=none -version=v0.1.0`: exit0, valid first-version semantic version, no published base comparison. No tags/proxies or dependency updates.
 
 E1 complete (approved contract/inventory/docs); E2 complete locally for stated profiles; E3 complete in-memory HTTP plus explicit loopback/TLS lifecycle; E4 stdlib-only module/minimal and real composed offline graphs pass; E5 first-version gorelease passes for router; E6 proposed independent v0.1.0 unapproved, unreleased/- retained; E7 real-tag consumers deferred. make all was not executed or claimed; requested individual root checks were. No production legacy edit, commit, push, tag or release dispatch. Existing L1 work is not attributed to L2.
+
+
+## L8 / D58.2 follow-up
+
+ServerConfig.Validate exposes the existing validator without changed defaults/order. Serve/ServeListener use the same method. An Accept failure now also drains admitted connections; net.Pipe/synctest regression preserves the original cause. Local Go1.27.4 darwin/arm64 race/count10 at default GOMAXPROCS and1, vet and router consumer regression passed (preset evidence/router-regression.log). No existing assertions weakened. D56.5 subsequently approves v0.1.0; publication/E7 remain L21.

@@ -439,3 +439,16 @@ Checks estáticos realmente ejecutados: conteo1130 filas,1071 identificadores ú
 Cambios preparatorios limitados a RELEASING.md, matriz local ignorada docs/modularization/parity.md, harness/legacy-inventory (estado/README) y receta versionable telemetry/otel/MIGRATION.md. El descarte de wrappers mantiene pendientes los constructores/config/clientes nativos/health/lifecycle y semánticas propias que aún no están implementados; los consumidores heredados no se migraron por reclasificar. La regla D56.4 de aceptar el release final ya publicado queda registrada pero su ajuste de código se difiere al gate con los tags realmente acreditados; no se rebaja hoy el preflight de versiones futuras.
 
 Lista de commits preparados: **ninguno de retirada**. No se toca example/presets/familias/providers/pkg/harness de comparación, go.mod/go.sum raíz, go.work, modules.tsv ni workflows. Sin git add/reset/checkout/commit/push/tag, sin reescritura de historial. No archivos con " 2" tocados. Antes de L7 deben cerrarse los lotes y588 filas pendientes, documentar las rupturas, restaurar una toolchain completa y acreditar tags/E7/CI/make all. La aprobación de las11 decisiones ya está registrada y no se vuelve a pedir.
+
+
+## L8 — D58 local acceptance (2026-11-17)
+
+Initial entry HEAD42dccd3f8051a238a57201efbca6e727c13ab0c7 and resumed user commit9ad4b71350b79eefa177d47ffd30892b586a9bb3 both had clean porcelain status. D56 is committed. L8 changes are separate from L10; no index/commit/push/tag operations. Go1.27.4 full stdlib at /Users/seven/sdk/go1.27.4; macOS ARM64 only. Existing golangci-lint2.14.0 (builtGo1.27.4) located in the Go build cache; no download needed.
+
+D58/D58.1–D58.4 approved: preset owns its HTTP servers/listeners only; external resources stay caller-owned. Router.ServerConfig.Validate delegates the unchanged validation. The preset and app-http harness are catalog/workspace registered. Full contract, inventory, commands, source/evidence hashes and results: presets/httpapi/RELEASE_NOTES.md.
+
+PASS: preset race/count5 plus generic quick race/count20 default/1/4+vet; deps/consumers/stress/fuzz30s/bench; app-http race/count5+vet; router race/count10 default/1+vet and consumer regression; related operations/errors/health/logging consumers; modules validate/lint-lists; make lint, lint-arch, lint-docs, check-modules, test. Final stress injects alternating failures on actual loopback TCP listeners and verifies peer drainage/closure. No Linux/CI execution claimed. No make all result claimed.
+
+Inventory check passes; only preset/http.Options promoted with an identifier migration row. Totals: migrated10, rupture228, planned587, approved discard305 (1130 total). Legacy example integrations remain planned. guides remains L10b.
+
+E1–E4 locally complete. E5 gorelease executed outside project go.mod, blocked by unpublished health@v0.0.0/sibling dependencies offline; no fake tags/proxies. E6 v0.1.0 approved D56.5, publication L21. E7 deferred to real publication. No legacy production deleted/changed.

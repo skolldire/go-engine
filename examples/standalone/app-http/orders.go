@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -87,6 +88,11 @@ func routes(store orderStore, responder *routererrors.Responder, log *slog.Logge
 			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 			decoder.DisallowUnknownFields()
 			if err := decoder.Decode(&o); err != nil || o.ID == "" || o.Item == "" || o.AmountCents < 0 {
+				fail(w, r, errInput)
+				return
+			}
+			var extra any
+			if err := decoder.Decode(&extra); err != io.EOF {
 				fail(w, r, errInput)
 				return
 			}

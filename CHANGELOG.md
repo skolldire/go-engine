@@ -10,6 +10,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Experimental (not released)
 
+- L8 D58 version2 candidate: explicit httpapi assembly, separate operational server, single-use Run/RunListeners and memory HTTP example without engine. Router adds ServerConfig.Validate and drains admitted connections on Accept failure; not published.
+
 - L5 D54/D55 candidates, closing wave 2: `validation` for structs with injected rules, no global validator and errors without values; `config/yaml`, a strict YAML source for `config` with bounded alias expansion and exact numbers, independent of Viper; not released.
 
 - L4 D53 candidates: stdlib `httpclient` for a single origin with bounded transport, response size limit, whole-request timeout and explicit redirects, plus the optional `httpclient/resty` adapter with resty retry off; resilience and observability composed from outside, independent consumers; not released.

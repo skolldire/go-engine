@@ -22,7 +22,7 @@ func TestOrdersAndOperations(t *testing.T) {
 	for _, tt := range []struct {
 		method, path, body string
 		status             int
-	}{{"POST", "/orders", `{"id":"1","item":"book","amount_cents":200}`, 201}, {"GET", "/orders/1", "", 200}, {"GET", "/orders/missing", "", 404}, {"POST", "/orders", `{"id":""}`, 400}} {
+	}{{"POST", "/orders", `{"id":"1","item":"book","amount_cents":200}`, 201}, {"GET", "/orders/1", "", 200}, {"GET", "/orders/missing", "", 404}, {"POST", "/orders", `{"id":""}`, 400}, {"POST", "/orders", `{"id":"2","item":"book"}{}`, 400}} {
 		w := httptest.NewRecorder()
 		app.Handler().ServeHTTP(w, httptest.NewRequest(tt.method, "http://localhost"+tt.path, strings.NewReader(tt.body)))
 		if w.Code != tt.status || w.Header().Get("X-Request-ID") == "" {

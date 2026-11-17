@@ -14,4 +14,20 @@ Manual serving is also supported: pass Handler/OperationsHandler and their serve
 
 See the independent minimal/composed consumers and examples/standalone/app-http. The example uses memory orders, caller-owned health/logging/error responses, no drivers or legacy packages. OnPanic must publish only a generic problem and handle writer failures without a second response. D56.7 instrumentation remains an explicit ecosystem otelhttp recipe. Version0.1.0 is approved by D56.5, publication/E7 remain L21.
 
-See RELEASE_NOTES.md for actual executed checks and outstanding validation; this candidate is not yet fully validated or published.
+The local functional validation is complete for the documented macOS ARM64 profile. See RELEASE_NOTES.md for commands, results and distribution limitations; publication remains L21.
+
+
+For caller-managed serving, create the listener yourself and pass the handler and
+configuration together (operations can be served independently the same way):
+
+```go
+ln, err := net.Listen("tcp", app.ServerConfig().Listen)
+if err != nil {
+    return err
+}
+return router.ServeListener(ctx, app.ServerConfig(), ln, app.Handler())
+```
+
+This single-server recipe leaves coordination of multiple servers to the caller;
+use Run or RunListeners for the preset's two-server coordination. Build the
+application before opening listeners so construction failures own no I/O.

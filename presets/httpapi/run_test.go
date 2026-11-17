@@ -18,6 +18,7 @@ type testListener struct {
 	once, enterOnce sync.Once
 	failure         error
 	closes          atomic.Int64
+	closeErr        error
 }
 
 func (l *testListener) Accept() (net.Conn, error) {
@@ -30,7 +31,7 @@ func (l *testListener) Accept() (net.Conn, error) {
 }
 func (l *testListener) Close() error {
 	l.once.Do(func() { l.closes.Add(1); close(l.closed) })
-	return nil
+	return l.closeErr
 }
 func (l *testListener) Addr() net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)} }
 func listener() *testListener {
@@ -108,29 +109,30 @@ func TestFailureCancelsPeerAndOnce(t *testing.T) {
 	})
 }
 func TestRunSecondBindFailure(t *testing.T) {
-	occupied, e := net.Listen("tcp", "127.0.0.1:0")
-	if e != nil {
-		t.Fatal(e)
+	a := app(t, operationsConfig(), Dependencies{})
+	api := listener()
+	cause := errors.New("second bind failed")
+	calls := 0
+	err := a.run(context.Background(), func(network, address string) (net.Listener, error) {
+		calls++
+		if calls == 1 {
+			return api, nil
+		}
+		return nil, cause
+	})
+	if !errors.Is(err, cause) || calls != 2 || api.closes.Load() != 1 {
+		t.Fatal(err, calls, api.closes.Load())
+	}
+	occupied, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
 	}
 	defer occupied.Close()
-	probe, e := net.Listen("tcp", "127.0.0.1:0")
-	if e != nil {
-		t.Fatal(e)
+	cfg := config()
+	cfg.Server.Listen = occupied.Addr().String()
+	if err := app(t, cfg, Dependencies{}).Run(context.Background()); err == nil {
+		t.Fatal("occupied API port accepted")
 	}
-	addr := probe.Addr().String()
-	_ = probe.Close()
-	c := operationsConfig()
-	c.Server.Listen = addr
-	c.OperationsServer.Listen = occupied.Addr().String()
-	a := app(t, c, Dependencies{})
-	if e := a.Run(context.Background()); e == nil {
-		t.Fatal("occupied ops accepted")
-	}
-	again, e := net.Listen("tcp", addr)
-	if e != nil {
-		t.Fatal("API listener retained", e)
-	}
-	_ = again.Close()
 }
 func TestRunLoopback(t *testing.T) {
 	a := app(t, operationsConfig(), Dependencies{Routes: []Route{{Method: "GET", Pattern: "/", Handler: respond("api")}}})
@@ -168,12 +170,56 @@ func TestRunLoopback(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+type failingTCP struct {
+	net.Listener
+	failure error
+	closed  atomic.Bool
+}
+
+func (l *failingTCP) Accept() (net.Conn, error) {
+	if l.failure != nil {
+		return nil, l.failure
+	}
+	return l.Listener.Accept()
+}
+func (l *failingTCP) Close() error { l.closed.Store(true); return l.Listener.Close() }
+func TestJoinedServerAndCloseErrors(t *testing.T) {
+	a := app(t, operationsConfig(), Dependencies{})
+	api, ops := listener(), listener()
+	first, second := errors.New("accept cause"), errors.New("close cause")
+	api.failure = first
+	ops.closeErr = second
+	e := a.RunListeners(context.Background(), api, ops)
+	if !errors.Is(e, first) || !errors.Is(e, second) {
+		t.Fatal(e)
+	}
+}
 func TestStressRun(t *testing.T) {
 	if os.Getenv("PRESETSHTTPAPI_STRESS") != "1" {
 		t.Skip("separate server campaign")
 	}
-	for range 10 {
+	for round := range 10 {
 		TestRunLoopback(t)
-		TestFailureCancelsPeerAndOnce(t)
+		api, e := net.Listen("tcp", "127.0.0.1:0")
+		if e != nil {
+			t.Fatal(e)
+		}
+		ops, e := net.Listen("tcp", "127.0.0.1:0")
+		if e != nil {
+			_ = api.Close()
+			t.Fatal(e)
+		}
+		a, b := &failingTCP{Listener: api}, &failingTCP{Listener: ops}
+		cause := errors.New("injected accept failure")
+		if round%2 == 0 {
+			a.failure = cause
+		} else {
+			b.failure = cause
+		}
+		e = app(t, operationsConfig(), Dependencies{}).RunListeners(context.Background(), a, b)
+		if !errors.Is(e, cause) || !a.closed.Load() || !b.closed.Load() {
+			t.Fatal("incomplete failure shutdown", e)
+		}
 	}
 }

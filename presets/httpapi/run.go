@@ -38,7 +38,8 @@ func closeListeners(api, ops net.Listener) error {
 
 // Run binds both listeners before serving. It owns only those listeners/servers,
 // drains both on cancellation/failure and joins their errors. Execution is single-use.
-func (a *Application) Run(ctx context.Context) error {
+func (a *Application) Run(ctx context.Context) error { return a.run(ctx, net.Listen) }
+func (a *Application) run(ctx context.Context, bind func(string, string) (net.Listener, error)) error {
 	if ctx == nil {
 		return fmt.Errorf("%w: ctx", ErrInvalidCall)
 	}
@@ -48,13 +49,13 @@ func (a *Application) Run(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return nil
 	}
-	api, e := net.Listen("tcp", a.cfg.Server.Listen)
+	api, e := bind("tcp", a.cfg.Server.Listen)
 	if e != nil {
 		return e
 	}
 	var ops net.Listener
 	if a.cfg.EnableOperations {
-		ops, e = net.Listen("tcp", a.cfg.OperationsServer.Listen)
+		ops, e = bind("tcp", a.cfg.OperationsServer.Listen)
 		if e != nil {
 			return errors.Join(e, api.Close())
 		}
