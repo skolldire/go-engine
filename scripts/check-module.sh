@@ -139,8 +139,9 @@ stress(){
  run stress env "${prefix}STRESS=1" "$stress_env=1" go test -race -run '^TestStress' -v -count=3 -timeout=180s ./...
 }
 fuzz(){
- local target duration package owner label
+ local target duration package owner label minimize
  duration=$(setting FUZZ_TIME "$(option fuzz-time)");duration=${duration:-30s}
+ minimize=$(option fuzz-minimize-time)
  : > "$results/fuzz-packages.tsv"
  while IFS= read -r package;do
   go test -list '^Fuzz' "$package" | awk -v p="$package" '/^Fuzz[A-Za-z0-9_]+$/{print $0 "\t" p}' >> "$results/fuzz-packages.tsv"
@@ -148,7 +149,11 @@ fuzz(){
  [[ -s "$results/fuzz-packages.tsv" ]] || { echo "$dir: no fuzz target found" >&2;return 1; }
  while IFS=$'\t' read -r target owner;do
   label="fuzz-$target";[[ ! -e "$results/$label.log" ]] || label="$label-${owner//\//_}"
-  run "$label" go test -run '^$' -fuzz "^$target$" -fuzztime="$duration" -parallel=2 "$owner"
+  if [[ -n "$minimize" ]];then
+   run "$label" go test -run '^$' -fuzz "^$target$" -fuzztime="$duration" -fuzzminimizetime="$minimize" -parallel=2 "$owner"
+  else
+   run "$label" go test -run '^$' -fuzz "^$target$" -fuzztime="$duration" -parallel=2 "$owner"
+  fi
  done < "$results/fuzz-packages.tsv"
 }
 bench(){ local duration;duration=$(setting BENCH_TIME "$(option bench-time)");run benchmarks go test -run '^$' -bench . -benchmem -benchtime="${duration:-500ms}" -count=3 -timeout=180s ./...; }

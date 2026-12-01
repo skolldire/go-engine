@@ -14,21 +14,34 @@ import (
 	"github.com/skolldire/go-engine/config"
 )
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	Path     string
+	// Path supplies path for Config; the enclosing type defines validation and ownership.
+	Path string
+	// MaxBytes bounds bytes under the enclosing configuration contract.
 	MaxBytes int64
+	// Required supplies required for Config; the enclosing type defines validation and ownership.
 	Required bool
 }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
 type Dependencies struct {
-	FS     fs.FS
+	// FS is the caller-supplied filesystem; the source does not select a global directory.
+	FS fs.FS
+	// Reader supplies reader for Dependencies; the enclosing type defines validation and ownership.
 	Reader func(context.Context) (io.ReadCloser, error)
 }
+
+// Source loads a configuration document using ctx; the loader copies the returned tree before publication.
 type Source struct {
 	cfg  Config
 	deps Dependencies
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config { return Config{MaxBytes: 1 << 20, Required: true} }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (c Config) Validate() error {
 	if c.Path == "" {
 		return &config.ConfigError{Field: "path", Reason: "must be nonempty"}
@@ -38,6 +51,8 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
+
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config, deps Dependencies) (config.Source, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -56,12 +71,16 @@ func New(cfg Config, deps Dependencies) (config.Source, error) {
 	}
 	return &Source{cfg: cfg, deps: deps}, nil
 }
+
+// String returns the underlying profile name without normalization.
 func (s *Source) String() string {
 	if s == nil {
 		return "json"
 	}
 	return "json:" + s.cfg.Path
 }
+
+// Load loads the explicit source using ctx and returns its document or original I/O/parse cause; it performs no global configuration lookup.
 func (s *Source) Load(ctx context.Context) (document config.Document, err error) {
 	if ctx == nil {
 		return nil, config.ErrNilContext

@@ -22,3 +22,29 @@ After: construct `router.New(router.Config{AllowedHosts: []string{"api.example.c
 Operational routes are not automatically mounted in the neutral router or chi. `operations.New(operations.DefaultConfig(), operations.Dependencies{Health: registry})` can be served separately with an explicit internal listener. WriteTimeout must exceed MaxProfileDuration when enabling profiling. Do not expose diagnostics or profiling merely because an application profile string permits it.
 
 Recovery requires an explicit callback and does not replace already-started responses. ErrAbortHandler is rethrown. Timeout only cancels context; it does not send a504 or forcibly terminate a handler. Request IDs are untrusted unless acceptance is deliberately enabled. Host and CORS policy are not authentication.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:yaml.router` | router.New / Config / Serve | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `cap:router.cors` | router.New / Config / Serve | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `cap:router.realip` | router.New / Config / Serve | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `cap:router.run-signals-hooks` | router.New / Config / Serve | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App` | *router.Mux + ServerConfig | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.AddRoute` | Mux.Handle | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.HandleFunc` | Mux.Handle con http.HandlerFunc | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.Mount` | Mux.Handle con patrón de subárbol nativo | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.RegisterShutdownHook` | Sin equivalente: cierre explícito del ensamblador | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.Run` | router.Serve / ServeListener | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.Use` | Mux.Use antes de Freeze | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.App.WithMiddleware` | Mux.Use antes de Freeze | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.Config` | router.Config + ServerConfig | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.Cors` | router.CORS | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.NewService` | router.New | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.RouterOption` | Config y Dependencies explícitas del caller | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.Service` | *router.Mux / http.Handler | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |
+| `pkg/router.WithLogger` | Sin equivalente: middleware de acceso del caller | AllowedHosts obligatorio, middleware explícito y Freeze antes de servir; sin PORT/SCOPE implícitos. |

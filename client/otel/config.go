@@ -8,23 +8,43 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+// ErrInvalidConfig identifies invalid client telemetry configuration. Match it with errors.Is; returned errors may wrap additional private causes.
 var ErrInvalidConfig = errors.New("invalid client telemetry configuration")
 
-type ConfigError struct{ Field, Reason string }
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "client/otel: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
+	// InstrumentationName is the required API instrumentation scope name.
 	InstrumentationName string `mapstructure:"instrumentation_name" json:"instrumentation_name"`
 }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
 type Dependencies struct {
+	// TracerProvider is the optional borrowed API trace provider, never a global fallback.
 	TracerProvider trace.TracerProvider
-	MeterProvider  metric.MeterProvider
-	IsFailure      func(error) bool
+	// MeterProvider is the optional borrowed API metric provider, never a global fallback.
+	MeterProvider metric.MeterProvider
+	// IsFailure optionally classifies non-nil operation errors for trace status, without publishing error text.
+	IsFailure func(error) bool
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config { return Config{} }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	if cfg.InstrumentationName == "" {
 		return &ConfigError{Field: "InstrumentationName", Reason: "is required"}

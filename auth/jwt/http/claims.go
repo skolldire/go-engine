@@ -42,9 +42,13 @@ func copyClaims(c jwt.Claims) jwt.Claims {
 	}
 	return c
 }
+
+// ContextWithClaims returns a derived context containing a deep copy of the JSON claims tree. The caller must supply a non-nil context.
 func ContextWithClaims(ctx context.Context, c jwt.Claims) context.Context {
 	return context.WithValue(ctx, claimsKey{}, copyClaims(c))
 }
+
+// ClaimsFromContext returns an independent copy of claims installed in ctx, or false when absent.
 func ClaimsFromContext(ctx context.Context) (jwt.Claims, bool) {
 	if ctx == nil {
 		return jwt.Claims{}, false

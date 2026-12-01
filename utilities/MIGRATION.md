@@ -37,3 +37,27 @@ Empty→local; dev-local→local; " API-PROD "→prod; contest/prod-→ErrUnknow
 There is no defaults package. cmp.Or checks Go zero values, not whitespace: legacy DefaultString/CoalesceString treated whitespace-only strings as empty through IsEmptyString. Preserve that policy with an explicit strings.TrimSpace check when needed; do not promise automatic equivalence. Likewise check err!=nil before fmt.Errorf("context: %w",err), since old WrapError(nil,...) returned nil.
 
 Outer copies are shallow, and pointer identity is explicit. No helper clones arbitrary graphs, controls callbacks or adds resource ownership. Root/engine migration and removing old helpers are later tasks.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/utilities/app_profile.GetProfileByScope` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.GetScopeValue` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.IsLocalProfile` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.IsProdProfile` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.IsStageProfile` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.IsTestProfile` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.Local` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.Prod` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.Stage` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/app_profile.Test` | profile.ParseScope / Profile.IsLocal, IsTest, IsStage, IsProd | La aplicación lee SCOPE; último token normalizado, desconocido es error. |
+| `pkg/utilities/helpers.CleanSpaces` | utilities/profile, text, collections ou pointers | Sin entorno implícito; perfiles validados, Truncate en runes y helpers retirados en favor de stdlib. |
+| `pkg/utilities/helpers.CoalescePtr` | utilities/profile, text, collections ou pointers | Sin entorno implícito; perfiles validados, Truncate en runes y helpers retirados en favor de stdlib. |
+| `pkg/utilities/helpers.Filter` | utilities/profile, text, collections ou pointers | Sin entorno implícito; perfiles validados, Truncate en runes y helpers retirados en favor de stdlib. |
+| `pkg/utilities/helpers.Find` | utilities/profile, text, collections ou pointers | Sin entorno implícito; perfiles validados, Truncate en runes y helpers retirados en favor de stdlib. |
+| `pkg/utilities/helpers.Map` | utilities/profile, text, collections ou pointers | Sin entorno implícito; perfiles validados, Truncate en runes y helpers retirados en favor de stdlib. |
+| `pkg/utilities/helpers.Truncate` | text.Truncate | Cuenta runes, sufijo incluido; deja de cortar bytes. |

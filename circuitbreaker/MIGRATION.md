@@ -28,3 +28,26 @@ Caller classifies nonnil operation errors. Nonremote errors are Ignored, not Suc
 Logging moves to future explicit wrappers. Future composition is retry outside breaker per attempt, not legacy resilience's breaker outside retry. Classify ErrOpen/ErrProbeLimit as Stop in retry. Unknown publication/commit outcome needs Reconcile, never a blind retry. Each application owns replay safety, timeout budget and SDK retry settings.
 
 Proposed first version circuitbreaker/v0.1.0 is a local candidate. Manifests, publication and real-tag consumers are deferred; local replaces are not proof that go get resolves tags.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/utilities/circuit_breaker.CircuitBreaker` | *circuitbreaker.Breaker | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.CircuitBreaker.Execute` | circuitbreaker.Execute[T] / Breaker.Run | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.CircuitBreaker.State` | Breaker.State | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.CircuitBreaker.StateAsString` | string(Breaker.State()) | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.Config` | circuitbreaker.Config | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBFailureRateThreshold` | DefaultConfig().FailureRate | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBInterval` | DefaultConfig().Interval | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBMaxRequests` | DefaultConfig().HalfOpenMax | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBName` | Sin nombre implícito; identidad del caller | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBRequestThreshold` | DefaultConfig().RequestThreshold | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.DefaultCBTimeout` | DefaultConfig().OpenTimeout | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.Dependencies` | circuitbreaker.Dependencies | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.ErrCircuitOpen` | circuitbreaker.ErrOpen | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.ErrTooManyCalls` | circuitbreaker.ErrProbeLimit | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |
+| `pkg/utilities/circuit_breaker.NewCircuitBreaker` | circuitbreaker.New | Admisión y generaciones explícitas, clasificación del caller; panics propagados, sin logger interno. |

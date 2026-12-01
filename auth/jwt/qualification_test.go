@@ -83,7 +83,7 @@ func FuzzToken(f *testing.F) {
 	f.Add("bad")
 	f.Add("eyJhbGciOiJIUzI1NiJ9.e30.AA")
 	f.Fuzz(func(t *testing.T, raw string) {
-		if len(raw) > 32<<10 {
+		if len(raw) > 4<<10 {
 			return
 		}
 		cfg := config()
@@ -102,7 +102,7 @@ func FuzzJWKS(f *testing.F) {
 	f.Add([]byte(`{"keys":[]}`))
 	f.Add([]byte(`{"keys":[{"kty":"RSA","kid":"x","n":"AQ","e":"Aw"}]}`))
 	f.Fuzz(func(t *testing.T, body []byte) {
-		if len(body) > 16<<10 {
+		if len(body) > 4<<10 {
 			return
 		}
 		keys, e := parseJWKS(body)

@@ -22,3 +22,20 @@ After: construct `router.New(router.Config{AllowedHosts: []string{"api.example.c
 Operational routes are not automatically mounted in the neutral router or chi. `operations.New(operations.DefaultConfig(), operations.Dependencies{Health: registry})` can be served separately with an explicit internal listener. WriteTimeout must exceed MaxProfileDuration when enabling profiling. Do not expose diagnostics or profiling merely because an application profile string permits it.
 
 Recovery requires an explicit callback and does not replace already-started responses. ErrAbortHandler is rethrown. Timeout only cancels context; it does not send a504 or forcibly terminate a handler. Request IDs are untrusted unless acceptance is deliberately enabled. Host and CORS policy are not authentication.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:router.ping-pprof-health` | operations.New | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler` | http.Handler de operations.New | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler.DepsHandler` | GET /deps del handler operativo | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler.HealthHandler` | GET /ready del handler operativo | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler.LiveHandler` | GET /live del handler operativo | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler.ReadyHandler` | GET /ready del handler operativo | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.HTTPHandler.Routes` | operations.New (rutas fijas) | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/health.NewHTTPHandler` | operations.New | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |
+| `pkg/router.PingResponse` | DTO privado de GET /ping (sin tipo exportado) | Handler separado y activación explícita; JSON público sin Err, Value ni Stack. |

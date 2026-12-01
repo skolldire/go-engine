@@ -1,0 +1,26 @@
+module github.com/skolldire/go-engine/engine/providers/gorm
+
+go 1.27.4
+
+require (
+	github.com/skolldire/go-engine/config v0.0.0
+	github.com/skolldire/go-engine/database/gorm v0.0.0
+	github.com/skolldire/go-engine/engine v0.0.0
+	gorm.io/gorm v1.31.2
+)
+
+require (
+	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/jinzhu/inflection v1.0.0 // indirect
+	github.com/jinzhu/now v1.1.5 // indirect
+	github.com/skolldire/go-engine/database/atomic v0.0.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
+)
+
+replace github.com/skolldire/go-engine/database/gorm => ../../../database/gorm
+
+replace github.com/skolldire/go-engine/engine => ../../../engine
+
+replace github.com/skolldire/go-engine/config => ../../../config
+
+replace github.com/skolldire/go-engine/database/atomic => ../../../database/atomic

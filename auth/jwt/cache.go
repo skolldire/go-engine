@@ -15,6 +15,8 @@ type flight struct {
 	err     error
 	unknown bool
 }
+
+// Verifier verifies tokens against explicit issuer/audience and bounded JWKS policy; the HTTP client remains borrowed.
 type Verifier struct {
 	cfg        Config
 	client     *http.Client
@@ -26,6 +28,7 @@ type Verifier struct {
 	unknownErr error
 }
 
+// NewVerifier validates and copies configuration and the borrowed HTTP client without network requests or background refresh.
 func NewVerifier(cfg Config, deps Dependencies) (*Verifier, error) {
 	if e := cfg.Validate(); e != nil {
 		return nil, e
@@ -86,6 +89,8 @@ func (v *Verifier) start(ctx context.Context, unknown bool) *flight {
 	}()
 	return f
 }
+
+// Refresh forces a coalesced JWKS refresh. Waiters honor their own context; the shared fetch has an independent RefreshTimeout.
 func (v *Verifier) Refresh(ctx context.Context) error {
 	if ctx == nil {
 		return ErrNilContext

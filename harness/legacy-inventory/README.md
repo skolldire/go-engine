@@ -23,3 +23,13 @@ A matrix row is a Markdown table row whose first cell is the identifier in backt
 `check` fails (exit 1) when an identifier has no row, has more than one, a row names something that is not an exported legacy identifier, or a status is unknown. It prints the count per status for identifiers and capabilities. It does not judge whether a status is right; that is the matrix's evidence column.
 
 The parity matrix lives in `docs/`, which is git-ignored, so the check runs locally and is not part of CI.
+
+
+## D57 — Evidencia de las guías
+
+Después de cada lote, ejecutar check y `GOWORK=off go run . guides ../.. ../../docs/modularization/parity.md`. guides exige que cada MIGRADO CON RUPTURA enlace una guía que contenga el identificador completo (incluidas capacidades); cada MIGRADO debe enlazar un archivo _test.go existente con la función Test indicada en el texto del enlace. Imprime todos los identificadores que faltan y sale con1. No prueba equivalencia semántica ni reemplaza la revisión de la tabla. Tests de mutación verifican guía sin identificador y test eliminado y función Test eliminada.
+
+Run `GOWORK=off go run . aws-api ../..` from this module to check the
+compiler's exported types of the new AWS modules. The checker permits SDK
+types through a Raw method and checks aliases, type arguments and nested
+exported members.

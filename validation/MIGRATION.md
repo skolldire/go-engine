@@ -4,7 +4,7 @@ The legacy `pkg/utilities/validation` and its consumers (`aws/pkg/clients/sns`, 
 
 | Legacy `pkg/utilities/validation` | `validation` |
 |---|---|
-| `NewValidator()` returning `*validator.Validate` | `New(cfg, deps)` returning `*validation.Validator` and an error |
+| `NewValidator()` returning `*validator.Validate` | `playground.New(cfg, deps)` returning `validation.Validator` and an error |
 | the library's type as the public API | no library type exposed |
 | `SetGlobalValidator` / `GetGlobalValidator` | none; an instance is built and injected |
 | json tag names, always | `FieldNames`: `"json"` (default) or `"go"` |
@@ -25,7 +25,7 @@ err := v.Struct(req)
 After:
 
 ```go
-v, err := validation.New(validation.DefaultConfig(), validation.Dependencies{})
+v, err := playground.New(validation.DefaultConfig(), validation.Dependencies{})
 // handle err; then pass v to the handlers or services that validate
 err = v.Struct(ctx, &req)
 ```
@@ -37,7 +37,7 @@ err = v.Struct(ctx, &req)
 The legacy validator registered `not_empty` (a string that is not blank after trimming) and discarded the registration error. It is not built in here. Either register it:
 
 ```go
-v, err := validation.New(cfg, validation.Dependencies{Rules: map[string]validation.Rule{
+v, err := playground.New(cfg, validation.Dependencies{Rules: map[string]validation.Rule{
 	"not_empty": func(_ context.Context, value any, _ string) bool {
 		s, ok := value.(string)
 		return ok && strings.TrimSpace(s) != ""
@@ -87,3 +87,15 @@ if errors.As(err, &failed) {
 - **`json:"-"` fields** are named by their Go name in paths; the legacy tag-name function did the same.
 - **`Var` has no counterpart.** The three AWS clients validate single values with `GetGlobalValidator().Var(value, "required,email")`. This package validates structs. To move such a check, declare a small struct with the tag, or keep the check as direct code. Those clients are not migrated by this lot.
 - **Registering a rule over a built-in name is refused.** With the library, `RegisterValidation("email", fn)` silently replaces the built-in rule.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:validation.not-empty` | playground.New | Validador de instancia explícito; sin registro global mutable. |
+| `pkg/utilities/validation.GetGlobalValidator` | Variable validation.Validator del caller | No existe singleton ni setter global. |
+| `pkg/utilities/validation.NewValidator` | playground.New | Validador de instancia explícito; sin registro global mutable. |
+| `pkg/utilities/validation.SetGlobalValidator` | Sin setter global: inyección explícita | No existe singleton ni setter global. |

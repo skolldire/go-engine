@@ -11,13 +11,18 @@ import (
 	"github.com/skolldire/go-engine/router"
 )
 
+// RequestIDConfig controls explicit request ID generation and whether incoming identifiers are trusted.
 type RequestIDConfig struct {
-	Header         string
+	// Header names the HTTP header selected explicitly by configuration.
+	Header string
+	// AcceptIncoming explicitly opts into trusting valid incoming request IDs.
 	AcceptIncoming bool
-	Generate       func() string
+	// Generate optionally generates request IDs; callback panics propagate.
+	Generate func() string
 }
 type idKey struct{}
 
+// RequestIDFrom returns the request ID installed in ctx, or false when absent.
 func RequestIDFrom(ctx context.Context) (string, bool) {
 	if ctx == nil {
 		return "", false
@@ -36,6 +41,8 @@ func validID(s string) bool {
 	}
 	return true
 }
+
+// RequestID validates options and builds middleware that generates or explicitly accepts a bounded request ID and exposes it in context and response headers.
 func RequestID(cfg RequestIDConfig) (router.Middleware, error) {
 	if cfg.Header == "" {
 		cfg.Header = "X-Request-ID"
@@ -72,6 +79,8 @@ func RequestID(cfg RequestIDConfig) (router.Middleware, error) {
 		})
 	}, nil
 }
+
+// Recover returns recovery middleware for the supplied callback. It requires onPanic, relays http.ErrAbortHandler and cannot undo a committed response.
 func Recover(onPanic func(http.ResponseWriter, *http.Request, any)) (router.Middleware, error) {
 	if onPanic == nil {
 		return nil, &router.ConfigError{Field: "onPanic", Reason: "is required"}
@@ -90,6 +99,8 @@ func Recover(onPanic func(http.ResponseWriter, *http.Request, any)) (router.Midd
 		})
 	}, nil
 }
+
+// Timeout builds middleware that derives a deadline context. Nonpositive durations are invalid; it never writes a timeout response.
 func Timeout(d time.Duration) (router.Middleware, error) {
 	if d <= 0 {
 		return nil, &router.ConfigError{Field: "d", Reason: "must be positive"}

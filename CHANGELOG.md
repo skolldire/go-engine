@@ -10,6 +10,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Experimental (not released)
 
+- D59 / L11: explicit SQL pools and transactions, PostgreSQL/MySQL/MariaDB/SQLite adapters, injected pgx configuration, SQL configuration conversion and independent real-engine qualification.
+
+- D57 (L10/L10b/L10c): named configuration instances and Snapshot.Keys, structural confmigrate, identifier migration guides and evidence checker, public API documentation with scoped lint, and bounded JWT fuzz minimization.
+
 - L8 D58 version2 candidate: explicit httpapi assembly, separate operational server, single-use Run/RunListeners and memory HTTP example without engine. Router adds ServerConfig.Validate and drains admitted connections on Accept failure; not published.
 
 - L5 D54/D55 candidates, closing wave 2: `validation` for structs with injected rules, no global validator and errors without values; `config/yaml`, a strict YAML source for `config` with bounded alias expansion and exact numbers, independent of Viper; not released.

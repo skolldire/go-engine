@@ -32,6 +32,7 @@ import (
 // is part of the contract and documented in the README.
 const maxExpandedNodes = 100_000
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
 	// Path is opened in FS; with a Reader it only names the source.
 	Path string `mapstructure:"path" json:"path"`
@@ -44,7 +45,9 @@ type Config struct {
 
 // Dependencies takes exactly one of FS or Reader.
 type Dependencies struct {
-	FS     fs.FS
+	// FS is the caller-supplied filesystem; the source does not select a global directory.
+	FS fs.FS
+	// Reader supplies reader for Dependencies; the enclosing type defines validation and ownership.
 	Reader func(context.Context) (io.ReadCloser, error)
 }
 
@@ -54,8 +57,10 @@ type Source struct {
 	deps Dependencies
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config { return Config{MaxBytes: 1 << 20, Required: true} }
 
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (c Config) Validate() error {
 	if c.Path == "" {
 		return &config.ConfigError{Field: "path", Reason: "must be nonempty"}
@@ -85,6 +90,7 @@ func New(cfg Config, deps Dependencies) (config.Source, error) {
 	return &Source{cfg: cfg, deps: deps}, nil
 }
 
+// String returns the underlying profile name without normalization.
 func (s *Source) String() string {
 	if s == nil {
 		return "yaml"
@@ -92,6 +98,7 @@ func (s *Source) String() string {
 	return "yaml:" + s.cfg.Path
 }
 
+// Load loads the explicit source using ctx and returns its document or original I/O/parse cause; it performs no global configuration lookup.
 func (s *Source) Load(ctx context.Context) (document config.Document, err error) {
 	if ctx == nil {
 		return nil, config.ErrNilContext

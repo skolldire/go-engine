@@ -71,6 +71,8 @@ func validateDateTypes(m tokenjwt.MapClaims) bool {
 	}
 	return true
 }
+
+// Verify verifies the bounded token against configured algorithms, claims and cached asymmetric keys. Returned claims are independent copies; errors never include the token.
 func (v *Verifier) Verify(ctx context.Context, raw string) (Claims, error) {
 	if ctx == nil {
 		return Claims{}, ErrNilContext

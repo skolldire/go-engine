@@ -10,18 +10,31 @@ import (
 	"github.com/skolldire/go-engine/config/internal/textvalue"
 )
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
+	// Bindings supplies bindings for Config; the enclosing type defines validation and ownership.
 	Bindings map[string]string
+	// Required supplies required for Config; the enclosing type defines validation and ownership.
 	Required []string
 }
-type Dependencies struct{ Env func(string) (string, bool) }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
+type Dependencies struct {
+	// Env is the explicit environment lookup; no process environment is consulted unless the caller injects it.
+	Env func(string) (string, bool)
+}
+
+// Source loads a configuration document using ctx; the loader copies the returned tree before publication.
 type Source struct {
 	bindings map[string]string
 	required map[string]bool
 	lookup   func(string) (string, bool)
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config { return Config{} }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (c Config) Validate() error {
 	if len(c.Bindings) == 0 {
 		return &config.ConfigError{Field: "bindings", Reason: "must be nonempty"}
@@ -50,6 +63,8 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
+
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config, deps Dependencies) (config.Source, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -66,7 +81,11 @@ func New(cfg Config, deps Dependencies) (config.Source, error) {
 	}
 	return source, nil
 }
+
+// String returns the underlying profile name without normalization.
 func (s *Source) String() string { return "env" }
+
+// Load loads the explicit source using ctx and returns its document or original I/O/parse cause; it performs no global configuration lookup.
 func (s *Source) Load(ctx context.Context) (config.Document, error) {
 	if ctx == nil {
 		return nil, config.ErrNilContext

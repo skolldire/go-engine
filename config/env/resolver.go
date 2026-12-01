@@ -9,6 +9,7 @@ import (
 
 type environmentResolver struct{ lookup func(string) (string, bool) }
 
+// Resolver returns the explicit environment resolver; resolution occurs only when the loader requests a reference.
 func Resolver(lookup func(string) (string, bool)) (config.Resolver, error) {
 	if lookup == nil {
 		return nil, &config.ConfigError{Field: "env", Reason: "lookup is required"}

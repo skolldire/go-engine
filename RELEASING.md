@@ -388,10 +388,10 @@ Registradas por instrucción del usuario el 2026-11-17. Las once decisiones est�
 | D56.4 | Último release heredado v0.30.0 para los10 tags de release-plan.sh. Usuario los crea/publica con version.yml desde master sin módulos nuevos. feature/split debe aceptar esa versión ya publicada sin desactivar el preflight de versiones futuras; ajuste pendiente antes del retiro, sin crear tags aquí. |
 | D56.5 | Versiones nuevas aprobadas: v0.1.0 para todos los módulos nuevos y v1.0.0 para concurrency. Publicación L21 en orden de dependencias, bases client/retry/config/httpclient/auth/jwt primero. La aprobación E6 no prueba publicación/E7; no se promociona el catálogo ni se reescriben requires/publica nada en este preflight bloqueado. |
 | D56.6 | Ola3b aprobada para L9–L17. No equivale a lotes implementados/commiteados. |
-| D56.7 | Instrumentación HTTP de servidor mediante receta de otelhttp del ecosistema, sin módulo propio. pkg/telemetry/otel.NewMiddleware se clasifica MIGRADO CON RUPTURA y enlaza guía que nombra ese identificador. |
+| D56.7 | El cierre entrega router/otel como decorador, con providers y propagación inyectados. La guía nombra pkg/telemetry/otel.NewMiddleware. |
 | D56.8 | Instancias con nombre como mapa: redis: {instances: {cache: ...}}; herramienta de conversión de archivos heredados. Sin fuente de compatibilidad para listas. Implementación/conversor L10 pendiente, se reclasifica el antiguo HUECO como PLANIFICADO. |
 | D56.9 | D33: MariaDB en database/mysql, Flavor(mysql\|mariadb), default mysql y Capabilities(flavor). SQLite en database/sqlite con modernc.org/sqlite sin CGO; TxLock=immediate, Pool.MaxOpen=1 cuando ReadOnly=false; segundo pool ReadOnly con TxLock=deferred para lecturas paralelas. Implementación pendiente. |
-| D56.10 | AWS migra solo operaciones con uso demostrado más semántica propia D56.1; resto por cliente nativo. Descartar wrappers no afirma que sus consumidores ya estén migrados. |
+| D56.10 | L17 («AWS fácil») sustituye a L17a, L17b y L18. Los clientes por servicio exponen puertos de Go. Las funciones heredadas sin equivalente tienen descarte y orientación en la guía del módulo. |
 | D56.11 | Quitar testkit/logging, testkit/context y testkit/httpclient/resty de ola6. Se conservan los testkits de adaptadores que queden en L19. |
 
 
@@ -452,3 +452,425 @@ PASS: preset race/count5 plus generic quick race/count20 default/1/4+vet; deps/c
 Inventory check passes; only preset/http.Options promoted with an identifier migration row. Totals: migrated10, rupture228, planned587, approved discard305 (1130 total). Legacy example integrations remain planned. guides remains L10b.
 
 E1–E4 locally complete. E5 gorelease executed outside project go.mod, blocked by unpublished health@v0.0.0/sibling dependencies offline; no fake tags/proxies. E6 v0.1.0 approved D56.5, publication L21. E7 deferred to real publication. No legacy production deleted/changed.
+
+
+## L10 — D57 (preflight y ejecución)
+
+2026-11-17, feature/split HEAD9ad4b71350b79eefa177d47ffd30892b586a9bb3. Estado inicial: cambios L8 staged en CHANGELOG.md, MIGRATION.md, RELEASING.md, examples/standalone/app-http, presets/httpapi y router/RELEASE_NOTES.md; listado íntegro conservado en evidencia local. No quedan cambios preparatorios L4/L5/L6/D56 sin commit. El índice de L8 se preserva; L10 permanece sin stage, con secciones separadas al tocar documentos compartidos. No se altera código heredado.
+
+Go1.27.4 local en /Users/seven/sdk/go1.27.4, GOTOOLCHAIN=local, GOROOT completo (src/fmt y go test fmt pasan), macOS ARM64. No se descargan toolchains/dependencias. git ls-remote --tags origin refs/tags/*v0.30.0 ejecutado con acceso de red: sin coincidencias; no se crea ningún tag. D56.4 sigue condicionado a publicación real.
+
+Inventario check pasa inicialmente:1071 identificadores+59 capacidades,587 PLANIFICADO (556+31). Desglose inicial sin solapamiento por ruta/capacidad: AWS238, NoSQL89, SQL76, mensajería45, gRPC40, builder44, telemetría11, resto44. AWS/NoSQL no mantienen métodos simples de reenvío planificados: siguen Config, constructores, interfaz/cliente nativo, lifecycle, providers y presign/semántica propia. No se reclasifica como implementado por tener decisión aprobada.
+
+D57 aprobada: convención de secciones en config/README.md; Snapshot.Keys, conversor estructural tools/confmigrate, guía task_executor; guides y documentación pública. Precisión adicional aprobada: Kafka heredado es una Config única y se mueve a kafka.instances.default con aviso sin valores. No se altera su producción.
+
+Tras cada lote ejecutar harness/legacy-inventory check y guides; el segundo comprueba identificadores completos en guías y existencia de tests enlazados. Medición L10b real:224 de228 filas con ruptura no nombraban el identificador completo en su guía enlazada; no124. Las238 filas MIGRADO/CON RUPTURA pasan ahora guides.
+
+| Heredado | Nuevo | Forma |
+|---|---|---|
+| redis_clients | redis.instances | varias |
+| memcached_clients | memcached.instances | varias |
+| mongodb_clients | mongodb.instances | varias |
+| sqlc_clients | sql.instances | varias |
+| sql_clients | gorm.instances | varias |
+| kafka | kafka.instances.default | única heredada → instancia default |
+| rabbitmq_clients | rabbitmq.instances | varias |
+| grpc_client | grpc_client.instances | varias |
+| grpc_server | grpc_server | una |
+| rest | httpclient.instances | varias |
+| aws | aws | una |
+| s3_clients | s3.instances | varias |
+| sqs_clients | sqs.instances | varias |
+| sns_clients | sns.instances | varias |
+| ses_clients | ses.instances | varias |
+| ssm_clients | ssm.instances | varias |
+| dynamo_clients | dynamodb.instances | varias |
+| cognito | auth_jwt | una |
+| telemetry | telemetry | una |
+| router | router | una |
+| log | logging | una |
+| health | health | una |
+
+
+### Cierre local de L10/L10b/L10c — 2026-11-17
+
+Durante el lote se observó el commit externo de L8 `09b9b16` (no realizado por el agente). Se conservó el índice y los cambios D57 permanecen sin stage. El estado inicial íntegro era:
+
+```text
+M  CHANGELOG.md
+M  MIGRATION.md
+M  RELEASING.md
+M  examples/standalone/app-http/README.md
+A  examples/standalone/app-http/RELEASE_NOTES.md
+M  examples/standalone/app-http/main_test.go
+M  examples/standalone/app-http/orders.go
+M  presets/httpapi/CHANGELOG.md
+A  presets/httpapi/EVIDENCE.sha256
+M  presets/httpapi/MIGRATION.md
+M  presets/httpapi/README.md
+M  presets/httpapi/RELEASE_NOTES.md
+A  presets/httpapi/SOURCES.sha256
+M  presets/httpapi/run.go
+M  presets/httpapi/run_test.go
+M  router/RELEASE_NOTES.md
+```
+
+Implementación: Snapshot.Keys con orden/copias/errores; convención de22 secciones verificada contra ConfigKey y engine; confmigrate independiente con yaml.Node, CLI sin sobrescribir entrada, -check,22 secciones golden, example heredado, comentarios/anchors, nombres/duplicados y fuzz idempotente. Los campos de adaptadores siguen sin traducirse. Alias usado directamente como sección múltiple que requiere reestructuración se rechaza de forma explícita; referencias a anchors movidos se conservan. Presupuesto interno1MiB y profundidad128. Decisiones internas registradas, sin nueva API de librería.
+
+D57/L10b:224 de228 guías enlazadas no nombraban el identificador completo al empezar. Tablas añadidas por identificador, revisadas con sustitutos concretos; guía task_executor versionada y enlazada. `guides` prueba rutas de evidencia y exige identificador completo o test enlazado existente. Incluye mutaciones de guía sin identificador, test ausente y función Test eliminada del archivo enlazado. Ahora239 filas de evidencia pasan:10 MIGRADO y229 CON RUPTURA. Matriz final1130 filas:1071 identificadores+59 capacidades;10 MIGRADO,229 MIGRADO CON RUPTURA,586 PLANIFICADO,305 DESCARTE APROBADO,0 HUECO,0 DESCARTE PROPUESTO. Solo cap:engine.named-instances-yaml se promueve; providers L20 pendientes. Desglose y lista de327 filas AWS/NoSQL pendientes, sin recrear DTOs/operaciones por mera existencia: harness/legacy-inventory/D57_PREFLIGHT.md.
+
+L10c: comentarios de paquete en doc.go y de exportados, campos y métodos de interfaces en todos los módulos nuevos no-harness. Revisión con go doc de sus paquetes. Comparación normalizada de AST en52 archivos de producción contra el baseline L8 confirma equivalencia (se ignoran comentarios/posiciones y agrupación equivalente de campos); Keys, harness y conversor son cambios funcionales explícitos aparte. revive2.14.0 se limita a exported/package-comments, enable-default-rules=false, sin stuttering; exclusiones del layout heredado fijo y harnesses. Los módulos futuros heredan las reglas sin una allowlist de módulos nuevos. Mutación: exportado sin comentario en config falla con ambas reglas; el mismo archivo en pkg/engine pasa por exclusión. No se silencia la regla globalmente ni se toca Makefile/workflows.
+
+JWT fuzz: semillas pequeñas originales conservadas; entradas de FuzzToken/FuzzJWKS pasan de32/16KiB a4KiB, sin cambiar límites productivos. Medida previa10s/2workers: FuzzToken175129 ejecuciones, FuzzJWKS41682 (varios intervalos0/sec). Solo acotar tamaño siguió mostrando pausas (173610 y18085). Se añade dato genérico `fuzz-minimize-time=100x` para auth/jwt. Campaña final10s por target: Token238630, JWKS238018, JOSE219395, todos PASS. El corpus/cache cambia entre campañas: no es una comparación de throughput ni SLA. Comando reproducible: AUTHJWT_FUZZ_TIME=10s make check-module M=auth/jwt MODE=fuzz. Otros módulos omiten el nuevo flag y conservan el default de Go. Compatibilidad Bash3.2: rama explícita sin expandir arrays vacíos bajo nounset.
+
+Comandos finales ejecutados (GOTOOLCHAIN=local, GOWORK=off, GOPROXY=off; Go1.27.4 darwin/arm64; linter existente2.14.0 construido con Go1.27.4):
+
+```sh
+make check-module M=config MODE=quick
+make check-module M=config MODE=fuzz
+scripts/check-module.sh config consumers
+scripts/check-module.sh config/viper consumers
+scripts/check-module.sh config/yaml consumers
+make check-module M=tools/confmigrate MODE=quick
+make check-module M=tools/confmigrate MODE=fuzz
+scripts/check-module.sh tools/confmigrate deps
+# tools/confmigrate: go test -race -count=5 ./...; golden y CLI incluidos
+make check-module M=auth/jwt MODE=quick
+AUTHJWT_FUZZ_TIME=10s make check-module M=auth/jwt MODE=fuzz
+# harness/legacy-inventory: go test -race -count=5 ./...
+# go run . check ../.. ../../docs/modularization/parity.md
+# go run . guides ../.. ../../docs/modularization/parity.md
+scripts/modules.sh validate
+scripts/modules.sh lint-lists
+make all
+make test
+```
+
+Todos los anteriores pasan en sus ejecuciones finales. Quick genérico incluye race/count20 con GOMAXPROCS default/1/4 y vet. Config: cinco targets fuzz30s,1086545/490538/1278841/1862034/214123 ejecuciones; confmigrate FuzzConversion30s,194359 ejecuciones, PASS. No se atribuyen resultados a Linux/CI. make all incluye lint/arch/docs/versiones, verificadores básicos, test y example heredado; make test además se ejecutó separado.
+
+Incidencias corregidas y reejecutadas: primer go mod tidy del conversor necesitó las sumas YAML ya existentes en raíz (sin actualizar versión); expansión de array vacío en Bash3.2 se sustituyó por rama explícita; un proceso que leía check-module mientras se editaba obtuvo error sintáctico transitorio y se repitió tras estabilizarlo. La primera regresión global en sandbox no pudo bindear loopback; make all y make test finales se repitieron con ese acceso y terminaron0. No se omiten tests por esas incidencias.
+
+D56.4: consulta remota real sin tags v0.30.0 coincidentes, check-module-versions final pasa con preflight estricto. No se desactiva ni modifica el check para permitir una versión futura ya publicada. No se crea tag ni versión. El conversor permanece unreleased/-, candidato v0.1.0 bajo D56.5; publicación L21.
+
+Logs locales ignorados: tools/confmigrate/evidence/l10; no son entregables versionados. Comandos/resultados se conservan aquí y en RELEASE_NOTES de config y confmigrate. Hashes de fuentes/evidencia en harness/legacy-inventory/D57_SOURCES.sha256 y D57_EVIDENCE.sha256. docs/modularization/parity.md/configuration.md siguen como entradas locales ignoradas; decisiones/tabla/resultados tienen copias versionadas en este documento y config/README.md. Sin commit, push, tags, modificaciones al índice ni borrado heredado.
+
+
+## L11 — preflight y propuesta D59 (2026-11-23)
+
+Solo diseño, pendiente de aprobación. feature/split HEAD09b9b16. Go1.27.4 local darwin/arm64, GOROOT=/Users/seven/sdk/go1.27.4; src/fmt completo, GOTOOLCHAIN=local go test fmt PASS. harness check PASS (1071 identificadores+59 capacidades;586 PLANIFICADO), guides PASS239. example go list -m confirma pgx/v5 v5.11.0; raíz GOWORK=off no lo selecciona. MySQL/modernc no resueltos: selección de versiones pendiente, sin descarga. database/sqlc conserva mattn SQLite v1.14.52 y GORM queda L12. go doc BeginTx/Commit/DB.Close y código pgx stdlib/pgconn revisados; parser pgx lee PG*/service/passfile, aislamiento pendiente.
+
+Cambios L10 staged preservados sin operaciones sobre índice. Diseño independiente: proposals/L11-D59-SQL.md, con inventario, API propuesta, divergencias del contrato local y decisiones pendientes. No implementación, catálogo/workspace/conversor modificados, motores iniciados ni aceptación funcional atribuida a los módulos nuevos. No commit/push/tags ni workflows. Estado inicial íntegro:
+
+```text
+M  .golangci.yml
+M  CHANGELOG.md
+M  RELEASING.md
+M  auth/jwt/MIGRATION.md
+M  auth/jwt/cache.go
+M  auth/jwt/config.go
+A  auth/jwt/doc.go
+M  auth/jwt/http/MIGRATION.md
+M  auth/jwt/http/claims.go
+M  auth/jwt/http/config.go
+A  auth/jwt/http/doc.go
+M  auth/jwt/http/middleware.go
+M  auth/jwt/qualification_test.go
+M  auth/jwt/verify.go
+M  circuitbreaker/MIGRATION.md
+M  circuitbreaker/circuitbreaker.go
+A  circuitbreaker/doc.go
+M  client/MIGRATION.md
+M  client/client.go
+A  client/doc.go
+A  client/logging/doc.go
+M  client/logging/logging.go
+M  client/otel/MIGRATION.md
+M  client/otel/config.go
+A  client/otel/doc.go
+M  client/otel/otel.go
+A  concurrency/MIGRATION.md
+M  concurrency/batch.go
+M  concurrency/concurrency.go
+M  concurrency/config.go
+A  concurrency/doc.go
+M  concurrency/errors.go
+M  concurrency/future.go
+M  concurrency/limiter.go
+M  concurrency/pool.go
+M  config/CHANGELOG.md
+M  config/MIGRATION.md
+M  config/README.md
+M  config/RELEASE_NOTES.md
+M  config/config.go
+M  config/decode.go
+A  config/doc.go
+A  config/env/doc.go
+M  config/env/env.go
+M  config/env/resolver.go
+A  config/internal/paths/doc.go
+M  config/internal/paths/path.go
+A  config/internal/textvalue/doc.go
+M  config/internal/textvalue/value.go
+A  config/json/doc.go
+M  config/json/json.go
+A  config/keys.go
+A  config/keys_test.go
+A  config/viper/doc.go
+M  config/viper/viper.go
+A  config/yaml/doc.go
+M  config/yaml/yaml.go
+M  go.work
+A  harness/legacy-inventory/D57_EVIDENCE.sha256
+A  harness/legacy-inventory/D57_PREFLIGHT.md
+A  harness/legacy-inventory/D57_SOURCES.sha256
+M  harness/legacy-inventory/README.md
+A  harness/legacy-inventory/guides.go
+A  harness/legacy-inventory/guides_test.go
+M  harness/legacy-inventory/main.go
+M  health/MIGRATION.md
+A  health/doc.go
+M  health/evaluate.go
+M  health/health.go
+M  httpclient/MIGRATION.md
+M  httpclient/client.go
+M  httpclient/config.go
+A  httpclient/doc.go
+A  httpclient/resty/doc.go
+M  httpclient/resty/resty.go
+M  logging/MIGRATION.md
+M  logging/config.go
+A  logging/doc.go
+M  modules.tsv
+M  presets/httpapi/config.go
+A  presets/httpapi/doc.go
+A  ratelimit/doc.go
+M  ratelimit/ratelimit.go
+M  resilience/MIGRATION.md
+A  resilience/doc.go
+M  resilience/resilience.go
+M  retry/MIGRATION.md
+A  retry/doc.go
+M  retry/retry.go
+M  router/MIGRATION.md
+M  router/chi/MIGRATION.md
+M  router/chi/chi.go
+A  router/chi/doc.go
+A  router/doc.go
+M  router/errors.go
+M  router/errors/MIGRATION.md
+M  router/errors/config.go
+A  router/errors/doc.go
+M  router/errors/write.go
+A  router/middleware/doc.go
+M  router/middleware/middleware.go
+M  router/mux.go
+M  router/operations/MIGRATION.md
+A  router/operations/doc.go
+M  router/operations/operations.go
+M  router/policy.go
+M  router/server.go
+M  scripts/check-module.sh
+M  scripts/modules.sh
+M  scripts/modules/README.md
+M  scripts/modules/overrides.tsv
+M  telemetry/otel/MIGRATION.md
+A  telemetry/otel/doc.go
+M  telemetry/otel/provider.go
+A  tools/confmigrate/CHANGELOG.md
+A  tools/confmigrate/MIGRATION.md
+A  tools/confmigrate/README.md
+A  tools/confmigrate/RELEASE_NOTES.md
+A  tools/confmigrate/doc.go
+A  tools/confmigrate/go.mod
+A  tools/confmigrate/go.sum
+A  tools/confmigrate/main.go
+A  tools/confmigrate/main_test.go
+A  tools/confmigrate/testdata/all-sections.input.yaml
+A  tools/confmigrate/testdata/all-sections.output.yaml
+A  tools/confmigrate/testdata/example.input.yaml
+A  tools/confmigrate/testdata/example.output.yaml
+A  tools/confmigrate/testdata/structure.input.yaml
+A  tools/confmigrate/testdata/structure.output.yaml
+M  utilities/MIGRATION.md
+M  utilities/collections/collections.go
+A  utilities/collections/doc.go
+A  utilities/pointers/doc.go
+M  utilities/pointers/pointers.go
+A  utilities/profile/doc.go
+M  utilities/profile/profile.go
+A  utilities/text/doc.go
+M  utilities/text/text.go
+M  validation/MIGRATION.md
+A  validation/doc.go
+M  validation/validation.go
+```
+
+
+### L11 — implementación autorizada, 2026-11-23
+D59 y precisiones de versiones/ConnConfig aprobadas por el usuario. L10 staged preservado. Docker CLI existe, daemon Colima no disponible (socket ausente); integraciones reales de servidor todavía no ejecutadas. Dependencias nuevas aprobadas descargadas a caché temporal, sin actualizar módulos existentes. Se inicia atomic; no se declara aceptación antes de las pruebas.
+
+
+### L11 qualification checkpoint — 2026-11-23
+
+D59/version/injected-ConnConfig and UTC precision approved. Atomic stdlib-only,
+postgres pgx/v5 v5.11.0, mysql v1.10.2, sqlite modernc v1.63.0 implemented with
+independent consumers and real SQL harness. Prior141 staged L10 files preserved;
+no index operations or legacy production changes. No Makefile/workflow edits.
+Colima existing instance was initially stopped and started for qualification
+(4CPU/4GiB). Only test containers l11-postgres/l11-mysql/l11-mariadb are owned by
+this lot; their anonymous storage must be removed after final service tests.
+
+Actual engines: PostgreSQL17.6 (Debian17.6-2.pgdg13+1, aarch64), MySQL8.4.6,
+MariaDB11.8.3; all images arm64. sqlc/sqlc1.30.0 generated the committed SQLite
+fixture. Go tests run darwin/arm64 Go1.27.4, no Linux Go/CI result claimed.
+Runtime image IDs: postgres00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929;
+mysql869218921e61d6c3c89820955d63cca42971f0e3e6c1e2792247bbd944ebc6e9;
+mariadbae6119716edac6998ae85508431b3d2e666530ddf4e94c61a10710caec9b0f71;
+sqlcb8d1092c720438e093a231e75eba5d55b7696122f390292acabd5b6d3e986a12.
+
+Commands executed: per-module deps/consumers/quick/fuzz30s/bench; atomic/sqlite
+stress; module race/count10 default/1+vet; SQLite separate CGO_ENABLED=0/count10;
+real harness race/count10 default/1 with L11_POSTGRES_ADDR/L11_MYSQL_ADDR/
+L11_MARIADB_ADDR from docker port and HARNESSSQLINTEGRATION_STRESS=1. Root
+validate/lint-lists, lint/arch/docs/check-modules, make all and make test pass at
+this checkpoint. Config/config-viper/config-yaml regression and final hashes are
+still to be consolidated; no omitted campaign is counted as passed.
+
+SQL conversion is limited to sqlc_clients/sql.instances. Pool limits/durations
+map to explicit pool fields; ambiguous zero/negative legacy defaults, numeric
+unitless durations, DSN, logging/resilience flags and collisions require a manual
+choice without values in errors. GORM sql_clients remains L12. Golden and converter
+race/count5 pass; converter fuzz30s executed. Details/table in its README.
+
+Functional discoveries corrected: MySQL charset must use native.Charset;
+Timezone UTC must set client location and session +00:00; PG schema uses native
+identifier quoting; connector typed-nil detection handles nil-capable kinds;
+SQLite URI construction preserves literal filenames without Getwd or URI-host
+ambiguity. No automatic WAL/foreign_keys, retry, logging or migration added.
+Native BusyTimeout uses int32 milliseconds; its public range/precision amendment
+is awaiting user approval before final SQLite acceptance.
+
+Parity:10 migrated,259 with rupture,556 planned,305 approved discards;1130 total.
+269 evidence links pass. Only28 sqlcdb identifiers+2 SQL capabilities qualified,
+not GORM/providers. First-version gorelease outside live modules: atomic0;
+adapters1 due to unpublished atomic@v0.0.0. E5 distribution/L21 remains explicit;
+E6 D56.5, E7 real tags deferred. Sources/log hashes follow after the final gate.
+
+
+### L11 — evidence consolidated before BusyTimeout decision
+
+Additional approved precision: MySQL Timezone exactly UTC, using time.UTC and
+native session time_zone '+00:00'; no timezone file reads. Charset is a safe ASCII
+identifier passed through native.Charset. A per-connector quiet SDK logger avoids
+implicit stderr diagnostics without a global SetLogger. PostgreSQL Schema is
+quoted with pgx.Identifier; caller parser/PG* reads are outside the module.
+SQLite Connector performs only pure URI construction, not Getwd/file opening.
+
+Final real-server checkpoint PASS: race/count10 default/1,8 workers×10 transactions
+per backend,3 repeated groups in separate stress, generated SQLC rollback/native
+ErrNoRows and goroutineleak. Composed consumers with explicit service addresses
+pass. Real engines:17.6/8.4.6/11.8.3, ARM64. Native unit/lint/race for late changes
+pass; config/config-viper/config-yaml consumer regression also passes offline.
+Root make all/test passed. Independent source and graph guards are green.
+
+Post-GC100-pool fixtures measured241392→317376,325240→336760,344960→370008 heap bytes;
+these diagnostic values/8MiB test threshold are not a memory SLA. Fuzz targets run
+30s each, with bounded Tx sequences as well as Config. Local logs contain exact
+execution counts; counts include skipped oversized fuzz inputs, not physical SQL
+transactions. Benchmarks use b.Loop/benchmem,500ms/count3; native/atomic comparisons
+and shared-pool contention separate construction/transaction overhead from I/O.
+No throughput or zero-allocation promise is made.
+
+Pending ONLY public-contract precision before final SQLite acceptance: installed
+modernc/sqlite v1.63.0/lib/sqlite_g_0000000000003400.go uses an int32 busy_timeout
+value (PRAGMA path around8126–8141). Proposal sent for BusyTimeout range
+0..2147483647 milliseconds and exact whole-millisecond values, default5s unchanged.
+No such validation change is implemented before user approval. Until resolved,
+this is a qualified checkpoint, not unconditional L11 closure. E5 adapter
+publication remains independently deferred to L21, not hidden as a functional
+failure or bypassed with tags/proxies.
+
+
+### L11 resource cleanup and handoff gate
+
+All owned l11-postgres/l11-mysql/l11-mariadb containers and anonymous volumes were
+removed after the passing real-engine campaigns. No other containers were active;
+Colima was restored to its original stopped state. Images remain local cache,
+not live services. Cleanup log is local ignored evidence.
+
+Implementation/primary campaigns are complete; L11 is NOT closed while the
+BusyTimeout public precision awaits approval. Proposed native-safe domain:
+0..2147483647ms, exact whole milliseconds, default5s unchanged. No validation
+amendment is silently implemented. After approval: implement that decision, run
+boundary/SQLite regression and consolidate final acceptance hashes. Prior L10
+index remains141 staged files; no commit/push/tag/index operation by this agent.
+Checkpoint hashes below cover current sources/evidence, not a future amendment.
+
+
+## Continuación hacia L7
+
+L4 y L5 ya están incorporados. L6 se conserva como inventario automatizado.
+La implementación del preset HTTP está en presets/httpapi y el ejemplo
+autónomo tiene sus propias pruebas. L10 y L10b ya tienen implementación y
+guías en el árbol local. La fase L11 conserva su checkpoint específico.
+
+El inventario actual cubre 1.071 identificadores y 59 capacidades. El harness
+valida 269 enlaces de evidencia. La matriz registra 10 migrados, 259 con
+ruptura, 556 planificados, 0 huecos y 305 descartes aprobados.
+
+D33 cubre PostgreSQL, MySQL, MariaDB y SQLite, con operaciones atómicas y
+transacciones cancelables por context. L9 entrega router/otel. L17 «AWS fácil»
+sustituye L17a, L17b y L18. L19 excluye los testkits logging, context y
+httpclient/resty. Para las rutas y el orden de publicación se aplican las
+decisiones aprobadas en el encargo de cierre.
+
+### Calificación y preparación del cierre
+
+El ejemplo ensamblado completó en Linux ARM64 una escritura HTTP que usa
+SQLite, escribe la caché Redis y publica la notificación SQS en LocalStack,
+seguida de lectura HTTP y consumo SQS. El preset inyecta la instrumentación
+HTTP y el llamador gestiona el cierre con engine.Stack.
+
+Las campañas Linux con servicios descartables verificaron:
+
+| Lote | Evidencia |
+|---|---|
+| L8, L9 | Orden HTTP y operaciones sin engine. Colectores OTLP HTTP y gRPC recibieron métricas y trazas. |
+| L11 | PostgreSQL 17.6, MySQL 8.4.6, MariaDB 11.8.3, SQLite nativo, SQLC, rollback, cancelación y prueba de fugas. |
+| L12 | GORM con los cuatro motores, incluidos los consumidores compuestos. SQLite pasó también sin CGO. |
+| L13 | Idempotency, inbox y outbox con PostgreSQL y MySQL. |
+| L14 | Redis 7, Memcached 1.6 y MongoDB 7. Los módulos autónomos se publicarán bajo las rutas /native aprobadas, con v0.1.0. |
+| L15 | Kafka 3.8 conserva el offset del mensaje fallido. RabbitMQ confirma la publicación y aplica DLX en el fallo. |
+| L16 | Cliente y servidor gRPC, incluidas sus pruebas de TLS y cierre acotado. |
+| L17.1–17.2 | LocalStack SQS, S3, SNS y SSM. En SQS se probaron reentrega, ACK y el envío de 11 entradas en varios lotes. |
+| L17.3 | LocalStack aceptó DynamoDB y SES. Lambda verificó la traducción de una función inexistente. Cognito devolvió HTTP 501 al crear el user pool. |
+| L20 | Recepción y persistencia en el ejemplo ensamblado y selección de instancias para los providers. |
+
+El orden de tags nuevos se deriva de las dependencias del catálogo y queda
+en [L7-release-order.md](proposals/L7-release-order.md). La vista previa de
+eliminación de código y módulo raíz está en
+[L7-root-layout.patch](proposals/L7-root-layout.patch), con `git apply --check`
+verificado. La aprobación de borrado y publicación corresponde al usuario.
+
+
+Resultado global: `make all` pasó en macOS ARM64 y Linux ARM64. Pasaron
+`scripts/modules.sh validate` y los chequeos check, guides y aws-api del harness.
+El inventario registra 10 migrados, 681 con ruptura, 21 planificados de
+Cognito, 0 huecos y 418 descartes aprobados. La prueba SQS contra LocalStack
+confirmó la DLQ y la comprobación de fugas. El informe con los mensajes de
+commit propuestos y las condiciones de L7 queda en
+[L7-readiness.md](proposals/L7-readiness.md).
+
+
+### Cierre de Cognito con AWS Emulator
+
+AWS Emulator 1.0.918 (commit `8f8590f34d78e34195338d41400922a89053a874`)
+pasó tres iteraciones con detector de carreras en Go 1.27.4 Linux ARM64.
+La prueba usa TLS y credenciales generadas por la instancia descartable.
+Cubre alta, confirmación administrativa, inicio de sesión, rechazo de
+credenciales incorrectas y renovación. El fixture de protocolo cubre la
+confirmación pública y el flujo TOTP. El provider pasó su suite Linux.
+
+El inventario vigente registra 10 migrados, 702 con ruptura, 0 planificados,
+0 huecos y 418 descartes aprobados. L7 queda a la espera de la publicación
+del release heredado y de la aprobación explícita del borrado.

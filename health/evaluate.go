@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// Ready evaluates registered checks and returns ErrNotReady if any is down. A nil context returns ErrNilContext.
 func (r *Registry) Ready(ctx context.Context) (Report, error) {
 	report, err := r.evaluate(ctx)
 	if err != nil {
@@ -15,6 +16,8 @@ func (r *Registry) Ready(ctx context.Context) (Report, error) {
 	}
 	return report, nil
 }
+
+// Check evaluates registered checks and returns a diagnostic report; failed checks are represented in the report rather than as ErrNotReady.
 func (r *Registry) Check(ctx context.Context) (Report, error) { return r.evaluate(ctx) }
 func (r *Registry) evaluate(parent context.Context) (Report, error) {
 	r.mu.Lock()

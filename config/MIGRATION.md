@@ -71,3 +71,29 @@ The old reader may silently skip optional overlays; choose Required deliberately
 Comparative tests use a configcomparison build tag in pkg/engine without changing
 its production code, imports or module requirements. Benchmarks compare the actual
 legacy decoder with the new snapshot Decode using the same fixtures.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:engine.yaml-application-files` | config.New / Snapshot.Decode | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `cap:engine.conf-dir` | config.New / Snapshot.Decode | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `cap:engine.env-placeholders` | config.New / Snapshot.Decode | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `cap:engine.unknown-keys` | config.New / Snapshot.Decode | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `cap:engine.untyped-remain-sections` | config.New / Snapshot.Decode | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.Config` | Config de cada herramienta + config.Snapshot | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.Config.Section` | Snapshot.Decode / Has / Keys | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.NewMissingRawConfig` | ErrSectionMissing / Snapshot.Has | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.NewRawConfig` | config.Document mediante Source explícito | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.RawConfig` | *config.Snapshot | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.WithConfig` | config.New con Sources explícitas | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.WithConfigDir` | FS y rutas elegidos por el caller | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+| `pkg/engine.WithConfigFiles` | config/yaml.Files explícitos en orden | Sources explícitas y Decode estricto sobre defaults del caller; sin archivos ni entorno implícitos. |
+
+
+## D57 — `cap:engine.named-instances-yaml`
+
+Los mapas `<sección>.instances.<nombre>` sustituyen las listas heredadas. Snapshot.Keys enumera hijos ordenados y Decode aplica cada instancia sobre defaults locales; config no importa adaptadores. tools/confmigrate convierte estructura sin alterar campos internos; Kafka único va a kafka.instances.default (precisión aprobada). Los providers de L20 siguen pendientes: esta fila migra el formato y la herramienta, no su ensamblado.

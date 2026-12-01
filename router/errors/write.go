@@ -10,6 +10,7 @@ import (
 	"reflect"
 )
 
+// Write classifies the original error once and writes a bounded public problem response. Invalid problems use a fixed fallback and return ErrInvalidProblem; write causes are preserved without retries.
 func (r *Responder) Write(ctx context.Context, writer http.ResponseWriter, original error) error {
 	if ctx == nil {
 		return ErrNilContext

@@ -1,0 +1,31 @@
+http:
+  router:
+    allowed_hosts: [localhost, 127.0.0.1]
+  operations_router:
+    allowed_hosts: [localhost, 127.0.0.1]
+  operations_server:
+    listen: "127.0.0.1:8081"
+  server:
+    listen: "127.0.0.1:8080"
+sql:
+  instances:
+    orders:
+      path: ":memory:"
+redis:
+  instances:
+    cache:
+      host: localhost
+      tls:
+        enabled: false
+aws:
+  session:
+    region: us-east-1
+    endpoint: "http://localhost:4566"
+  queue:
+    instances:
+      orders:
+        name: orders
+telemetry:
+  instances:
+    api:
+      service_name: assembled-app

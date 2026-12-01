@@ -37,7 +37,11 @@ func (s *Snapshot) section(path string) (*node, bool) {
 	}
 	return current, true
 }
+
+// Has reports whether a section exists in the immutable snapshot.
 func (s *Snapshot) Has(section string) bool { _, ok := s.section(section); return ok }
+
+// Decode strictly decodes a section into a copy of target, committing only on success. Missing sections wrap ErrSectionMissing; target must be a non-nil pointer.
 func (s *Snapshot) Decode(section string, target any) error {
 	if section != "" && !paths.Valid(section) {
 		return &ConfigError{section, "invalid section path"}

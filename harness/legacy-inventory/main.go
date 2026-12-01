@@ -34,8 +34,16 @@ func (e entry) ID() string { return e.Package + "." + e.Name }
 
 func main() {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: legacy-inventory inventory <repo> | check <repo> <matrix.md>")
+		fmt.Fprintln(os.Stderr, "usage: legacy-inventory inventory <repo> | check <repo> <matrix.md> | aws-api <repo>")
 		os.Exit(2)
+	}
+	if os.Args[1] == "aws-api" {
+		if err := awsAPI(os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println("AWS export surface passes")
+		return
 	}
 	entries, err := inventory(os.Args[2])
 	if err != nil {
@@ -45,6 +53,15 @@ func main() {
 	switch os.Args[1] {
 	case "inventory":
 		if err := write(os.Stdout, entries); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	case "guides":
+		if len(os.Args) < 4 {
+			fmt.Fprintln(os.Stderr, "guides needs the matrix file")
+			os.Exit(2)
+		}
+		if err := guides(os.Args[3]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

@@ -91,7 +91,7 @@ overrides(){
  /^#/ || !NF {next}
  NF!=3 {print "overrides line " FNR ": expected three tab-separated columns" > "/dev/stderr";bad=1;next}
  !($1 in dirs) {print "overrides line " FNR ": uncatalogued dir " $1 > "/dev/stderr";bad=1}
- $2 !~ /^(consumers-dir|stress-env|env-prefix|fuzz-time|bench-time|stress-hook)$/ {print "overrides line " FNR ": unknown key " $2 > "/dev/stderr";bad=1}
+ $2 !~ /^(consumers-dir|stress-env|env-prefix|fuzz-time|fuzz-minimize-time|bench-time|stress-hook)$/ {print "overrides line " FNR ": unknown key " $2 > "/dev/stderr";bad=1}
  seen[$1 "\t" $2]++ {print "overrides line " FNR ": duplicate " $1 " " $2 > "/dev/stderr";bad=1}
  END{exit bad}' "$catalog" "$overrides_file"
 }

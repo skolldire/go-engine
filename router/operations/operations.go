@@ -15,32 +15,59 @@ import (
 	"github.com/skolldire/go-engine/health"
 )
 
+// ErrInvalidConfig identifies invalid operations configuration. Match it with errors.Is; returned errors may wrap additional private causes.
 var ErrInvalidConfig = errors.New("invalid operations configuration")
 
-type ConfigError struct{ Field, Reason string }
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "operations: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	Ping               bool          `mapstructure:"ping" json:"ping"`
-	Health             bool          `mapstructure:"health" json:"health"`
-	Pprof              bool          `mapstructure:"pprof" json:"pprof"`
+	// Ping enables the fixed ping endpoint.
+	Ping bool `mapstructure:"ping" json:"ping"`
+	// Health is the borrowed health evaluator; operational construction does not execute checks.
+	Health bool `mapstructure:"health" json:"health"`
+	// Pprof explicitly enables profiling endpoints; no profile/environment lookup is performed.
+	Pprof bool `mapstructure:"pprof" json:"pprof"`
+	// MaxProfileDuration bounds profile duration under the enclosing configuration contract.
 	MaxProfileDuration time.Duration `mapstructure:"max_profile_duration" json:"max_profile_duration"`
 }
+
+// Health is the consumer-side health interface used to build operational endpoints; the registry is borrowed.
 type Health interface {
+	// Live reports process liveness without dependency evaluation.
 	Live() bool
+	// Ready evaluates readiness, using health.ErrNotReady for a down report.
 	Ready(context.Context) (health.Report, error)
+	// Check returns dependency diagnostics without treating down checks as invocation errors.
 	Check(context.Context) (health.Report, error)
 }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
 type Dependencies struct {
-	Health  Health
+	// Health is the borrowed health evaluator; operational construction does not execute checks.
+	Health Health
+	// Metrics is the optional borrowed /metrics handler.
 	Metrics http.Handler
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{Ping: true, Health: true, MaxProfileDuration: 30 * time.Second}
 }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (c Config) Validate() error {
 	if c.MaxProfileDuration <= 0 {
 		return &ConfigError{"MaxProfileDuration", "must be positive"}
@@ -84,6 +111,8 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.WriteHeader(status)
 	_, _ = w.Write(body)
 }
+
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config, deps Dependencies) (http.Handler, error) {
 	if e := cfg.Validate(); e != nil {
 		return nil, e

@@ -15,18 +15,30 @@ import (
 	sdk "github.com/spf13/viper"
 )
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	Files    []string
+	// Files supplies files for Config; the enclosing type defines validation and ownership.
+	Files []string
+	// MaxBytes bounds bytes under the enclosing configuration contract.
 	MaxBytes int64
+	// Required supplies required for Config; the enclosing type defines validation and ownership.
 	Required bool
 }
-type Dependencies struct{ FS fs.FS }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
+type Dependencies struct {
+	// FS is the borrowed filesystem containing the explicitly selected configuration files.
+	FS fs.FS
+}
 type source struct {
 	cfg Config
 	fs  fs.FS
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config { return Config{MaxBytes: 1 << 20, Required: true} }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (c Config) Validate() error {
 	if len(c.Files) == 0 {
 		return &config.ConfigError{Field: "files", Reason: "must be nonempty"}
@@ -46,6 +58,8 @@ func (c Config) Validate() error {
 	}
 	return nil
 }
+
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config, deps Dependencies) (config.Source, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err

@@ -11,51 +11,96 @@ import (
 	"github.com/skolldire/go-engine/retry"
 )
 
+// OrderRetryThenBreaker selects the order retry then breaker state or policy value; see its type for semantics.
 const OrderRetryThenBreaker = "retry_then_breaker"
 
 var (
-	ErrRejected         = errors.New("resilience breaker rejected call")
-	ErrInvalidConfig    = errors.New("invalid resilience configuration")
-	ErrInvalidCall      = errors.New("invalid resilience call")
-	ErrAdmission        = errors.New("resilience admission failed")
+	// ErrRejected identifies resilience breaker rejected call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrRejected = errors.New("resilience breaker rejected call")
+	// ErrInvalidConfig identifies invalid resilience configuration. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidConfig = errors.New("invalid resilience configuration")
+	// ErrInvalidCall identifies invalid resilience call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidCall = errors.New("invalid resilience call")
+	// ErrAdmission identifies resilience admission failed. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrAdmission = errors.New("resilience admission failed")
+	// ErrAdmissionTimeout identifies resilience admission timeout. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrAdmissionTimeout = errors.New("resilience admission timeout")
-	ErrAttemptTimeout   = errors.New("resilience attempt timeout")
-	ErrTotalTimeout     = errors.New("resilience total timeout")
+	// ErrAttemptTimeout identifies resilience attempt timeout. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrAttemptTimeout = errors.New("resilience attempt timeout")
+	// ErrTotalTimeout identifies resilience total timeout. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrTotalTimeout = errors.New("resilience total timeout")
 )
 
-type ConfigError struct{ Field, Reason string }
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "resilience config: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	Order            string
-	TotalTimeout     time.Duration
-	AttemptTimeout   time.Duration
+	// Order supplies order for Config; the enclosing type defines validation and ownership.
+	Order string
+	// TotalTimeout sets the total timeout duration; validation and zero semantics follow the enclosing configuration.
+	TotalTimeout time.Duration
+	// AttemptTimeout sets the attempt timeout duration; validation and zero semantics follow the enclosing configuration.
+	AttemptTimeout time.Duration
+	// AdmissionTimeout sets the admission timeout duration; validation and zero semantics follow the enclosing configuration.
 	AdmissionTimeout time.Duration
-	Retry            retry.Config
-	Weight           int64
-	Tokens           int
+	// Retry supplies retry for Config; the enclosing type defines validation and ownership.
+	Retry retry.Config
+	// Weight accounts for weighted admission.
+	Weight int64
+	// Tokens supplies tokens for Config; the enclosing type defines validation and ownership.
+	Tokens int
 }
+
+// RateLimiter is the consumer-side context-aware token admission interface.
 type RateLimiter interface {
+	// Wait admits n tokens with cooperative context cancellation.
 	Wait(context.Context, int) error
 }
+
+// Limiter bounds simultaneous work. Each successful acquisition returns a release function; it does not own caller resources.
 type Limiter interface {
+	// Acquire admits a weight and returns its release callback. The wrapper
+	// invokes a non-nil successful release exactly once, including panic/Goexit.
 	Acquire(context.Context, int64) (func(), error)
 }
+
+// Breaker controls local breaker admission; its Run contract calls the operation at most once and propagates abnormal termination.
 type Breaker interface {
+	// Run calls fn at most once with a derived context and propagates panics.
+	// An error before entering fn is a local rejection, classified Stop.
 	Run(context.Context, func(context.Context) error) error
 }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
 type Dependencies struct {
-	Classify    retry.Classifier
-	Breaker     Breaker
-	Limiter     Limiter
+	// Classify is the explicit caller classification function; shared callbacks must be concurrency-safe.
+	Classify retry.Classifier
+	// Breaker supplies breaker for Dependencies; the enclosing type defines validation and ownership.
+	Breaker Breaker
+	// Limiter supplies limiter for Dependencies; the enclosing type defines validation and ownership.
+	Limiter Limiter
+	// RateLimiter supplies rate limiter for Dependencies; the enclosing type defines validation and ownership.
 	RateLimiter RateLimiter
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{Order: OrderRetryThenBreaker, Retry: retry.DefaultConfig()}
 }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	switch {
 	case cfg.Order != "" && cfg.Order != OrderRetryThenBreaker:
@@ -85,6 +130,8 @@ func (cfg Config) Validate() error {
 	}
 	return nil
 }
+
+// Wrap validates the resilience policy and captures borrowed admission dependencies. It does not close them and preserves operation values and causes.
 func Wrap[T any](operation client.Operation[T], cfg Config, deps Dependencies) (client.Operation[T], error) {
 	if operation == nil {
 		return nil, fmt.Errorf("operation: %w", ErrInvalidCall)

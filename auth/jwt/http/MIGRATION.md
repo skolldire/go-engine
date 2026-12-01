@@ -16,3 +16,18 @@ Before: `router.JWTAuth(router.JWTAuthConfig{...})` constructs verifier/client/c
 | RequireGroup chi middleware | RequiredGroups OR, or jwt.RequireGroup in handler |
 
 ClaimsFromContext returns a value and bool. ContextWithClaims is for trusted application composition/handler tests, not proof of a valid JWT; its parent context must be nonnil and Custom must be an acyclic JSON tree. The application owns any custom OnError's response privacy, WWW-Authenticate challenge and writer-failure handling. Default responses never publish errors or tokens. There is no automatic resource Close, router registration, SDK selection or logger.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/router.Claims` | jwt.Claims | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.ClaimsFromContext` | jwthttp.ClaimsFromContext | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.InjectClaimsForTest` | jwthttp.ContextWithClaims (ctx no nil) | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.JWTAuth` | jwthttp.Middleware | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.JWTAuthConfig` | jwt.Config + jwthttp.Config | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.MustClaimsFromContext` | ClaimsFromContext con comprobación de bool | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |
+| `pkg/router.RequireGroup` | RequiredGroups (OR) o jwt.RequireGroup en handler | Claims neutrales y copias; SkipPaths exacto o subárbol declarado; respuestas públicas opacas. |

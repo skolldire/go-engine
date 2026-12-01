@@ -1,0 +1,10 @@
+# retained configuration
+redis:
+  instances:
+    cache: &cache
+      host: 'localhost'
+    sessions:
+      host: cache.local
+logging:
+  level: info
+unknown: *cache

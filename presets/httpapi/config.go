@@ -22,46 +22,79 @@ var (
 )
 
 // ConfigError names the invalid field without its value and wraps ErrInvalidConfig.
-type ConfigError struct{ Field, Reason string }
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "httpapi: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
 // RequestIDConfig controls API request IDs; generation is a borrowed dependency.
 type RequestIDConfig struct {
-	Enabled        bool   `mapstructure:"enabled" json:"enabled"`
-	Header         string `mapstructure:"header" json:"header"`
-	AcceptIncoming bool   `mapstructure:"accept_incoming" json:"accept_incoming"`
+	// Enabled supplies enabled for RequestIDConfig; the enclosing type defines validation and ownership.
+	Enabled bool `mapstructure:"enabled" json:"enabled"`
+	// Header names the HTTP header selected explicitly by configuration.
+	Header string `mapstructure:"header" json:"header"`
+	// AcceptIncoming explicitly opts into trusting valid incoming request IDs.
+	AcceptIncoming bool `mapstructure:"accept_incoming" json:"accept_incoming"`
 }
 
 // Route is one borrowed business handler registered before the mux is frozen.
 type Route struct {
-	Method, Host, Pattern string
-	Handler               http.Handler
+	// Method selects an uppercase HTTP method or the documented any-method case.
+	Method string
+	// Host selects the explicit route host group.
+	Host string
+	// Pattern uses native ServeMux path syntax without embedded method/host.
+	Pattern string
+	// Handler supplies handler for Route; the enclosing type defines validation and ownership.
+	Handler http.Handler
 }
 
 // Config is literal policy. Disabled operation settings are ignored.
 type Config struct {
-	Router           router.Config       `mapstructure:"router" json:"router"`
-	Server           router.ServerConfig `mapstructure:"server" json:"server"`
-	EnableOperations bool                `mapstructure:"enable_operations" json:"enable_operations"`
-	OperationsRouter router.Config       `mapstructure:"operations_router" json:"operations_router"`
+	// Router supplies router for Config; the enclosing type defines validation and ownership.
+	Router router.Config `mapstructure:"router" json:"router"`
+	// Server supplies server for Config; the enclosing type defines validation and ownership.
+	Server router.ServerConfig `mapstructure:"server" json:"server"`
+	// EnableOperations enables the separately configured operations handler and server.
+	EnableOperations bool `mapstructure:"enable_operations" json:"enable_operations"`
+	// OperationsRouter supplies operations router for Config; the enclosing type defines validation and ownership.
+	OperationsRouter router.Config `mapstructure:"operations_router" json:"operations_router"`
+	// OperationsServer supplies operations server for Config; the enclosing type defines validation and ownership.
 	OperationsServer router.ServerConfig `mapstructure:"operations_server" json:"operations_server"`
-	Operations       operations.Config   `mapstructure:"operations" json:"operations"`
-	RequestID        RequestIDConfig     `mapstructure:"request_id" json:"request_id"`
-	EnableRecovery   bool                `mapstructure:"enable_recovery" json:"enable_recovery"`
-	RequestTimeout   time.Duration       `mapstructure:"request_timeout" json:"request_timeout"`
+	// Operations supplies operations for Config; the enclosing type defines validation and ownership.
+	Operations operations.Config `mapstructure:"operations" json:"operations"`
+	// RequestID supplies request id for Dependencies; the enclosing type defines validation and ownership.
+	RequestID RequestIDConfig `mapstructure:"request_id" json:"request_id"`
+	// EnableRecovery requires an explicit panic callback when enabled.
+	EnableRecovery bool `mapstructure:"enable_recovery" json:"enable_recovery"`
+	// RequestTimeout bounds the API context cooperatively and never writes a timeout response.
+	RequestTimeout time.Duration `mapstructure:"request_timeout" json:"request_timeout"`
 }
 
 // Dependencies are borrowed; callbacks and handlers must be safe for concurrent serving.
 type Dependencies struct {
-	Routes               []Route
-	Middleware           []router.Middleware
+	// Routes contains explicit route registrations copied during construction.
+	Routes []Route
+	// Middleware contains borrowed API middleware factories in outer-to-inner order.
+	Middleware []router.Middleware
+	// OperationsMiddleware contains borrowed middleware factories for operations only.
 	OperationsMiddleware []router.Middleware
-	Health               operations.Health
-	Metrics              http.Handler
-	GenerateRequestID    func() string
-	OnPanic              func(http.ResponseWriter, *http.Request, any)
+	// Health is the borrowed health evaluator; operational construction does not execute checks.
+	Health operations.Health
+	// Metrics is the optional borrowed /metrics handler.
+	Metrics http.Handler
+	// GenerateRequestID optionally supplies the request ID generator; construction does not invoke it.
+	GenerateRequestID func() string
+	// OnPanic is a borrowed recovery callback; it must not expose recovered values or replace committed responses.
+	OnPanic func(http.ResponseWriter, *http.Request, any)
 }
 
 // DefaultConfig returns explicit defaults; host allowlists and Listen remain required.

@@ -9,11 +9,28 @@ import (
 	"unicode/utf8"
 )
 
+// Stats is a value snapshot of admission, queue and completion counters.
 type Stats struct {
-	Accepted, Succeeded, Failed, Canceled, Rejected uint64
-	Queued, Running, ActiveKeys                     int
-	InFlightWeight                                  int64
-	Closed                                          bool
+	// Accepted records accepted in this independent result snapshot.
+	Accepted uint64
+	// Succeeded records succeeded in this independent result snapshot.
+	Succeeded uint64
+	// Failed records failed in this independent result snapshot.
+	Failed uint64
+	// Canceled records canceled in this independent result snapshot.
+	Canceled uint64
+	// Rejected records rejected in this independent result snapshot.
+	Rejected uint64
+	// Queued records queued in this independent result snapshot.
+	Queued int
+	// Running records running in this independent result snapshot.
+	Running int
+	// ActiveKeys records active keys in this independent result snapshot.
+	ActiveKeys int
+	// InFlightWeight records in flight weight in this independent result snapshot.
+	InFlightWeight int64
+	// Closed records closed in this independent result snapshot.
+	Closed bool
 }
 
 type poolEntry[I, O any] struct {
@@ -30,6 +47,7 @@ type keyState[I, O any] struct {
 	ready   bool
 }
 
+// Pool executes bounded typed jobs. Do not copy it after construction; the caller must shut it down.
 type Pool[I, O any] struct {
 	mu       sync.Mutex
 	cfg      PoolConfig
@@ -48,6 +66,7 @@ type Pool[I, O any] struct {
 	workers  sync.WaitGroup
 }
 
+// NewPool validates configuration and starts a bounded pool. The caller owns Shutdown and cooperative task cancellation.
 func NewPool[I, O any](cfg PoolConfig, task Task[I, O]) (*Pool[I, O], error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -73,6 +92,7 @@ func NewPool[I, O any](cfg PoolConfig, task Task[I, O]) (*Pool[I, O], error) {
 	return p, nil
 }
 
+// Submit admits a typed job or returns an admission error. Successful submission returns a Future; ctx cancellation is cooperative.
 func (p *Pool[I, O]) Submit(ctx context.Context, job Job[I]) (*Future[O], error) {
 	if p == nil || p.done == nil {
 		return nil, invalid("pool", "must be initialized")
@@ -464,6 +484,7 @@ func (p *Pool[I, O]) coordinate() {
 }
 func (p *Pool[I, O]) notifyAdmissionLocked() { close(p.changed); p.changed = make(chan struct{}) }
 
+// Shutdown requests the documented bounded shutdown without forcefully terminating caller callbacks. Context cancellation and component failures remain observable; do not copy the receiver.
 func (p *Pool[I, O]) Shutdown(ctx context.Context, mode ShutdownMode) error {
 	if p == nil || p.done == nil || ctx == nil {
 		return invalid("shutdown", "requires initialized pool and non-nil context")
@@ -503,6 +524,7 @@ func (p *Pool[I, O]) Shutdown(ctx context.Context, mode ShutdownMode) error {
 	}
 }
 
+// Done returns a channel closed when the result becomes terminal.
 func (p *Pool[I, O]) Done() <-chan struct{} {
 	if p == nil {
 		return nil
@@ -510,4 +532,5 @@ func (p *Pool[I, O]) Done() <-chan struct{} {
 	return p.done
 }
 
+// Stats returns a concurrency-safe value snapshot without exposing internal mutable counters.
 func (p *Pool[I, O]) Stats() Stats { p.mu.Lock(); defer p.mu.Unlock(); return p.stats }

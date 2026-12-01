@@ -32,3 +32,35 @@ diagnostic, err := registry.Check(ctx) // inspect diagnostic.Checks[i].Err priva
 Do not return or serialize Err, Value or Stack from public endpoints. Standard json.Marshal(Report) omits them; custom response mapping must preserve that privacy boundary. Err retains original identity for trusted logs; reports are independent outer snapshots, not deep clones of errors. A checker ignoring context cannot be killed: it keeps its entry/slot until it terminates. The new registry bounds replacements rather than promising forceful cancellation.
 
 Report fields/status/error semantics and duration units differ from the old HealthResponse/HealthStatus types; there is no equivalence promise. Frozen sets, shared evaluation admission budget and explicit limits should be reviewed when moving an application later.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:yaml.health` | health.New / Registry / Report | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.CheckResult` | health.CheckResult | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.CheckStatusError` | health.Status("down") / Reason("failed") | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.CheckStatusOK` | health.Status("up") / Reason("ok") | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.Checker` | health.Checker | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.CheckerFunc` | health.CheckerFunc | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.CheckerFunc.Check` | CheckerFunc.Check | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.Config` | health.Config | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.DefaultTimeout` | health.DefaultConfig().Timeout | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.DependencyStatus` | health.CheckResult | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthResponse` | health.Report | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthService` | *health.Registry | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthService.GetStatus` | Registry.Check(ctx) | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthService.IsLive` | Registry.Live() | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthService.IsReady` | Registry.Ready(ctx) | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthService.Register` | Registry.Register(name, checker) | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthStatus` | health.Report | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthStatusHealthy` | Report.Ready == true | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.HealthStatusUnhealthy` | Report.Ready == false | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.NewService` | health.New | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.Service` | *health.Registry | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.Status` | health.Status | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.StatusDown` | health.Status("down") | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |
+| `pkg/health.StatusUp` | health.Status("up") | Checks con nombres únicos y límites; registro congelado en primera evaluación, Err privado y timeout cero inválido. |

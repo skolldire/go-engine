@@ -10,3 +10,4 @@ config/viper	stress-env	CONFIG_STRESS
 config/viper	env-prefix	CONFIG
 resilience/integration	stress-env	RESILIENCE_STRESS
 config/yaml	fuzz-time	60s
+auth/jwt	fuzz-minimize-time	100x

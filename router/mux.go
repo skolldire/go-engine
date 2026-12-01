@@ -11,6 +11,8 @@ type route struct {
 	method, host, pattern string
 	handler               http.Handler
 }
+
+// Mux stores explicit routes and middleware until Freeze. After publication it supports concurrent serving.
 type Mux struct {
 	mu         sync.RWMutex
 	policy     *Policy
@@ -21,6 +23,7 @@ type Mux struct {
 	freezeDone chan struct{}
 }
 
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config) (*Mux, error) {
 	p, e := NewPolicy(cfg)
 	if e != nil {
@@ -54,6 +57,8 @@ func routePattern(r route) string {
 	}
 	return r.method + " " + r.pattern
 }
+
+// Handle registers a route before Freeze. Duplicates wrap ErrDuplicateRoute and invalid/conflicting patterns return an error.
 func (m *Mux) Handle(method, host, pattern string, h http.Handler) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -95,6 +100,8 @@ func (m *Mux) Handle(method, host, pattern string, h http.Handler) error {
 	m.routes = routes
 	return nil
 }
+
+// Use adds middleware before Freeze, with the first middleware outermost. After freezing it returns ErrFrozen.
 func (m *Mux) Use(mw ...Middleware) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -109,6 +116,8 @@ func (m *Mux) Use(mw ...Middleware) error {
 	m.middleware = append(m.middleware, mw...)
 	return nil
 }
+
+// Freeze publishes the immutable routing chain. Repeated calls succeed; subsequent route or middleware registration returns ErrFrozen.
 func (m *Mux) Freeze() error {
 	m.mu.Lock()
 	if m.frozen {
@@ -163,6 +172,8 @@ func (m *Mux) Freeze() error {
 	m.mu.Unlock()
 	return nil
 }
+
+// ServeHTTP serves the request through the configured handler. A Mux must be frozen first; otherwise it returns503.
 func (m *Mux) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m.mu.RLock()
 	h := m.handler

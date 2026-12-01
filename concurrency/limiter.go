@@ -5,7 +5,9 @@ import (
 	"sync"
 )
 
+// LimiterConfig sets the capacity of the weighted admission limiter.
 type LimiterConfig struct {
+	// Capacity bounds capacity under the enclosing configuration contract.
 	Capacity int64 `json:"capacity" yaml:"capacity" mapstructure:"capacity"`
 }
 type limiterWaiter struct {
@@ -14,6 +16,7 @@ type limiterWaiter struct {
 	granted bool
 }
 
+// Limiter bounds simultaneous work. Each successful acquisition returns a release function; it does not own caller resources.
 type Limiter struct {
 	mu             sync.Mutex
 	capacity, used int64
@@ -21,6 +24,7 @@ type Limiter struct {
 	waiters        []*limiterWaiter
 }
 
+// NewLimiter validates limits and returns an independent concurrency limiter with no background goroutines.
 func NewLimiter(cfg LimiterConfig) (*Limiter, error) {
 	if cfg.Capacity <= 0 {
 		return nil, invalid("capacity", "must be positive")
@@ -28,6 +32,7 @@ func NewLimiter(cfg LimiterConfig) (*Limiter, error) {
 	return &Limiter{capacity: cfg.Capacity, initialized: true}, nil
 }
 
+// Acquire waits for admission using ctx and returns a release function on success. The caller must release exactly once; cancellation returns its cause.
 func (l *Limiter) Acquire(ctx context.Context, weight int64) (func(), error) {
 	if l == nil || !l.initialized || ctx == nil {
 		return nil, invalid("limiter", "requires initialized limiter and non-nil context")

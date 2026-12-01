@@ -91,3 +91,27 @@ Before, resty's default transport had no per-host connection limit and buffered 
 Before, the verb helpers concatenated `BaseURL + endpoint` and `R(ctx)` accepted any absolute URL. After, an absolute URL on another scheme, host or port is `ErrOriginNotAllowed` before any connection. A service that calls several upstreams builds one client per upstream.
 
 `http/provider/rest` has no counterpart here: this module is not an `engine.Provider` and reads no engine configuration section.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:rest.retry-after` | httpclient.New; client.Do; resilience.Wrap | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `cap:rest.breaker-roundtripper` | httpclient.New; client.Do; resilience.Wrap | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.AllowNonIdempotentRetryCondition` | Classifier de resilience/retry del caller | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.Config` | httpclient.Config + TransportConfig | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.ConservativeRetryCondition` | Classifier explícito del caller | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.DefaultRetryCount` | retry.DefaultConfig().MaxRetries | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.DefaultRetryMaxWaitTime` | retry.DefaultConfig().MaxBackoff | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.DefaultRetryWaitTime` | retry.DefaultConfig().InitialBackoff | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.DefaultTimeout` | httpclient.DefaultConfig().RequestTimeout | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.ErrCircuitOpen` | circuitbreaker.ErrOpen (fuera de httpclient) | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.IsIdempotent` | Política explícita del caller sobre método e idempotencia | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.NewClient` | httpclient.New | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.RetryAfter` | Política del caller que analiza Retry-After (http.ParseTime o segundos) | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.RetryConfig` | retry.Config / resilience.Config | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.RetryableStatus` | Clasificador explícito de status del caller | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |
+| `http/pkg/rest.Service` | *httpclient.Client / HTTPClient nativo | Transporte explícito; retry y breaker se componen fuera del cliente, sin clasificar implícitamente errores de negocio. |

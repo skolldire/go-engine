@@ -242,8 +242,10 @@ func (c *Client) join(ref *url.URL) (*url.URL, error) {
 // StatusError reports a status outside 2xx. Response is the caller's own
 // response, untouched: its body is still open and still the caller's to close.
 type StatusError struct {
+	// StatusCode supplies status code for StatusError; the enclosing type defines validation and ownership.
 	StatusCode int
-	Response   *http.Response
+	// Response supplies response for StatusError; the enclosing type defines validation and ownership.
+	Response *http.Response
 }
 
 // Error names the status code only. A response body or a URL can carry

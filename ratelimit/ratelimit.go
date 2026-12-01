@@ -11,20 +11,35 @@ import (
 )
 
 var (
+	// ErrInvalidConfig identifies invalid ratelimit configuration. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrInvalidConfig = errors.New("invalid ratelimit configuration")
-	ErrInvalidCall   = errors.New("invalid ratelimit call")
+	// ErrInvalidCall identifies invalid ratelimit call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidCall = errors.New("invalid ratelimit call")
 )
 
-type ConfigError struct{ Field, Reason string }
-
-func (e *ConfigError) Error() string { return "ratelimit config: " + e.Field + ": " + e.Reason }
-func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
-
-type Config struct {
-	RatePerSecond float64
-	Burst         int
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
 }
 
+// Error returns the error description without adding caller payloads.
+func (e *ConfigError) Error() string { return "ratelimit config: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
+func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
+
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
+type Config struct {
+	// RatePerSecond supplies rate per second for Config; the enclosing type defines validation and ownership.
+	RatePerSecond float64
+	// Burst bounds burst under the enclosing configuration contract.
+	Burst int
+}
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	if math.IsNaN(cfg.RatePerSecond) || math.IsInf(cfg.RatePerSecond, 0) || cfg.RatePerSecond <= 0 {
 		return &ConfigError{"RatePerSecond", "must be finite and positive"}
@@ -47,6 +62,8 @@ type waiter struct {
 type arithmetic struct {
 	credit, whole, remainder big.Int
 }
+
+// Limiter bounds simultaneous work. Each successful acquisition returns a release function; it does not own caller resources.
 type Limiter struct {
 	mu                     sync.Mutex
 	cfg                    Config
@@ -58,6 +75,7 @@ type Limiter struct {
 	work                   arithmetic
 }
 
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config) (*Limiter, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -70,6 +88,8 @@ func New(cfg Config) (*Limiter, error) {
 	return l, nil
 }
 func (l *Limiter) valid(n int) bool { return l != nil && l.cfg.Burst > 0 && n > 0 && n <= l.cfg.Burst }
+
+// Allow checks immediate admission without waiting and reports whether the requested tokens were accepted.
 func (l *Limiter) Allow(n int) bool {
 	if !l.valid(n) {
 		return false
@@ -86,6 +106,8 @@ func (l *Limiter) Allow(n int) bool {
 	l.tokens -= n
 	return true
 }
+
+// Wait waits for tokens using ctx and returns its cancellation cause or the local admission error when unavailable.
 func (l *Limiter) Wait(ctx context.Context, n int) error {
 	if ctx == nil {
 		return fmt.Errorf("ctx: %w", ErrInvalidCall)

@@ -22,15 +22,18 @@ Globals are opt-in assembler calls to the OTel API, with no ownership/restore he
 
 ## D56.7 Instrumentacion HTTP de servidor
 
-`pkg/telemetry/otel.NewMiddleware` (identificador heredado) pasa a una receta de `go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp` del ecosistema. No se crea un módulo router/otel ni se reinstala el middleware heredado. El ensamblador selecciona/pinea una versión de otelhttp compatible con sus APIs OTel y lo importa en su propia aplicación; este módulo no añade esa dependencia.
+Use [router/otel](../../router/otel/MIGRATION.md) for
+`pkg/telemetry/otel.NewMiddleware`. Construct the decorator with trace and
+meter providers and an explicit propagator, then install it with Mux.Use.
+For OTLP exporters, use telemetry/otlpgrpc or telemetry/otlphttp.
 
-```go
-handler := otelhttp.NewHandler(
-    apiHandler,
-    "api",
-    otelhttp.WithTracerProvider(provider.TracerProvider()),
-    otelhttp.WithMeterProvider(provider.MeterProvider()),
-)
-```
+## D57 — Identificadores heredados
 
-`provider` puede ser construido por telemetry/otel; también se pueden pasar providers API de otro constructor. No requiere globals. Es MIGRADO CON RUPTURA: naming, atributos, métricas, propagación y exclusiones son los de la instrumentación nativa elegida; no se promete equivalencia con la fachada/Recorder/Tracer heredados. La aplicación decide la posición respecto de autenticación, recuperación y rutas públicas. Su lifecycle/exporters se cierran explícitamente fuera del handler. Los exportadores pendientes de L9 no se consideran implementados por esta receta.
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `cap:otel.global-providers` | otel.New / Provider | Providers explícitos y ownership transferido; sin transporte ni globals instalados automáticamente. |
+| `pkg/telemetry/otel.NewProvider` | otel.New / Provider | Providers explícitos y ownership transferido; sin transporte ni globals instalados automáticamente. |
+| `pkg/telemetry/otel.OTELConfig` | otel.New / Provider | Providers explícitos y ownership transferido; sin transporte ni globals instalados automáticamente. |
+| `pkg/telemetry/otel.Provider` | otel.New / Provider | Providers explícitos y ownership transferido; sin transporte ni globals instalados automáticamente. |

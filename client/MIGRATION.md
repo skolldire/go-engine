@@ -55,3 +55,29 @@ No exported base handler/Validate/New/WithMiddleware is introduced. Resource and
 concurrency ownership of wrappers stays with the application. Preserve causes,
 context values and parent cancellation in wrappers. Do not introduce client into
 config, concurrency or utilities, or apply per-statement retry wrappers inside Tx.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/core/client.BaseClient` | client.Handler[T] y dependencias del caller | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.ContextWithTimeout` | context.WithTimeout en el caller | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.Execute` | client.Do[T] / Handler[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.GetLogger` | Variable Logger del caller; sin getter | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.IsLoggingEnabled` | Logger.Enabled del caller | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.SetLogging` | Sin setter: middleware explícito | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.SetServiceName` | Invocation.Component por llamada | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseClient.Use` | client.Chain[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.BaseConfig` | Config del ensamblador; client no tiene Config | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.Chain` | client.Chain[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.DefaultTimeout` | Sin timeout implícito: contexto del caller | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.Handler` | client.Handler[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.Invocation` | client.Invocation (Component/Operation) | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.Middleware` | client.Middleware[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.NewBaseClient` | client.Chain[T] / Do[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.NewBaseClientWithName` | Invocation.Component explícito | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.Operation` | client.Operation[T] | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |
+| `pkg/core/client.SafeTypeAssert` | Sin equivalente: resultados T comprobados al compilar | Resultados tipados y dependencias explícitas; Do valida, sin lifecycle ni observabilidad implícita. |

@@ -12,6 +12,7 @@ import (
 	"github.com/skolldire/go-engine/config"
 	yamlsource "github.com/skolldire/go-engine/config/yaml"
 	"github.com/skolldire/go-engine/validation"
+	"github.com/skolldire/go-engine/validation/playground"
 )
 
 type listener struct {
@@ -25,7 +26,7 @@ type settings struct {
 	Listeners []listener `mapstructure:"listeners" json:"listeners" validate:"min=1,dive"`
 }
 
-func load(v *validation.Validator, text string) (settings, error) {
+func load(v validation.Validator, text string) (settings, error) {
 	cfg := yamlsource.DefaultConfig()
 	cfg.Path = "app.yaml"
 	source, err := yamlsource.New(cfg, yamlsource.Dependencies{FS: fstest.MapFS{"app.yaml": {Data: []byte(text)}}})
@@ -49,7 +50,7 @@ func load(v *validation.Validator, text string) (settings, error) {
 }
 
 func run() error {
-	v, err := validation.New(validation.DefaultConfig(), validation.Dependencies{})
+	v, err := playground.New(validation.DefaultConfig(), validation.Dependencies{})
 	if err != nil {
 		return err
 	}

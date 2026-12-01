@@ -157,3 +157,50 @@ YAML direct, SSM, reload and engine migration are separate tasks.
 check-config-engine runs tagged comparisons against the real legacy decoder,
 without changing engine production code or module requirements. See
 [implementation evidence](../docs/modules/config.md).
+
+
+## D57 — Secciones e instancias con nombre
+
+Las herramientas múltiples usan `<sección>: {instances: {<nombre>: <config>}}`; las únicas usan `<sección>: <config>`. Los nombres son segmentos `[a-z0-9_-]+`, sin mayúsculas. Config no construye herramientas ni conoce Redis. Cada provider de L20 decodificará una instancia sobre su DefaultConfig. Las claves heredadas se verificaron contra los ConfigKey de providers y pkg/engine/config.go. Kafka heredado decodifica una Config única; precisión aprobada: el conversor la conserva como kafka.instances.default y avisa sin valores.
+
+| Heredado | Nuevo | Forma |
+|---|---|---|
+| redis_clients | redis.instances | varias |
+| memcached_clients | memcached.instances | varias |
+| mongodb_clients | mongodb.instances | varias |
+| sqlc_clients | sql.instances | varias |
+| sql_clients | gorm.instances | varias |
+| kafka | kafka.instances.default | única heredada → instancia default |
+| rabbitmq_clients | rabbitmq.instances | varias |
+| grpc_client | grpc_client.instances | varias |
+| grpc_server | grpc_server | una |
+| rest | httpclient.instances | varias |
+| aws | aws | una |
+| s3_clients | s3.instances | varias |
+| sqs_clients | sqs.instances | varias |
+| sns_clients | sns.instances | varias |
+| ses_clients | ses.instances | varias |
+| ssm_clients | ssm.instances | varias |
+| dynamo_clients | dynamodb.instances | varias |
+| cognito | auth_jwt | una |
+| telemetry | telemetry | una |
+| router | router | una |
+| log | logging | una |
+| health | health | una |
+
+`Snapshot.Keys(section)` devuelve claves hijas lexicográficas en un slice nuevo. `""` selecciona la raíz; ausente envuelve ErrSectionMissing; un no-mapa o ruta inválida devuelve ConfigError. Es seguro entre lectores concurrentes del snapshot inmutable.
+
+```go
+type RedisConfig struct { Address string `mapstructure:"address"`; PoolSize int `mapstructure:"pool_size"` }
+// El Source del caller suministra redis.instances.cache y redis.instances.sessions.
+names, err := snapshot.Keys("redis.instances")
+if err != nil { return err }
+for _, name := range names {
+    cfg := RedisConfig{Address: "localhost:6379", PoolSize: 8} // defaults locales de ejemplo
+    if err := snapshot.Decode("redis.instances."+name, &cfg); err != nil { return err }
+    // Construir la instancia aquí, fuera de config.
+    _ = cfg
+}
+```
+
+La herramienta tools/confmigrate convierte estructura heredada; los campos internos se adaptarán en L11–L17. No existe Source que lea listas heredadas por compatibilidad.

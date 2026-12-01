@@ -1,0 +1,1 @@
+CREATE TABLE fixture_orders (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL);

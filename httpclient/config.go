@@ -17,48 +17,79 @@ import (
 )
 
 var (
-	ErrInvalidConfig      = errors.New("invalid httpclient configuration")
-	ErrInvalidCall        = errors.New("invalid httpclient call")
-	ErrNilContext         = errors.New("nil httpclient context")
-	ErrResponseTooLarge   = errors.New("httpclient response too large")
-	ErrOriginNotAllowed   = errors.New("httpclient origin not allowed")
+	// ErrInvalidConfig identifies invalid httpclient configuration. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidConfig = errors.New("invalid httpclient configuration")
+	// ErrInvalidCall identifies invalid httpclient call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidCall = errors.New("invalid httpclient call")
+	// ErrNilContext identifies nil httpclient context. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrNilContext = errors.New("nil httpclient context")
+	// ErrResponseTooLarge identifies httpclient response too large. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrResponseTooLarge = errors.New("httpclient response too large")
+	// ErrOriginNotAllowed identifies httpclient origin not allowed. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrOriginNotAllowed = errors.New("httpclient origin not allowed")
+	// ErrRedirectNotAllowed identifies httpclient redirect not allowed. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrRedirectNotAllowed = errors.New("httpclient redirect not allowed")
 )
 
 // ConfigError names the rejected field with a fixed reason. It never carries
 // the rejected value: a base or proxy URL may embed credentials.
-type ConfigError struct{ Field, Reason string }
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "httpclient: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
 // TransportConfig describes the transport the module builds for itself. It is
 // a separate struct so that "the transport is borrowed" has one checkable
 // meaning: this value is the zero value.
 type TransportConfig struct {
-	ConnectTimeout        time.Duration `mapstructure:"connect_timeout" json:"connect_timeout"`
+	// ConnectTimeout sets the connect timeout duration; validation and zero semantics follow the enclosing configuration.
+	ConnectTimeout time.Duration `mapstructure:"connect_timeout" json:"connect_timeout"`
+	// ResponseHeaderTimeout sets the response header timeout duration; validation and zero semantics follow the enclosing configuration.
 	ResponseHeaderTimeout time.Duration `mapstructure:"response_header_timeout" json:"response_header_timeout"`
-	IdleTimeout           time.Duration `mapstructure:"idle_timeout" json:"idle_timeout"`
-	MaxIdleConns          int           `mapstructure:"max_idle_conns" json:"max_idle_conns"`
-	MaxIdleConnsPerHost   int           `mapstructure:"max_idle_conns_per_host" json:"max_idle_conns_per_host"`
-	MaxConnsPerHost       int           `mapstructure:"max_conns_per_host" json:"max_conns_per_host"`
-	ProxyURL              string        `mapstructure:"proxy_url" json:"proxy_url"`
+	// IdleTimeout sets the idle timeout duration; validation and zero semantics follow the enclosing configuration.
+	IdleTimeout time.Duration `mapstructure:"idle_timeout" json:"idle_timeout"`
+	// MaxIdleConns bounds idle conns under the enclosing configuration contract.
+	MaxIdleConns int `mapstructure:"max_idle_conns" json:"max_idle_conns"`
+	// MaxIdleConnsPerHost bounds idle conns per host under the enclosing configuration contract.
+	MaxIdleConnsPerHost int `mapstructure:"max_idle_conns_per_host" json:"max_idle_conns_per_host"`
+	// MaxConnsPerHost bounds conns per host under the enclosing configuration contract.
+	MaxConnsPerHost int `mapstructure:"max_conns_per_host" json:"max_conns_per_host"`
+	// ProxyURL supplies proxy url for TransportConfig; the enclosing type defines validation and ownership.
+	ProxyURL string `mapstructure:"proxy_url" json:"proxy_url"`
 }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	BaseURL          string          `mapstructure:"base_url" json:"base_url"`
-	RequestTimeout   time.Duration   `mapstructure:"request_timeout" json:"request_timeout"`
-	MaxResponseBytes int64           `mapstructure:"max_response_bytes" json:"max_response_bytes"`
-	FollowRedirects  bool            `mapstructure:"follow_redirects" json:"follow_redirects"`
-	MaxRedirects     int             `mapstructure:"max_redirects" json:"max_redirects"`
-	Transport        TransportConfig `mapstructure:"transport" json:"transport"`
+	// BaseURL supplies base url for Config; the enclosing type defines validation and ownership.
+	BaseURL string `mapstructure:"base_url" json:"base_url"`
+	// RequestTimeout bounds the API context cooperatively and never writes a timeout response.
+	RequestTimeout time.Duration `mapstructure:"request_timeout" json:"request_timeout"`
+	// MaxResponseBytes bounds response bytes under the enclosing configuration contract.
+	MaxResponseBytes int64 `mapstructure:"max_response_bytes" json:"max_response_bytes"`
+	// FollowRedirects explicitly enables redirect handling under the configured bounds.
+	FollowRedirects bool `mapstructure:"follow_redirects" json:"follow_redirects"`
+	// MaxRedirects bounds redirects under the enclosing configuration contract.
+	MaxRedirects int `mapstructure:"max_redirects" json:"max_redirects"`
+	// Transport supplies transport for Config; the enclosing type defines validation and ownership.
+	Transport TransportConfig `mapstructure:"transport" json:"transport"`
 }
 
 // Dependencies are caller-owned collaborators. RoundTripper is borrowed and
 // never modified or closed; TLSConfig is cloned.
 type Dependencies struct {
-	RoundTripper  http.RoundTripper
-	TLSConfig     *tls.Config
+	// RoundTripper supplies round tripper for Dependencies; the enclosing type defines validation and ownership.
+	RoundTripper http.RoundTripper
+	// TLSConfig supplies tlsconfig for Dependencies; the enclosing type defines validation and ownership.
+	TLSConfig *tls.Config
+	// WrapTransport supplies wrap transport for Dependencies; the enclosing type defines validation and ownership.
 	WrapTransport func(http.RoundTripper) http.RoundTripper
 }
 

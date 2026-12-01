@@ -9,42 +9,72 @@ import (
 	"time"
 )
 
+// Decision selects whether an operation failure is retried, stopped or reconciled.
 type Decision string
 
 const (
-	DecisionStop      Decision = "stop"
-	DecisionRetry     Decision = "retry"
+	// DecisionStop selects the decision stop state or policy value; see its type for semantics.
+	DecisionStop Decision = "stop"
+	// DecisionRetry selects the decision retry state or policy value; see its type for semantics.
+	DecisionRetry Decision = "retry"
+	// DecisionReconcile selects the decision reconcile state or policy value; see its type for semantics.
 	DecisionReconcile Decision = "reconcile"
-	JitterFull                 = "full"
-	JitterNone                 = "none"
+	// JitterFull selects the jitter full state or policy value; see its type for semantics.
+	JitterFull = "full"
+	// JitterNone selects the jitter none state or policy value; see its type for semantics.
+	JitterNone = "none"
 )
 
 var (
-	ErrInvalidConfig          = errors.New("invalid retry configuration")
-	ErrInvalidCall            = errors.New("invalid retry call")
-	ErrInvalidDecision        = errors.New("invalid retry classifier decision")
+	// ErrInvalidConfig identifies invalid retry configuration. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidConfig = errors.New("invalid retry configuration")
+	// ErrInvalidCall identifies invalid retry call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidCall = errors.New("invalid retry call")
+	// ErrInvalidDecision identifies invalid retry classifier decision. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidDecision = errors.New("invalid retry classifier decision")
+	// ErrReconciliationRequired identifies retry reconciliation required. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrReconciliationRequired = errors.New("retry reconciliation required")
 )
 
-type ConfigError struct{ Field, Reason string }
-
-func (e *ConfigError) Error() string { return "retry config: " + e.Field + ": " + e.Reason }
-func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
-
-type Config struct {
-	MaxRetries     int
-	InitialBackoff time.Duration
-	MaxBackoff     time.Duration
-	TotalTimeout   time.Duration
-	Multiplier     float64
-	Jitter         string
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
 }
 
+// Error returns the error description without adding caller payloads.
+func (e *ConfigError) Error() string { return "retry config: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
+func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
+
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
+type Config struct {
+	// MaxRetries bounds retries under the enclosing configuration contract.
+	MaxRetries int
+	// InitialBackoff sets the initial backoff duration; validation and zero semantics follow the enclosing configuration.
+	InitialBackoff time.Duration
+	// MaxBackoff bounds backoff under the enclosing configuration contract.
+	MaxBackoff time.Duration
+	// TotalTimeout sets the total timeout duration; validation and zero semantics follow the enclosing configuration.
+	TotalTimeout time.Duration
+	// Multiplier supplies multiplier for Config; the enclosing type defines validation and ownership.
+	Multiplier float64
+	// Jitter supplies jitter for Config; the enclosing type defines validation and ownership.
+	Jitter string
+}
+
+// Classifier assigns a policy decision to an operation error. Implementations must be safe for concurrent use when shared.
 type Classifier func(error) Decision
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{InitialBackoff: 100 * time.Millisecond, MaxBackoff: 10 * time.Second, Multiplier: 2, Jitter: JitterFull}
 }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	switch {
 	case cfg.MaxRetries < 0:
@@ -63,6 +93,7 @@ func (cfg Config) Validate() error {
 	return nil
 }
 
+// Do validates and executes typed caller work under the documented policy, preserving the returned value and error causes. Cancellation is cooperative and caller panics propagate.
 func Do[T any](ctx context.Context, cfg Config, classify Classifier, operation func(context.Context) (T, error)) (T, error) {
 	var value T
 	if ctx == nil {

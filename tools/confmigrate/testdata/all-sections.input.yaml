@@ -1,0 +1,58 @@
+redis_clients:
+  main:
+    keep: 'literal'
+memcached_clients:
+  main:
+    keep: 'literal'
+mongodb_clients:
+  main:
+    keep: 'literal'
+sqlc_clients:
+  main:
+    keep: 'literal'
+sql_clients:
+  main:
+    keep: 'literal'
+kafka:
+  brokers: [localhost]
+rabbitmq_clients:
+  main:
+    keep: 'literal'
+grpc_client:
+  main:
+    keep: 'literal'
+grpc_server:
+  keep: 'literal'
+rest:
+  main:
+    keep: 'literal'
+aws:
+  keep: 'literal'
+s3_clients:
+  main:
+    keep: 'literal'
+sqs_clients:
+  main:
+    keep: 'literal'
+sns_clients:
+  main:
+    keep: 'literal'
+ses_clients:
+  main:
+    keep: 'literal'
+ssm_clients:
+  main:
+    keep: 'literal'
+dynamo_clients:
+  main:
+    keep: 'literal'
+cognito:
+  keep: 'literal'
+telemetry:
+  keep: 'literal'
+router:
+  keep: 'literal'
+log:
+  keep: 'literal'
+health:
+  keep: 'literal'

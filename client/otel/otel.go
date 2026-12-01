@@ -20,6 +20,7 @@ const (
 	durationDescription = "Duration of normally completed logical client operations."
 )
 
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New[T any](cfg Config, deps Dependencies) (client.Middleware[T], error) {
 	if err := validate(cfg, deps); err != nil {
 		return nil, err

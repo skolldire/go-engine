@@ -79,6 +79,8 @@ func writeError(w nethttp.ResponseWriter, r *nethttp.Request, status int, code s
 	w.WriteHeader(status)
 	_, _ = w.Write(body)
 }
+
+// Middleware validates configuration and captures borrowed dependencies, returning a net/http middleware. It performs no token verification during construction.
 func Middleware(cfg Config, deps Dependencies) (func(nethttp.Handler) nethttp.Handler, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err

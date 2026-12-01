@@ -383,3 +383,8 @@ The independent `github.com/skolldire/go-engine/logging` uses native slog and a 
 ## Experimental client/logging candidate (not released)
 
 The standalone `github.com/skolldire/go-engine/client/logging` provides generic completion middleware through a minimal Logger interface. Legacy WithLogging remains unchanged. See [client/logging migration](client/logging/MIGRATION.md) for the single completion event, fixed debug/info severity, omitted error text, optional duration and explicit logical-call placement. No stable tag or compatibility bridge is introduced.
+
+
+## L11 — SQL
+
+See [database/atomic](database/atomic/MIGRATION.md) and the postgres/mysql/sqlite module guides. Pools and transactions are explicit; sqlc uses native DBTX/WithTx; no logging or retry is inherited. Legacy GORM and engine providers remain separate lots. SQL DSN migration requires an explicit caller decision; confmigrate does not print or guess credentials.

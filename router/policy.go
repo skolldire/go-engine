@@ -12,20 +12,36 @@ import (
 	"time"
 )
 
+// CORS configures explicit origins, methods, headers and credential handling; a nil CORS pointer disables the policy.
 type CORS struct {
-	Origins        []string      `mapstructure:"origins" json:"origins"`
-	Methods        []string      `mapstructure:"methods" json:"methods"`
-	Headers        []string      `mapstructure:"headers" json:"headers"`
-	ExposedHeaders []string      `mapstructure:"exposed_headers" json:"exposed_headers"`
-	Credentials    bool          `mapstructure:"credentials" json:"credentials"`
-	MaxAge         time.Duration `mapstructure:"max_age" json:"max_age"`
+	// Origins lists exact normalized origins or a sole wildcard without credentials.
+	Origins []string `mapstructure:"origins" json:"origins"`
+	// Methods supplies methods for CORS; the enclosing type defines validation and ownership.
+	Methods []string `mapstructure:"methods" json:"methods"`
+	// Headers lists permitted HTTP header names.
+	Headers []string `mapstructure:"headers" json:"headers"`
+	// ExposedHeaders supplies exposed headers for CORS; the enclosing type defines validation and ownership.
+	ExposedHeaders []string `mapstructure:"exposed_headers" json:"exposed_headers"`
+	// Credentials allows credentialed CORS only with explicit origins.
+	Credentials bool `mapstructure:"credentials" json:"credentials"`
+	// MaxAge bounds age under the enclosing configuration contract.
+	MaxAge time.Duration `mapstructure:"max_age" json:"max_age"`
 }
+
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	AllowedHosts   []string `mapstructure:"allowed_hosts" json:"allowed_hosts"`
+	// AllowedHosts lists required exact hosts or single-label DNS wildcards; request Host is authoritative.
+	AllowedHosts []string `mapstructure:"allowed_hosts" json:"allowed_hosts"`
+	// TrustedProxies lists IPs or CIDRs whose forwarding headers may be trusted.
 	TrustedProxies []string `mapstructure:"trusted_proxies" json:"trusted_proxies"`
-	CORS           *CORS    `mapstructure:"cors" json:"cors"`
+	// CORS supplies cors for Config; the enclosing type defines validation and ownership.
+	CORS *CORS `mapstructure:"cors" json:"cors"`
 }
+
+// Middleware wraps a handler without taking ownership of its dependencies.
 type Middleware func(http.Handler) http.Handler
+
+// Policy is an immutable host/proxy/CORS policy built by NewPolicy; it does not own HTTP resources.
 type Policy struct {
 	hosts   []string
 	proxies []netip.Prefix
@@ -33,6 +49,7 @@ type Policy struct {
 }
 type clientKey struct{}
 
+// ClientIP returns the policy-resolved client IP from ctx without changing RemoteAddr.
 func ClientIP(ctx context.Context) (netip.Addr, bool) {
 	if ctx == nil {
 		return netip.Addr{}, false
@@ -127,6 +144,8 @@ func token(s string) bool {
 	}
 	return true
 }
+
+// NewPolicy validates and copies host/proxy/CORS configuration without I/O or invoking handlers.
 func NewPolicy(cfg Config) (*Policy, error) {
 	p := &Policy{}
 	if len(cfg.AllowedHosts) == 0 {
@@ -235,6 +254,8 @@ func (p *Policy) client(r *http.Request) netip.Addr {
 	}
 	return peer
 }
+
+// Wrap validates the resilience policy and captures borrowed admission dependencies. It does not close them and preserves operation values and causes.
 func (p *Policy) Wrap(next http.Handler) http.Handler {
 	if nilPointer(next) {
 		return nil

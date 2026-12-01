@@ -11,18 +11,29 @@ import (
 	"time"
 )
 
+// ServerConfig contains explicit HTTP listener, timeout, header and TLS settings; zero write timeout is unlimited.
 type ServerConfig struct {
-	Listen            string        `mapstructure:"listen" json:"listen"`
+	// Listen is the explicit listener address; no environment fallback is used.
+	Listen string `mapstructure:"listen" json:"listen"`
+	// ReadHeaderTimeout sets the read header timeout duration; validation and zero semantics follow the enclosing configuration.
 	ReadHeaderTimeout time.Duration `mapstructure:"read_header_timeout" json:"read_header_timeout"`
-	ReadTimeout       time.Duration `mapstructure:"read_timeout" json:"read_timeout"`
-	WriteTimeout      time.Duration `mapstructure:"write_timeout" json:"write_timeout"`
-	IdleTimeout       time.Duration `mapstructure:"idle_timeout" json:"idle_timeout"`
-	ShutdownTimeout   time.Duration `mapstructure:"shutdown_timeout" json:"shutdown_timeout"`
-	MaxHeaderBytes    int           `mapstructure:"max_header_bytes" json:"max_header_bytes"`
-	TLSCertFile       string        `mapstructure:"tls_cert_file" json:"tls_cert_file"`
-	TLSKeyFile        string        `mapstructure:"tls_key_file" json:"tls_key_file"`
+	// ReadTimeout sets the read timeout duration; validation and zero semantics follow the enclosing configuration.
+	ReadTimeout time.Duration `mapstructure:"read_timeout" json:"read_timeout"`
+	// WriteTimeout bounds HTTP writes; zero means unlimited.
+	WriteTimeout time.Duration `mapstructure:"write_timeout" json:"write_timeout"`
+	// IdleTimeout sets the idle timeout duration; validation and zero semantics follow the enclosing configuration.
+	IdleTimeout time.Duration `mapstructure:"idle_timeout" json:"idle_timeout"`
+	// ShutdownTimeout sets the shutdown timeout duration; validation and zero semantics follow the enclosing configuration.
+	ShutdownTimeout time.Duration `mapstructure:"shutdown_timeout" json:"shutdown_timeout"`
+	// MaxHeaderBytes bounds header bytes under the enclosing configuration contract.
+	MaxHeaderBytes int `mapstructure:"max_header_bytes" json:"max_header_bytes"`
+	// TLSCertFile supplies tlscert file for ServerConfig; the enclosing type defines validation and ownership.
+	TLSCertFile string `mapstructure:"tls_cert_file" json:"tls_cert_file"`
+	// TLSKeyFile supplies tlskey file for ServerConfig; the enclosing type defines validation and ownership.
+	TLSKeyFile string `mapstructure:"tls_key_file" json:"tls_key_file"`
 }
 
+// DefaultServerConfig returns HTTP server defaults without choosing a listening address.
 func DefaultServerConfig() ServerConfig {
 	return ServerConfig{ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 120 * time.Second, ShutdownTimeout: 15 * time.Second, MaxHeaderBytes: 1 << 20}
 }
@@ -61,6 +72,8 @@ func validateServe(ctx context.Context, c ServerConfig, h http.Handler) error {
 	}
 	return nil
 }
+
+// Serve validates configuration, opens the configured listener and serves until shutdown or failure. It reads no environment and installs no signal handler.
 func Serve(ctx context.Context, c ServerConfig, h http.Handler) error {
 	if err := validateServe(ctx, c, h); err != nil {
 		return err
@@ -74,6 +87,8 @@ func Serve(ctx context.Context, c ServerConfig, h http.Handler) error {
 	}
 	return ServeListener(ctx, c, ln, h)
 }
+
+// ServeListener serves using the supplied listener and drains on cancellation or serve failure. It owns the listener, not application dependencies.
 func ServeListener(ctx context.Context, c ServerConfig, ln net.Listener, h http.Handler) error {
 	if err := validateServe(ctx, c, h); err != nil {
 		return err

@@ -2,6 +2,12 @@ go 1.27.4
 
 // Workspace membership mirrors modules.tsv; modules.sh validate enforces equality.
 use (
+	./database/atomic
+	./database/postgres
+	./database/mysql
+	./database/sqlite
+	./harness/sql-integration
+	./tools/confmigrate
 	./presets/httpapi
 	./examples/standalone/app-http
 	./auth/jwt/http
@@ -20,6 +26,7 @@ use (
 	./telemetry/otel
 	./utilities
 	./validation
+	./validation/playground
 	./health
 	./circuitbreaker
 	./retry
@@ -43,4 +50,62 @@ use (
 	./harness/legacy-inventory
 	./messaging
 	./preset/full
+	./router/otel
+	./telemetry/otlpgrpc
+	./telemetry/otlphttp
+	./messaging/kafka
+	./messaging/rabbitmq
+	./database/redis/native
+	./database/memcached/native
+	./database/mongodb/native
+	./rpc/grpc
+	./aws/core
+	./aws/queue
+	./engine/providers/aws/queue
+	./database/gorm
+	./engine
+	./database/gorm/postgres
+	./database/gorm/mysql
+	./database/gorm/sqlite
+	./engine/providers/kafka
+	./engine/providers/rabbitmq
+	./aws/storage
+	./aws/secrets
+	./aws/pubsub
+	./idempotency
+	./idempotency/postgres
+	./idempotency/mysql
+	./inbox
+	./inbox/postgres
+	./inbox/mysql
+	./outbox
+	./outbox/postgres
+	./outbox/mysql
+	./examples/standalone/durable-sql
+	./examples/assembled-app
+	./engine/providers/aws/storage
+	./engine/providers/aws/pubsub
+	./engine/providers/aws/secrets
+	./aws/function
+	./aws/table
+	./aws/mail
+	./aws/auth
+	./engine/providers/aws/mail
+	./engine/providers/aws/auth
+	./engine/providers/aws/table
+	./engine/providers/aws/function
+	./engine/providers/redis
+	./engine/providers/memcached
+	./engine/providers/mongodb
+	./engine/providers/sqlite
+	./engine/providers/mysql
+	./engine/providers/postgres
+	./engine/providers/gorm
+	./engine/providers/grpcclient
+	./engine/providers/grpcserver
+	./engine/providers/httpclient
+	./engine/providers/telemetry
+	./presets/aws
+	./presets/full
+	./testkit/database/redis
 )

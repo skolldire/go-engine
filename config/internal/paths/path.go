@@ -2,6 +2,7 @@ package paths
 
 import "strings"
 
+// Valid reports whether the path follows the lower-case dotted-segment configuration grammar.
 func Valid(path string) bool {
 	if path == "" {
 		return false
@@ -18,6 +19,8 @@ func Valid(path string) bool {
 	}
 	return true
 }
+
+// Join appends key to parent using a dot, without adding a leading dot for an empty parent.
 func Join(parent, key string) string {
 	if parent == "" {
 		return key

@@ -40,3 +40,18 @@ Minimal still resolves all five base-module dependencies; activation is optional
 ## D43.1 correction (approved, not released)
 
 Dependencies.Breaker/Limiter/RateLimiter are now minimal consumer-side interfaces. Existing concrete values still assign directly; foreign backends can implement them. Retry Config/Classifier remain concrete. Typed nil pointers are rejected at Wrap. Local breaker rejection joins ErrRejected and its original cause: replace equality comparisons against bare ErrOpen/ErrProbeLimit with errors.Is. Operation results/errors still travel through the callback. Nil release is a no-op; a real release runs once. The old concrete integration suite and fuzz corpus move to resilience/integration, not deleted.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/utilities/resilience.Config` | resilience.Config | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.ErrOperationFailed` | Error original de operación; ErrRejected para rechazo local | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.NewResilienceService` | resilience.Wrap[T] | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.Service` | client.Operation[T] envuelta | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.Service.CircuitBreakerState` | Variable Breaker del caller; sin getter de estado | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.Service.Execute` | Operación retornada por Wrap[T] | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |
+| `pkg/utilities/resilience.Service.IsCircuitOpen` | Variable Breaker del caller; sin consulta universal | Interfaces mínimas inyectadas, motor retry explícito y resultados/causas conservados; sin toggle engine. |

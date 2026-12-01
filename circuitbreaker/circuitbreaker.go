@@ -10,48 +10,88 @@ import (
 	"time"
 )
 
+// State identifies a breaker state without exposing mutable internals.
 type State string
 
 const (
-	StateClosed   State = "closed"
-	StateOpen     State = "open"
+	// StateClosed selects the state closed state or policy value; see its type for semantics.
+	StateClosed State = "closed"
+	// StateOpen selects the state open state or policy value; see its type for semantics.
+	StateOpen State = "open"
+	// StateHalfOpen selects the state half open state or policy value; see its type for semantics.
 	StateHalfOpen State = "half_open"
 )
 
 var (
+	// ErrInvalidConfig identifies invalid circuitbreaker configuration. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrInvalidConfig = errors.New("invalid circuitbreaker configuration")
-	ErrInvalidCall   = errors.New("invalid circuitbreaker call")
-	ErrOpen          = errors.New("circuitbreaker is open")
-	ErrProbeLimit    = errors.New("circuitbreaker probe limit reached")
+	// ErrInvalidCall identifies invalid circuitbreaker call. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrInvalidCall = errors.New("invalid circuitbreaker call")
+	// ErrOpen identifies circuitbreaker is open. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrOpen = errors.New("circuitbreaker is open")
+	// ErrProbeLimit identifies circuitbreaker probe limit reached. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrProbeLimit = errors.New("circuitbreaker probe limit reached")
 )
 
-type ConfigError struct{ Field, Reason string }
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "circuitbreaker config: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	Name             string
+	// Name identifies the named entity; validation follows the enclosing contract.
+	Name string
+	// RequestThreshold supplies request threshold for Config; the enclosing type defines validation and ownership.
 	RequestThreshold uint64
-	FailureRate      float64
-	Interval         time.Duration
-	OpenTimeout      time.Duration
-	HalfOpenMax      uint64
+	// FailureRate supplies failure rate for Config; the enclosing type defines validation and ownership.
+	FailureRate float64
+	// Interval sets the interval duration; validation and zero semantics follow the enclosing configuration.
+	Interval time.Duration
+	// OpenTimeout sets the open timeout duration; validation and zero semantics follow the enclosing configuration.
+	OpenTimeout time.Duration
+	// HalfOpenMax supplies half open max for Config; the enclosing type defines validation and ownership.
+	HalfOpenMax uint64
 }
-type Dependencies struct{ Classify func(error) bool }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
+type Dependencies struct {
+	// Classify decides whether an operation failure counts against the breaker; shared callbacks must be concurrency-safe.
+	Classify func(error) bool
+}
+
+// Counts is a value snapshot of breaker outcome counters.
 type Counts struct {
-	State     State
-	Requests  uint64
-	InFlight  uint64
+	// State records state in this independent result snapshot.
+	State State
+	// Requests records requests in this independent result snapshot.
+	Requests uint64
+	// InFlight records in flight in this independent result snapshot.
+	InFlight uint64
+	// Successes records successes in this independent result snapshot.
 	Successes uint64
-	Failures  uint64
-	Ignored   uint64
-	Panics    uint64
+	// Failures records failures in this independent result snapshot.
+	Failures uint64
+	// Ignored records ignored in this independent result snapshot.
+	Ignored uint64
+	// Panics records panics in this independent result snapshot.
+	Panics uint64
 }
 type generation struct {
 	counts  Counts
 	expires time.Time
 }
+
+// Breaker controls local breaker admission; its Run contract calls the operation at most once and propagates abnormal termination.
 type Breaker struct {
 	mu       sync.Mutex
 	cfg      Config
@@ -68,9 +108,12 @@ const (
 	abnormal
 )
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{RequestThreshold: 5, FailureRate: 0.5, Interval: time.Minute, OpenTimeout: 30 * time.Second, HalfOpenMax: 1}
 }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	switch {
 	case cfg.Name == "":
@@ -88,6 +131,8 @@ func (cfg Config) Validate() error {
 	}
 	return nil
 }
+
+// New validates explicit configuration and constructs an independent instance. See Dependencies and the module README for transferred versus borrowed resources; caller-specific fields are not defaulted.
 func New(cfg Config, deps Dependencies) (*Breaker, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -99,6 +144,8 @@ func New(cfg Config, deps Dependencies) (*Breaker, error) {
 	b.start(StateClosed, time.Now())
 	return b, nil
 }
+
+// Execute runs the operation through breaker admission and classification, preserving its value and error. Caller panics propagate.
 func Execute[T any](ctx context.Context, b *Breaker, operation func(context.Context) (T, error)) (T, error) {
 	var zero T
 	if ctx == nil {
@@ -118,6 +165,8 @@ func Execute[T any](ctx context.Context, b *Breaker, operation func(context.Cont
 	})
 	return value, err
 }
+
+// Run runs the callback through breaker admission and classification. Nil callbacks return ErrInvalidCall; caller panic and Goexit propagate.
 func (b *Breaker) Run(ctx context.Context, fn func(context.Context) error) error {
 	if ctx == nil {
 		return fmt.Errorf("ctx: %w", ErrInvalidCall)
@@ -154,7 +203,11 @@ func (b *Breaker) run(ctx context.Context, fn func(context.Context) error) error
 	finished = true
 	return err
 }
+
+// State returns a concurrency-safe snapshot of the current breaker state.
 func (b *Breaker) State() State { return b.Stats().State }
+
+// Stats returns a concurrency-safe value snapshot without exposing internal mutable counters.
 func (b *Breaker) Stats() Counts {
 	b.mu.Lock()
 	defer b.mu.Unlock()

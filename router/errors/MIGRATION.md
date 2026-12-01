@@ -15,3 +15,38 @@ Experimental candidate; legacy production and consumers are unchanged. There are
 | Repeated responses after failure | One response boundary before committing headers |
 
 Successful response handling returns nil, not the original business error. Invalid classification writes the fixed fallback and returns ErrInvalidProblem; this error can coexist with a writer error. Details is a bounded public string, not the legacy details map. Request ID is body-only. The caller owns routing, recovery, logging and lifecycle. Existing CommonApiError.Error may format private causes; the new responder never invokes it automatically.
+
+
+## D57 — Identificadores heredados
+
+No hay aliases ni equivalencia automática. Las siguientes sustituciones requieren adaptar el caller al contrato del módulo.
+
+| Identificador heredado completo | Sustituto | Ruptura |
+|---|---|---|
+| `pkg/utilities/error_handler.CodeBadRequest` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeConflict` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeForbidden` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeInternalError` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeNotFound` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeUnauthorized` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CodeValidationFailed` | Problem.Code definido por Classify | No existe catálogo universal de códigos; el caller selecciona Status/Code/Title públicos. |
+| `pkg/utilities/error_handler.CommonApiError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.CommonApiError.Error` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.CommonApiError.Is` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.CommonApiError.Unwrap` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.CommonApiError.WithDetail` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.CommonApiError.WithRequestID` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.HandleApiErrorResponse` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.HandleApiErrorResponseCtx` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.HandleApiErrorResponseLegacy` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.HandleApiErrorResponseWithRequest` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.HandleApiErrorResponseWithRequestLegacy` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewBadRequestError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewCommonApiError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewConflictError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewForbiddenError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewInternalError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewNotFoundError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewUnauthorizedError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.NewValidationError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |
+| `pkg/utilities/error_handler.WrapError` | routererrors.Problem / NewResponder | Clasificación explícita; sin constantes universales de negocio, JSON RFC9457 y nunca err.Error público. |

@@ -117,3 +117,7 @@ Manifest hashes at the time of writing:
 d8f883e7388ce3ba61a061b317286456f8f4026e12281906f601b3e2be22ee67  validation/SOURCES.sha256
 a50fbbe8e6cdb28768d8bec3584626940e428c9a2c960920079cd66a6ae154b0  validation/EVIDENCE.sha256
 ```
+
+## Port and adapter split
+
+The validation module defines the port and error contract with the standard library. Construct the tag-based implementation through validation/playground.

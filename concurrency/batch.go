@@ -5,13 +5,19 @@ import (
 	"time"
 )
 
+// BatchConfig bounds batching by item count, weight and wait duration.
 type BatchConfig struct {
-	Size           int           `json:"size" yaml:"size" mapstructure:"size"`
-	MaxWait        time.Duration `json:"max_wait" yaml:"max_wait" mapstructure:"max_wait"`
-	Buffer         int           `json:"buffer" yaml:"buffer" mapstructure:"buffer"`
-	MaxBatchWeight int64         `json:"max_batch_weight" yaml:"max_batch_weight" mapstructure:"max_batch_weight"`
+	// Size supplies size for BatchConfig; the enclosing type defines validation and ownership.
+	Size int `json:"size" yaml:"size" mapstructure:"size"`
+	// MaxWait bounds wait under the enclosing configuration contract.
+	MaxWait time.Duration `json:"max_wait" yaml:"max_wait" mapstructure:"max_wait"`
+	// Buffer bounds channel buffering.
+	Buffer int `json:"buffer" yaml:"buffer" mapstructure:"buffer"`
+	// MaxBatchWeight bounds batch weight under the enclosing configuration contract.
+	MaxBatchWeight int64 `json:"max_batch_weight" yaml:"max_batch_weight" mapstructure:"max_batch_weight"`
 }
 
+// Batch groups input values into bounded batches; cancellation stops forwarding and the returned channel closes after workers finish.
 func Batch[T any](ctx context.Context, input <-chan T, cfg BatchConfig, weight func(T) int64) (<-chan StreamResult[[]T], error) {
 	if ctx == nil || input == nil || cfg.Size <= 0 || cfg.MaxWait < 0 || cfg.Buffer < 0 || cfg.MaxBatchWeight <= 0 || weight == nil {
 		return nil, invalid("batch", "invalid context, input, weight or limits")

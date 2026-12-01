@@ -17,6 +17,7 @@ import (
 
 // Dependencies holds the borrowed httpclient. It is never closed here.
 type Dependencies struct {
+	// HTTPClient is the borrowed HTTP client; construction performs no requests and never closes it.
 	HTTPClient *httpclient.Client
 }
 
@@ -84,22 +85,27 @@ func (c *Client) send(ctx context.Context, method, path string, body any, header
 // The verb helpers return the response with a nil error for any status; use
 // CheckStatus to turn a non-2xx into an error.
 
+// Get executes the corresponding HTTP request through the configured borrowed transport, returning the response and original request/transport cause. Response parsing/body lifecycle follows Resty; no retry or status classification is added.
 func (c *Client) Get(ctx context.Context, path string, headers map[string]string) (*restyv2.Response, error) {
 	return c.send(ctx, http.MethodGet, path, nil, headers)
 }
 
+// Post executes the corresponding HTTP request through the configured borrowed transport, returning the response and original request/transport cause. Response parsing/body lifecycle follows Resty; no retry or status classification is added.
 func (c *Client) Post(ctx context.Context, path string, body any, headers map[string]string) (*restyv2.Response, error) {
 	return c.send(ctx, http.MethodPost, path, body, headers)
 }
 
+// Put executes the corresponding HTTP request through the configured borrowed transport, returning the response and original request/transport cause. Response parsing/body lifecycle follows Resty; no retry or status classification is added.
 func (c *Client) Put(ctx context.Context, path string, body any, headers map[string]string) (*restyv2.Response, error) {
 	return c.send(ctx, http.MethodPut, path, body, headers)
 }
 
+// Patch executes the corresponding HTTP request through the configured borrowed transport, returning the response and original request/transport cause. Response parsing/body lifecycle follows Resty; no retry or status classification is added.
 func (c *Client) Patch(ctx context.Context, path string, body any, headers map[string]string) (*restyv2.Response, error) {
 	return c.send(ctx, http.MethodPatch, path, body, headers)
 }
 
+// Delete executes the corresponding HTTP request through the configured borrowed transport, returning the response and original request/transport cause. Response parsing/body lifecycle follows Resty; no retry or status classification is added.
 func (c *Client) Delete(ctx context.Context, path string, headers map[string]string) (*restyv2.Response, error) {
 	return c.send(ctx, http.MethodDelete, path, nil, headers)
 }

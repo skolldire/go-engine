@@ -17,27 +17,51 @@ import (
 )
 
 var (
+	// ErrInvalidConfig identifies invalid telemetry configuration. Match it with errors.Is; returned errors may wrap additional private causes.
 	ErrInvalidConfig = errors.New("invalid telemetry configuration")
-	ErrNilContext    = errors.New("telemetry: nil context")
+	// ErrNilContext identifies telemetry: nil context. Match it with errors.Is; returned errors may wrap additional private causes.
+	ErrNilContext = errors.New("telemetry: nil context")
 )
 
-type ConfigError struct{ Field, Reason string }
+// ConfigError identifies an invalid configuration field without including its supplied value; Unwrap exposes ErrInvalidConfig.
+type ConfigError struct {
+	// Field identifies the invalid configuration field.
+	Field string
+	// Reason describes the validation failure without the supplied value.
+	Reason string
+}
 
+// Error returns the error description without adding caller payloads.
 func (e *ConfigError) Error() string { return "telemetry/otel: " + e.Field + ": " + e.Reason }
+
+// Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
+// Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
 type Config struct {
-	ServiceName             string  `mapstructure:"service_name" json:"service_name"`
-	ServiceVersion          string  `mapstructure:"service_version" json:"service_version"`
-	Environment             string  `mapstructure:"environment" json:"environment"`
-	SamplingRatio           float64 `mapstructure:"sampling_ratio" json:"sampling_ratio"`
-	MaxAttributes           int     `mapstructure:"max_attributes" json:"max_attributes"`
-	MaxAttributeValueLength int     `mapstructure:"max_attribute_value_length" json:"max_attribute_value_length"`
+	// ServiceName is the required explicit resource service name.
+	ServiceName string `mapstructure:"service_name" json:"service_name"`
+	// ServiceVersion optionally sets the explicit resource service version.
+	ServiceVersion string `mapstructure:"service_version" json:"service_version"`
+	// Environment optionally sets the explicit deployment environment resource attribute.
+	Environment string `mapstructure:"environment" json:"environment"`
+	// SamplingRatio controls root sampling; parent sampling follows the native ParentBased sampler.
+	SamplingRatio float64 `mapstructure:"sampling_ratio" json:"sampling_ratio"`
+	// MaxAttributes bounds native trace attribute counts; metrics cardinality is outside this limit.
+	MaxAttributes int `mapstructure:"max_attributes" json:"max_attributes"`
+	// MaxAttributeValueLength bounds span attribute string length in characters as counted by the SDK; it does not limit event/link text.
+	MaxAttributeValueLength int `mapstructure:"max_attribute_value_length" json:"max_attribute_value_length"`
 }
+
+// Dependencies contains explicit injected collaborators. Ownership and concurrency requirements are documented by New and the module README.
 type Dependencies struct {
+	// TraceProcessor transfers ownership to the provider only after New succeeds.
 	TraceProcessor sdktrace.SpanProcessor
-	MetricReader   sdkmetric.Reader
+	// MetricReader transfers ownership to the provider only after New succeeds.
+	MetricReader sdkmetric.Reader
 }
+
+// Provider owns injected telemetry lifecycle after successful construction. Do not copy it after New.
 type Provider struct {
 	tracing *sdktrace.TracerProvider
 	metrics *sdkmetric.MeterProvider
@@ -47,9 +71,12 @@ type Provider struct {
 	result  error
 }
 
+// DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{SamplingRatio: 1, MaxAttributes: 128, MaxAttributeValueLength: 4096}
 }
+
+// Validate checks this literal configuration in declaration order without supplying defaults. Invalid fields return the package configuration error.
 func (cfg Config) Validate() error {
 	switch {
 	case cfg.ServiceName == "":
@@ -63,6 +90,8 @@ func (cfg Config) Validate() error {
 	}
 	return nil
 }
+
+// New validates configuration, constructs native providers and transfers injected processor/reader ownership only on success. It does not install globals or construct exporters.
 func New(cfg Config, deps Dependencies) (*Provider, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
@@ -96,10 +125,23 @@ func New(cfg Config, deps Dependencies) (*Provider, error) {
 	}
 	return &Provider{tracing: sdktrace.NewTracerProvider(traceOptions...), metrics: sdkmetric.NewMeterProvider(metricOptions...), done: make(chan struct{})}, nil
 }
-func (p *Provider) Tracer(name string) trace.Tracer      { return p.tracing.Tracer(name) }
-func (p *Provider) Meter(name string) metric.Meter       { return p.metrics.Meter(name) }
+
+// Tracer returns a native API tracer scoped to name; lifecycle remains owned by the provider.
+func (p *Provider) Tracer(name string) trace.Tracer { return p.tracing.Tracer(name) }
+
+// Meter returns a native API meter scoped to name; lifecycle remains owned by the provider.
+func (p *Provider) Meter(name string) metric.Meter { return p.metrics.Meter(name) }
+
+// TracerProvider returns the API tracer-provider interface without exposing mutable SDK state.
 func (p *Provider) TracerProvider() trace.TracerProvider { return p.tracing }
-func (p *Provider) MeterProvider() metric.MeterProvider  { return p.metrics }
+
+// MeterProvider returns the API meter-provider interface without exposing mutable SDK state.
+func (p *Provider) MeterProvider() metric.MeterProvider { return p.metrics }
+
+// Shutdown invokes both native provider shutdowns once, joining their causes.
+// Concurrent and subsequent calls wait for that first result or their own ctx;
+// they never retry closure. A nil context returns ErrNilContext. Cancellation
+// is cooperative and cannot force a borrowed callback to terminate.
 func (p *Provider) Shutdown(ctx context.Context) error {
 	if ctx == nil {
 		return ErrNilContext
