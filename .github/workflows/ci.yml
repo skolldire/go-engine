@@ -25,7 +25,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           # Pin to the toolchain declared in go.mod for reproducible builds.
-          go-version-file: go.mod
+          go-version-file: engine/go.mod
           check-latest: true
 
       # go.work binds the modules together, so a change to the core is compiled
@@ -70,7 +70,7 @@ jobs:
 
       - name: Coverage (core module)
         run: |
-          go test -race -covermode=atomic -coverprofile=coverage.out ./...
+          go test -race -covermode=atomic -coverprofile=coverage.out ./engine/...
           go tool cover -func=coverage.out
 
       - name: Check Coverage File
@@ -99,7 +99,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: engine/go.mod
           check-latest: true
 
       - name: Run govulncheck

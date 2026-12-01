@@ -18,5 +18,5 @@ Use `queuetest.New` when running business logic without AWS. The fake runs
 handlers serially and returns a failed handler error with the message retained
 for the next invocation. It does not emulate timing or a DLQ.
 
-Set L17_LOCALSTACK_ENDPOINT and test credentials in the environment to
-run the LocalStack integration.
+Set GO_ENGINE_AWS_EMULATOR_ENDPOINT and test credentials in the environment to
+run the AWS Emulator integration.

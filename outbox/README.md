@@ -1,3 +1,50 @@
 # outbox
 
-Enqueue within the business transaction. A separate worker claims and publishes rows. Consumers must tolerate duplicate deliveries.
+The outbox stores an event inside a transaction owned by the application.
+A separate dispatcher publishes committed events through an injected broker
+function. Use the PostgreSQL, MySQL or SQLite adapter and apply its schema.
+
+## Write within the transaction
+
+Bind the writer to the same transaction as the business change. The caller
+chooses the event ID, topic, body and transaction boundary.
+
+```go
+err := pool.Tx(ctx, nil, func(ctx context.Context, tx *sql.Tx) error {
+    if err := saveOrder(ctx, tx, order); err != nil {
+        return err
+    }
+    writer, err := outboxpostgres.NewWriter(tx, writerConfig)
+    if err != nil {
+        return err
+    }
+    return outbox.AppendJSON(ctx, writer, outbox.Event{
+        ID: eventID, Topic: "order.created",
+    }, order)
+})
+```
+
+`AppendJSON` sets the event body and content type. Use `Writer.Append` for
+other encodings. Use a stable event ID when retrying the business operation.
+
+## Dispatch with your broker
+
+Wire a long-lived worker to the matching database store. Choose the lease
+budget, publish deadlines and retry/parking policy for the application.
+The dispatcher acknowledges successful publishes and keeps failed events
+for retry or parking under that policy.
+
+```go
+publisher := outbox.PublisherFunc(func(ctx context.Context, event outbox.Event) error {
+    _, err := events.Publish(ctx, event.Topic, json.RawMessage(event.Body))
+    return err
+})
+err := outbox.Dispatch(ctx, dispatchConfig, outbox.Dependencies{
+    Store: store, Publisher: publisher, NextAttempt: retryPolicy,
+})
+```
+
+In this example `events` is an EventBridge publisher bound to the application's
+bus. Select a payload that includes a stable business event ID if the
+consumer uses it for deduplication. Publish can succeed before the worker
+acknowledges in SQL, so consumers must tolerate re-delivery.

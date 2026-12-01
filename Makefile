@@ -1,9 +1,8 @@
 MODULE_NAME := $(shell basename $(shell git rev-parse --show-toplevel 2>/dev/null || pwd))
 
 MODULES := $(shell ./scripts/modules.sh dirs)
-FAMILY_MODULES := $(shell ./scripts/modules.sh dirs --kind family)
 
-.PHONY: all clean test lint lint-arch lint-deps lint-docs tidy check-modules smoke example example-e2e
+.PHONY: all clean test lint lint-arch lint-deps lint-docs tidy check-modules smoke example example-e2e aws-emulator-test
 
 ## all: catalog-check lint lint-arch lint-docs check-modules check-all-modules test example
 all: lint lint-arch lint-docs check-modules check-concurrency check-config check-client-deps check-client check-retry-deps check-retry check-circuitbreaker-deps check-circuitbreaker check-ratelimit-deps check-ratelimit check-resilience-deps check-resilience test example
@@ -38,24 +37,15 @@ tidy:
 
 COVERAGE_THRESHOLD := 80
 
-# Packages with meaningful logic in the core module. The adapter families are
-# covered by their own suites, which `make test` runs.
-#
-# it is tracked separately; gating on it today would only mean disabling the gate.
-CRITICAL_PKGS := \
-    ./pkg/engine/... \
-    ./pkg/router/... \
-    ./pkg/health/... \
-    ./pkg/utilities/resilience/... \
-    ./pkg/utilities/error_handler/... \
-    ./pkg/utilities/retry_backoff/...
+# Independent modules that cover the former critical paths.
+CRITICAL_PKGS := engine router router/errors health resilience retry
 
 .PHONY: coverage coverage-check coverage-module
 
 ## coverage: generates coverage.out and coverage.html for the core module
 coverage:
 	@echo "==> Generating coverage report..."
-	@go test ./... -coverprofile=coverage.out -covermode=atomic 2>/dev/null || true
+	@go test ./engine/... -coverprofile=coverage.out -covermode=atomic
 	@go tool cover -html=coverage.out -o coverage.html
 	@go tool cover -func=coverage.out | tail -1
 	@echo "==> HTML report: coverage.html"
@@ -66,7 +56,10 @@ coverage-check:
 	@FAILED=0; \
 	for pkg in $(CRITICAL_PKGS); do \
 		outfile=$$(echo $$pkg | tr '/.' '__' | tr -d '*').out; \
-		if ! go test $$pkg -coverprofile=$$outfile -covermode=atomic -count=1; then \
+		targets=./$$pkg/...; \
+		coverpkg=./$$pkg/...; \
+		if [ -f "$$pkg/integration/go.mod" ]; then targets="$$targets ./$$pkg/integration/..."; fi; \
+		if ! go test $$targets -coverpkg=$$coverpkg -coverprofile=$$outfile -covermode=atomic -count=1; then \
 			printf "FAIL  %-50s (tests failed)\n" "$$pkg"; \
 			FAILED=1; \
 			rm -f $$outfile; \
@@ -87,37 +80,15 @@ coverage-check:
 	@echo "==> All critical packages pass $(COVERAGE_THRESHOLD)%"
 
 ## coverage-module: coverage for a specific package
-## Usage: make coverage-module PKG=pkg/health
+## Usage: make coverage-module PKG=health
 coverage-module:
-	@[ -n "$(PKG)" ] || (echo "Usage: make coverage-module PKG=pkg/health"; exit 1)
+	@[ -n "$(PKG)" ] || (echo "Usage: make coverage-module PKG=health"; exit 1)
 	@echo "==> Coverage for ./$(PKG)/..."
 	@go test ./$(PKG)/... -coverprofile=coverage_module.out -covermode=atomic -count=1
 	@go tool cover -func=coverage_module.out | tail -5
 	@go tool cover -html=coverage_module.out -o coverage_module.html
 	@echo "==> Report: coverage_module.html"
 	@rm -f coverage_module.out
-
-# lint-arch enforces the boundary that makes the library modular.
-#
-# Most of it is now structural: the core is its own module, so it *cannot*
-# import an adapter without a require line appearing in its go.mod. That is what
-# the first check reads — the module manifest, not the source. The remaining
-# checks catch the two ways the boundary can still be crossed inside the core
-# module: pkg/engine reaching for a provider or a preset that lives beside it.
-#
-# Without this gate the coupling grows back one import at a time, which is
-# exactly how a YAML reader ended up pulling in forty modules.
-# google.golang.org/grpc is absent from this list on purpose: pkg/telemetry/otel
-# ships the OTLP/gRPC exporter, and it is part of the core by design. Package
-# pruning keeps it off the build of anyone who does not import it.
-FORBIDDEN_IN_CORE := \
-    github.com/aws/aws-sdk-go-v2 \
-    go.mongodb.org \
-    github.com/redis/go-redis \
-    github.com/segmentio/kafka-go \
-    github.com/rabbitmq/amqp091-go \
-    github.com/bradfitz/gomemcache \
-    gorm.io/gorm
 
 ## lint-docs: fails if docs or examples show an API removed in v0.30.0
 lint-docs:
@@ -130,9 +101,8 @@ lint-docs:
 check-modules:
 	@./scripts/check-module-versions.sh
 
-## smoke: builds a throwaway consumer outside the repo with GOWORK=off
-## Usage: make smoke            (working tree, import graph only)
-##        make smoke VERSION=v0.30.0   (published tags, end to end)
+## smoke: tests the assembled consumer with GOWORK=off
+## Published-tag checks run from the corresponding release checkout.
 smoke:
 	@./scripts/smoke-external-consumer.sh $(VERSION)
 
@@ -140,55 +110,19 @@ smoke:
 ## is still usable when someone actually implements it
 example:
 	@echo "==> example service"
-	@cd example && go build ./... && go test ./... -count=1
+	@cd examples/assembled-app && go build -o /dev/null . && go test ./... -count=1
 
 ## example-e2e: the same, plus the container suite (needs Docker)
 example-e2e:
-	@cd example && go test -tags e2e ./... -count=1 -v
+	@./scripts/test-assembled-app.sh
+
+## aws-emulator-test: runs the AWS integration suite in Docker
+aws-emulator-test:
+	@./scripts/test-assembled-app.sh aws
 
 lint-arch:
+	@go test ./scripts/modules/import-policy.go ./scripts/modules/import-policy_test.go
 	@set -e; for m in $$(./scripts/modules.sh dirs --checks production); do ./scripts/check-module.sh "$$m" deps; done
-	@echo "==> Checking architectural constraints..."
-	@FAILED=0; \
-	for forbidden in $(FORBIDDEN_IN_CORE); do \
-		if go list -deps ./... 2>/dev/null | grep -q "^$$forbidden"; then \
-			echo ""; \
-			echo "VIOLATION: the core module resolves $$forbidden"; \
-			echo "An adapter SDK belongs to its family module, behind an engine.Provider."; \
-			FAILED=1; \
-		fi; \
-	done; \
-	for family in $(FAMILY_MODULES); do \
-		if grep -q "github.com/skolldire/go-engine/$$family " go.mod 2>/dev/null; then \
-			echo ""; \
-			echo "VIOLATION: the core module depends on the $$family module"; \
-			echo "The dependency runs family -> core, never the other way round."; \
-			FAILED=1; \
-		fi; \
-	done; \
-	if grep -rn 'skolldire/go-engine/provider/' pkg/engine/ 2>/dev/null | grep -v '_test\.go'; then \
-		echo ""; \
-		echo "VIOLATION: pkg/engine imports a provider."; \
-		echo "The core must not know any adapter; invert the dependency with engine.Provider."; \
-		FAILED=1; \
-	fi; \
-	if grep -rn 'skolldire/go-engine/preset/' pkg/engine/ 2>/dev/null | grep -v '_test\.go'; then \
-		echo ""; \
-		echo "VIOLATION: pkg/engine imports a preset."; \
-		FAILED=1; \
-	fi; \
-	if grep -rn '"go.opentelemetry.io/otel/sdk' pkg/engine/ 2>/dev/null | grep -v '_test\.go'; then \
-		echo ""; \
-		echo "VIOLATION: pkg/engine imports the OTel SDK."; \
-		echo "It belongs behind provider/otel."; \
-		FAILED=1; \
-	fi; \
-	[ $$FAILED -eq 0 ] || (echo ""; echo "FAIL: architectural violations found"; exit 1)
-	@echo "==> OK: no architectural violations found"
-
-# The figure README.md quotes for a router-only consumer. Kept here so the
-# claim and the check that enforces it cannot drift apart.
-HTTP_ONLY_MODULES = 19
 
 ## lint-deps: reports the external dependency footprint of every module
 lint-deps:
@@ -212,29 +146,6 @@ lint-deps:
 		mods=$$(cd $$m && go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./... 2>/dev/null | grep -v '^$$' | grep -vE '^github\.com/skolldire/go-engine(/|$$)' | sort -u | grep -c .); \
 		printf "%-26s %10s %10s\n" "$$m" "$$pkgs" "$$mods"; \
 	done
-	@echo ""
-	@echo "==> An HTTP-only consumer (pkg/engine + pkg/router) resolves:"
-	@go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./pkg/engine ./pkg/router \
-		| grep -v '^$$' | grep -vE '^github\.com/skolldire/go-engine(/|$$)' | sort -u | sed 's/^/   /'
-	@printf "    ---> %s external Go modules\n" \
-		"$$(go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./pkg/engine ./pkg/router | grep -v '^$$' | grep -vE '^github\.com/skolldire/go-engine(/|$$)' | sort -u | grep -c .)"
-	@# Guard the filter itself. An over-broad pattern silently drops third-party
-	@# modules and under-reports the footprint; a broken one leaks our own
-	@# modules in and over-reports it. Both have happened.
-	@internal=$$(go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./pkg/engine ./pkg/router \
-		| grep -v '^$$' | grep -cE '^github\.com/skolldire/go-engine(/|$$)' || true); \
-	if [ "$$internal" -eq 0 ]; then \
-		echo "FAIL: the filter matched none of this repository's own modules, so it is not doing its job"; \
-		exit 1; \
-	fi
-	@count=$$(go list -deps -f '{{with .Module}}{{.Path}}{{end}}' ./pkg/engine ./pkg/router \
-		| grep -v '^$$' | grep -vE '^github\.com/skolldire/go-engine(/|$$)' | sort -u | grep -c .); \
-	if [ "$$count" -ne $(HTTP_ONLY_MODULES) ]; then \
-		echo "FAIL: the HTTP-only footprint is $$count, but README.md states $(HTTP_ONLY_MODULES)."; \
-		echo "      Update both, or explain the change in CHANGELOG.md."; \
-		exit 1; \
-	fi
-
 .PHONY: catalog-check check-module check-all-modules
 catalog-check:
 	@./scripts/modules.sh validate

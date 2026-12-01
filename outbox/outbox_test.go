@@ -59,9 +59,31 @@ func (s *dispatchStore) Park(_ context.Context, _ string, err error) error {
 }
 func (s *dispatchStore) LeaseDuration() time.Duration { return s.lease }
 
-type sender func(context.Context, Event) error
+type appendFunc func(context.Context, Event) error
 
-func (send sender) Publish(ctx context.Context, event Event) error { return send(ctx, event) }
+func (f appendFunc) Append(ctx context.Context, event Event) error { return f(ctx, event) }
+
+func TestAppendJSON(t *testing.T) {
+	event := Event{ID: "order-42", Topic: "order.created"}
+	calls := 0
+	writeErr := errors.New("transaction failed")
+	writer := appendFunc(func(_ context.Context, got Event) error {
+		calls++
+		if got.ID != event.ID || got.Topic != event.Topic || got.ContentType != "application/json" || string(got.Body) != `{"id":"42"}` {
+			t.Fatalf("unexpected event: %+v", got)
+		}
+		return writeErr
+	})
+	if err := AppendJSON(t.Context(), writer, event, map[string]string{"id": "42"}); !errors.Is(err, writeErr) {
+		t.Fatal(err)
+	}
+	if err := AppendJSON(t.Context(), writer, event, make(chan int)); !errors.Is(err, ErrInvalidEvent) {
+		t.Fatal(err)
+	}
+	if calls != 1 || event.Body != nil || event.ContentType != "" {
+		t.Fatal("unexpected write or mutation of event metadata")
+	}
+}
 
 func TestDispatchOutcome(t *testing.T) {
 	cases := []struct {
@@ -87,7 +109,7 @@ func TestDispatchOutcome(t *testing.T) {
 			calls := 0
 			err := Dispatch(ctx, cfg, Dependencies{
 				Store: store,
-				Publisher: sender(func(ctx context.Context, _ Event) error {
+				Publisher: PublisherFunc(func(ctx context.Context, _ Event) error {
 					deadline, ok := ctx.Deadline()
 					if !ok || time.Until(deadline) > cfg.PublishTimeout {
 						t.Fatal("publish deadline missing")

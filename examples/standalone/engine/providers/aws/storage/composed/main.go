@@ -19,7 +19,7 @@ func (source) Load(context.Context) (config.Document, error) {
 
 func main() {
 	ctx := context.Background()
-	session, err := core.Load(ctx, core.Config{Region: "us-east-1", Endpoint: "http://localhost:4566"})
+	session, err := core.Load(ctx, core.Config{Region: "us-east-1", Endpoint: "https://127.0.0.1:9297"})
 	if err != nil {
 		panic(err)
 	}

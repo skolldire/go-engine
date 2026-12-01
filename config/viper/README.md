@@ -15,7 +15,10 @@ source, err := viperSource.New(cfg, viperSource.Dependencies{FS: filesystem})
 ```
 
 New returns config.Source, validates/copies configuration without I/O. Files is
-nonempty and fs.ValidPath; yaml/yml/json/toml extensions only. Each file is opened
+nonempty and fs.ValidPath. Supported extensions are YAML, YML, JSON, TOML,
+ENV and DOTENV, including a file named `.env`. Dotenv values are strings.
+Use dotted keys such as `APP.NAME=orders` to target a nested setting.
+Each file is opened
 from the supplied fs.FS, read with MaxBytes (default 1 MiB per file) and closed
 exactly once. Viper.New/ReadConfig are local per load; MergeConfigMap applies files
 in order. Required defaults true: missing files are errors; false skips only

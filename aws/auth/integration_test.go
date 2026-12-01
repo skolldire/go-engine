@@ -16,9 +16,9 @@ import (
 )
 
 func TestCognitoIntegration(t *testing.T) {
-	endpoint := os.Getenv("L17_COGNITO_ENDPOINT")
+	endpoint := os.Getenv("GO_ENGINE_AWS_EMULATOR_ENDPOINT")
 	if endpoint == "" {
-		t.Skip("set L17_COGNITO_ENDPOINT to a disposable Cognito emulator")
+		t.Skip("set GO_ENGINE_AWS_EMULATOR_ENDPOINT to a disposable Cognito emulator")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()

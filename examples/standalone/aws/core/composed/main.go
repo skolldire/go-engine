@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	settings := core.Config{Region: "us-east-1", Endpoint: "http://localhost:4566"}
+	settings := core.Config{Region: "us-east-1", Endpoint: "https://127.0.0.1:9297"}
 	session, err := core.Load(context.Background(), settings)
 	if err != nil {
 		panic(err)

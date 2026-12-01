@@ -12,7 +12,7 @@ import (
 func TestLoad(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.Region = "us-east-1"
-	cfg.Endpoint = "http://localhost:4566"
+	cfg.Endpoint = "https://127.0.0.1:9297"
 	session, err := Load(t.Context(), cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +52,7 @@ func TestErrorMapping(t *testing.T) {
 }
 
 func FuzzConfig(f *testing.F) {
-	f.Add("http://localhost:4566")
+	f.Add("https://127.0.0.1:9297")
 	f.Add("https://foo:bar@example.com")
 	f.Fuzz(func(t *testing.T, endpoint string) {
 		cfg := DefaultConfig()

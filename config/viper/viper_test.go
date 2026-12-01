@@ -77,6 +77,22 @@ func TestViperLowercasesDataKeys(t *testing.T) {
 		t.Fatal(cfg)
 	}
 }
+
+func TestDotenvFilesComposeWithYAML(t *testing.T) {
+	for _, filename := range []string{".env", "app.env", "app.dotenv"} {
+		files := fstest.MapFS{
+			"base.yaml": {Data: []byte("app:\n  name: local\n  port: 8080\n")},
+			filename:    {Data: []byte("APP.NAME=orders\n")},
+		}
+		var settings struct {
+			Name string
+			Port int
+		}
+		if err := load(t, files, "base.yaml", filename).Decode("app", &settings); err != nil || settings.Name != "orders" || settings.Port != 8080 {
+			t.Fatalf("%s: %+v, %v", filename, settings, err)
+		}
+	}
+}
 func TestViperMissingLimitsSyntaxAndConfig(t *testing.T) {
 	for _, required := range []bool{true, false} {
 		cfg := v.DefaultConfig()

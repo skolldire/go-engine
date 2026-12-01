@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 	"math"
 	"os"
@@ -247,14 +248,19 @@ func testInbox(t *testing.T, ctx context.Context, pool *atomic.Pool, newStore fu
 
 func testOutbox(t *testing.T, ctx context.Context, pool *atomic.Pool, newWriter func(atomic.DBTX) (outbox.Writer, error), newStore func(*atomic.Pool) (outbox.Store, error)) {
 	t.Helper()
-	evt := outbox.Event{ID: "a", Topic: "orders", Key: "k", Sequence: math.MaxUint64, Body: []byte("body"), Headers: map[string]string{"trace": "tr"}}
+	evt := outbox.Event{ID: "a", Topic: "orders", Key: "k", Sequence: math.MaxUint64, Headers: map[string]string{"trace": "tr"}}
+	payload := struct {
+		ID int `json:"id"`
+	}{42}
 	rollback := errors.New("rollback")
 	store, err := newStore(pool)
 	check(t, err)
 	err = pool.Tx(ctx, nil, func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO business (id) VALUES (42)")
+		check(t, err)
 		writer, err := newWriter(tx)
 		check(t, err)
-		check(t, writer.Append(ctx, evt))
+		check(t, outbox.AppendJSON(ctx, writer, evt, payload))
 		return rollback
 	})
 	if !errors.Is(err, rollback) {
@@ -265,15 +271,20 @@ func testOutbox(t *testing.T, ctx context.Context, pool *atomic.Pool, newWriter 
 	if len(items) != 0 {
 		t.Fatal("uncommitted event became visible")
 	}
+	var count int
+	check(t, pool.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM business WHERE id=42").Scan(&count))
+	if count != 0 {
+		t.Fatal("uncommitted business change became visible")
+	}
 
 	check(t, pool.Tx(ctx, nil, func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO business (id) VALUES (42)")
+		check(t, err)
 		writer, err := newWriter(tx)
 		check(t, err)
-		check(t, writer.Append(ctx, evt))
-		check(t, writer.Append(ctx, evt))
-		conflict := evt
-		conflict.Body = []byte("different")
-		if err := writer.Append(ctx, conflict); !errors.Is(err, outbox.ErrConflict) {
+		check(t, outbox.AppendJSON(ctx, writer, evt, payload))
+		check(t, outbox.AppendJSON(ctx, writer, evt, payload))
+		if err := outbox.AppendJSON(ctx, writer, evt, map[string]int{"id": 43}); !errors.Is(err, outbox.ErrConflict) {
 			t.Fatal(err)
 		}
 		return nil
@@ -282,7 +293,8 @@ func testOutbox(t *testing.T, ctx context.Context, pool *atomic.Pool, newWriter 
 		t.Helper()
 		items, err := store.Claim(ctx, 10)
 		check(t, err)
-		if len(items) != 1 || items[0].Attempt != attempt || items[0].Event.Sequence != evt.Sequence || items[0].Event.Headers["trace"] != "tr" {
+		if len(items) != 1 || items[0].Attempt != attempt || items[0].Event.Sequence != evt.Sequence ||
+			items[0].Event.Headers["trace"] != "tr" || items[0].Event.ContentType != "application/json" || string(items[0].Event.Body) != `{"id":42}` {
 			t.Fatalf("invalid lease: %+v", items)
 		}
 		return items[0]
@@ -310,6 +322,54 @@ func testOutbox(t *testing.T, ctx context.Context, pool *atomic.Pool, newWriter 
 	if len(items) != 0 {
 		t.Fatal("parked event was reclaimed")
 	}
+
+	evt.ID = "worker"
+	check(t, pool.Tx(ctx, nil, func(ctx context.Context, tx *sql.Tx) error {
+		writer, err := newWriter(tx)
+		if err != nil {
+			return err
+		}
+		return outbox.AppendJSON(ctx, writer, evt, payload)
+	}))
+	dispatchCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cfg := outbox.DefaultConfig()
+	cfg.BatchSize, cfg.MaxAttempts, cfg.MaxEventBytes = 1, 2, 512
+	cfg.LeaseDuration, cfg.LeaseMargin = store.LeaseDuration(), time.Second
+	cfg.PublishTimeout, cfg.AckTimeout, cfg.PollInterval = time.Second, time.Second, 5*time.Millisecond
+	stopAfterAck := &outboxAckStore{Store: store, stop: cancel}
+	err = outbox.Dispatch(dispatchCtx, cfg, outbox.Dependencies{
+		Store: stopAfterAck,
+		Publisher: outbox.PublisherFunc(func(_ context.Context, event outbox.Event) error {
+			if event.ID != evt.ID || string(event.Body) != `{"id":42}` {
+				return fmt.Errorf("unexpected dispatched event: %s", event.ID)
+			}
+			return nil
+		}),
+		NextAttempt: func(int, error) (time.Time, bool) { return time.Time{}, true },
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("dispatcher stopped without acknowledgement: %v", err)
+	}
+	var state string
+	query := "SELECT state FROM outbox WHERE event_id='worker'"
+	check(t, pool.DB().QueryRowContext(ctx, query).Scan(&state))
+	if state != "acked" {
+		t.Fatalf("dispatch state = %s", state)
+	}
+}
+
+type outboxAckStore struct {
+	outbox.Store
+	stop context.CancelFunc
+}
+
+func (s *outboxAckStore) Ack(ctx context.Context, token string) error {
+	err := s.Store.Ack(ctx, token)
+	if err == nil {
+		s.stop()
+	}
+	return err
 }
 
 func TestNoLeaks(t *testing.T) {

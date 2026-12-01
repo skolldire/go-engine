@@ -36,7 +36,7 @@ config/viper shares the existing config minimal/composed consumers through its c
 
 concurrency.sh preserves the original expanded stress campaign: lifecycle count=5/default/1/4, sustained workload and retention. Defaults remain fuzz 60s/bench 1s (other modules 30s/500ms). Generic stress remains TestStress/count=3. Only declared exceptions get hooks; hooks receive mode and dir, output goes to MODULE_RESULTS_DIR.
 
-config.sh preserves the root configcomparison test and benchmark as engine/bench-engine hook modes. Temporary aliases check-config-engine/bench-config-engine route there. Other old check-<name>[-deps|-quick|-stress|-fuzz|-bench|-production] aliases use one Make pattern and resolve names through the catalog. They are deprecated for this release and will be removed later; prefer `make check-module M=config/viper MODE=quick`.
+The old config-engine comparison lives in the archived legacy revision. Other legacy check aliases use one Make pattern and resolve names through the catalog. Prefer `make check-module M=config/viper MODE=quick`.
 
 Read RELEASING.md for tracks, release approval, dry-run and executed evidence. `scripts/test-modules.sh` provides unit/matrix, equivalence, mutation, dry-run, fictitious-module and boundary demonstrations; `boundary` mutates a disposable snapshot once per D41 rule and expects each violation to be rejected for its own reason. Equivalence needs the original snapshot (WAVE0_OLD_ROOT; reproduction command in RELEASING); it is historical migration evidence, not a permanent CI dependency.
 

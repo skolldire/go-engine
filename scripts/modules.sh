@@ -44,7 +44,7 @@ validate(){
  local bad=0 dir path kind track version checks deps actual required mod dep deptrack target item
  schema || bad=1
  overrides || bad=1
- if ! GOWORK=off go run "$repo/scripts/modules/consumerdeps" "$repo";then bad=1;fi
+ if ! GOWORK=off go run "$repo/scripts/modules/consumerdeps/main.go" "$repo";then bad=1;fi
  while IFS=$'\t' read -r dir path kind track version checks deps;do
   if [[ ! -f "$dir/go.mod" ]];then echo "VIOLATION: $dir missing go.mod" >&2;bad=1;continue;fi
   actual=$(awk -f scripts/modules/metadata.awk "$dir/go.mod" | awk -F '\t' '$1=="module"{print $2}')
@@ -123,7 +123,7 @@ case "$command" in
  override)
   [[ $# == 2 ]] || exit 2;override "$1" "$2" ;;
  consumer-deps)
-  [[ $# == 1 ]] || exit 2;schema;GOWORK=off go run "$repo/scripts/modules/consumerdeps" "$repo" "$1" ;;
+  [[ $# == 1 ]] || exit 2;schema;GOWORK=off go run "$repo/scripts/modules/consumerdeps/main.go" "$repo" "$1" ;;
  get)
   [[ $# == 2 ]] || exit 2;schema;index=$(column "$2");records | awk -F '\t' -v d="$1" -v c="$index" '$1==d{print $c;found=1} END{exit !found}' ;;
  resolve)

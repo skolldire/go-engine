@@ -1,3 +1,14 @@
+application:
+  sql: orders
+  redis: cache
+  queue: orders
+  inbox_queue: order-inbox
+  function: quote
+  appconfig: approval-policy
+  workflow: order-approval
+  eventbridge: order-events
+  scheduler: order-reminders
+  telemetry: api
 http:
   router:
     allowed_hosts: [localhost, 127.0.0.1]
@@ -10,22 +21,51 @@ http:
 sql:
   instances:
     orders:
-      path: ":memory:"
+      path: "orders.db"
 redis:
   instances:
     cache:
-      host: localhost
+      password: "${secret:assembled-app/redis-password}"
       tls:
         enabled: false
 aws:
   session:
     region: us-east-1
-    endpoint: "http://localhost:4566"
+    endpoint: "https://127.0.0.1:9297"
   queue:
     instances:
-      orders:
-        name: orders
+      orders: {}
+      order-inbox: {}
+  function:
+    instances:
+      quote:
+        max_payload_bytes: 65536
+  appconfig:
+    instances:
+      approval-policy:
+        application: orders
+        environment: local
+        profile: approval-policy
+  stepfunctions:
+    instances:
+      order-approval:
+        state_machine_arn: "arn:aws:states:us-east-1:123456789012:stateMachine:order-approval"
+  eventbridge:
+    instances:
+      order-events:
+        bus: orders
+        source: assembled-app.orders
+  scheduler:
+    instances:
+      order-reminders:
+        queue_arn: "arn:aws:sqs:us-east-1:123456789012:orders"
+        role_arn: "arn:aws:iam::123456789012:role/order-reminders"
 telemetry:
   instances:
     api:
       service_name: assembled-app
+parameter_store:
+  queue: /assembled-app/queue-name
+  inbox_queue: /assembled-app/inbox-queue-name
+  redis_host: /assembled-app/redis-host
+  function: /assembled-app/quote-function

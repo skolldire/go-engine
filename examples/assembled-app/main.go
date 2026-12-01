@@ -11,29 +11,37 @@ import (
 	"time"
 
 	"github.com/skolldire/go-engine/config"
-	"github.com/skolldire/go-engine/config/yaml"
+	"github.com/skolldire/go-engine/config/viper"
 	"github.com/skolldire/go-engine/engine"
+	"github.com/skolldire/go-engine/telemetry/otel"
 )
 
 func main() {
-	path := flag.String("config", "application.yaml", "configuration file relative to the current directory")
+	var paths []string
+	flag.Func("config", "configuration file relative to the current directory (repeatable)", func(path string) error {
+		paths = append(paths, path)
+		return nil
+	})
 	flag.Parse()
+	if len(paths) == 0 {
+		paths = []string{"application.yaml"}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := run(ctx, *path); err != nil {
+	if err := run(ctx, paths...); err != nil {
 		slog.Error("application stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, path string) (err error) {
-	settings := yaml.DefaultConfig()
-	settings.Path = path
-	source, err := yaml.New(settings, yaml.Dependencies{FS: os.DirFS(".")})
-	if err != nil {
-		return err
-	}
-	snapshot, err := engine.Load(ctx, engine.DefaultConfig(), engine.Dependencies{Sources: []config.Source{source}})
+func localSettings(paths ...string) (config.Source, error) {
+	settings := viper.DefaultConfig()
+	settings.Files = paths
+	return viper.New(settings, viper.Dependencies{FS: os.DirFS(".")})
+}
+
+func run(ctx context.Context, paths ...string) (err error) {
+	source, err := localSettings(paths...)
 	if err != nil {
 		return err
 	}
@@ -43,7 +51,7 @@ func run(ctx context.Context, path string) (err error) {
 		defer stop()
 		err = errors.Join(err, stack.Close(stopCtx))
 	}()
-	app, err := open(ctx, snapshot, &stack)
+	app, err := open(ctx, source, &stack, otel.Dependencies{})
 	if err != nil {
 		return err
 	}

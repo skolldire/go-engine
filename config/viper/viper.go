@@ -51,7 +51,7 @@ func (c Config) Validate() error {
 			return &config.ConfigError{Field: "files", Reason: "invalid filesystem path"}
 		}
 		switch strings.ToLower(path.Ext(file)) {
-		case ".yaml", ".yml", ".json", ".toml":
+		case ".yaml", ".yml", ".json", ".toml", ".env", ".dotenv":
 		default:
 			return &config.ConfigError{Field: file, Reason: "unsupported configuration extension"}
 		}

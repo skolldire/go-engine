@@ -3,6 +3,7 @@ package outbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -104,6 +105,23 @@ type Writer interface {
 	Append(context.Context, Event) error
 }
 
+// AppendJSON encodes a Go value and appends it through the transaction-bound
+// writer. It uses the caller's event metadata and replaces Body and ContentType.
+func AppendJSON(ctx context.Context, writer Writer, event Event, payload any) error {
+	if ctx == nil || writer == nil {
+		return &ConfigError{"Writer", "requires a context and transaction-bound writer"}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return errors.Join(ErrInvalidEvent, err)
+	}
+	event.Body, event.ContentType = body, "application/json"
+	return writer.Append(ctx, event)
+}
+
 // Leased holds a claimed event and the token required to change its state.
 type Leased struct {
 	Event     Event
@@ -125,6 +143,12 @@ type Store interface {
 type Publisher interface {
 	Publish(context.Context, Event) error
 }
+
+// PublisherFunc adapts an application-supplied broker call to Publisher.
+type PublisherFunc func(context.Context, Event) error
+
+// Publish calls the supplied broker function.
+func (f PublisherFunc) Publish(ctx context.Context, event Event) error { return f(ctx, event) }
 
 // Dependencies contains the store and publisher supplied by the application.
 type Dependencies struct {

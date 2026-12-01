@@ -13,8 +13,8 @@ while IFS= read -r dir;do
   [[ "$record" == require ]] || continue
   target=$(awk -F '\t' -v p="$path" '!/^#/ && $2==p{print $1}' modules.tsv)
   if [[ -z "$target" ]];then
-   root_path=$(./scripts/modules.sh get . path)
-   case "$path" in "$root_path"/*)echo "VIOLATION: $dir requires uncatalogued sibling $path" >&2;bad=1;;esac
+   root_path=github.com/skolldire/go-engine
+   case "$path" in "$root_path"|"$root_path"/*)echo "VIOLATION: $dir requires uncatalogued sibling $path" >&2;bad=1;;esac
    continue
   fi
   track=$(./scripts/modules.sh get "$target" track)
@@ -33,6 +33,7 @@ while IFS= read -r dir;do
   fi
  done < <(awk -f scripts/modules/metadata.awk "$dir/go.mod")
 done < <(./scripts/modules.sh dirs)
+if [[ -n "$(./scripts/modules.sh dirs --track coordinated)" ]]; then
 version=$(./scripts/modules.sh get . version)
 latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !found++{print}')
 if [[ -n "$latest" ]];then
@@ -43,6 +44,10 @@ if [[ -n "$latest" ]];then
    [[ "$ref" == "$(git rev-parse HEAD)" ]] || { echo "VIOLATION: post-tag verification needs $tag at HEAD" >&2;bad=1; }
   done < <(./scripts/modules.sh dirs --track coordinated)
  elif [[ "$newer" != 1 ]];then echo "VIOLATION: coordinated $version must be ahead of $latest (strict preflight)" >&2;bad=1;fi
+fi
+elif [[ "$allow_current" == 1 ]]; then
+ echo 'No coordinated release exists in this checkout' >&2
+ exit 1
 fi
 [[ "$bad" == 0 ]] || exit 1
 echo 'module versions: catalog tracks and sibling requirements pass'

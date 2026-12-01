@@ -49,3 +49,6 @@ _cgo_export.*
 /release-evidence/
 **/evidence/
 *.log
+
+# Temporary assembled application database.
+/examples/assembled-app/orders.db*

@@ -388,3 +388,11 @@ The standalone `github.com/skolldire/go-engine/client/logging` provides generic 
 ## L11 — SQL
 
 See [database/atomic](database/atomic/MIGRATION.md) and the postgres/mysql/sqlite module guides. Pools and transactions are explicit; sqlc uses native DBTX/WithTx; no logging or retry is inherited. Legacy GORM and engine providers remain separate lots. SQL DSN migration requires an explicit caller decision; confmigrate does not print or guess credentials.
+
+## L7 workspace
+
+The development checkout contains independent Go modules under go.work.
+Import the builder from `github.com/skolldire/go-engine/engine`. Build with
+`engine.Load`, stateless providers and an application-owned `engine.Stack`.
+See the [engine migration guide](engine/MIGRATION.md) and the
+[temporary assembled application](examples/assembled-app).

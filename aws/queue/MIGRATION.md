@@ -25,14 +25,14 @@
 | `aws/pkg/clients/sqs.Cliente.EnableLogging` | Middleware | Inject the caller's logging policy. |
 | `aws/pkg/clients/sqs.Cliente.GetURLQueue` | Automatic resolution | The client caches the URL internally. |
 | `aws/pkg/clients/sqs.Cliente.ListQueue` | `Raw` | Inventory only. |
-| `aws/pkg/testutil.MockSQSClient` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.CreateQueue` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.DeleteMessage` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.DeleteQueue` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.EnableLogging` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.GetURLQueue` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.ListQueue` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.ReceiveMessages` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.SendJSON` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockSQSClient.SendMessage` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.NewMockSQSClient` | Use `queuetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.CreateQueue` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.DeleteMessage` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.DeleteQueue` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.EnableLogging` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.GetURLQueue` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.ListQueue` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.ReceiveMessages` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.SendJSON` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockSQSClient.SendMessage` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.NewMockSQSClient` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |

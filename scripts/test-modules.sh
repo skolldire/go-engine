@@ -2,6 +2,13 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-unit}
+case "$mode" in
+ decisions|dry-run)
+  if [[ ! -f "$repo/go.mod" ]]; then
+   echo "$mode exercises the coordinated release; run it from the legacy checkout" >&2
+   exit 2
+  fi ;;
+esac
 results=${WAVE0_RESULTS_DIR:-$repo/release-evidence/wave0}
 mkdir -p "$results";results=$(cd "$results" && pwd)
 export GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=readonly
@@ -144,10 +151,9 @@ GO
  mkdir orphan;printf 'module example.com/orphan\n\ngo 1.27.4\n' > orphan/go.mod
  expect_fail orphan-module ./scripts/modules.sh validate
  rm -rf orphan
- cp aws/go.mod "$workspace/aws.mod"
- printf '\nrequire github.com/skolldire/go-engine/client v0.0.0\n' >> aws/go.mod
+ awk -F '\t' -v OFS='\t' '$1=="engine"{$4="independent";$5="v0.1.0"}{print}' "$workspace/catalog" > modules.tsv
  expect_fail published-to-unreleased ./scripts/modules.sh validate
- cp "$workspace/aws.mod" aws/go.mod
+ cp "$workspace/catalog" modules.tsv
  bash -n scripts/modules.sh scripts/check-module.sh scripts/check-module-versions.sh scripts/sync-module-versions.sh scripts/release-plan.sh
  echo 'unit and matrix parser checks passed' ;;
  equivalence)

@@ -16,8 +16,6 @@ use (
 	./router/chi
 	./router/operations
 	./router/errors
-	.
-	./aws
 	./client
 	./client/logging
 	./client/otel
@@ -36,20 +34,11 @@ use (
 	./config
 	./config/viper
 	./config/yaml
+	./aws/parameterstore
 	./concurrency
-	./database/memcached
-	./database/mongodb
-	./database/redis
-	./database/sql
-	./database/sqlc
-	./example
-	./http
 	./httpclient
 	./httpclient/resty
-	./harness/config-engine-comparison
 	./harness/legacy-inventory
-	./messaging
-	./preset/full
 	./router/otel
 	./telemetry/otlpgrpc
 	./telemetry/otlphttp
@@ -71,22 +60,30 @@ use (
 	./engine/providers/rabbitmq
 	./aws/storage
 	./aws/secrets
+	./aws/secretsmanager
 	./aws/pubsub
+	./aws/eventbridge
+	./aws/scheduler
+	./aws/stepfunctions
 	./idempotency
 	./idempotency/postgres
 	./idempotency/mysql
+	./idempotency/sqlite
 	./inbox
 	./inbox/postgres
 	./inbox/mysql
+	./inbox/sqlite
 	./outbox
 	./outbox/postgres
 	./outbox/mysql
+	./outbox/sqlite
 	./examples/standalone/durable-sql
 	./examples/assembled-app
 	./engine/providers/aws/storage
 	./engine/providers/aws/pubsub
 	./engine/providers/aws/secrets
 	./aws/function
+	./aws/appconfig
 	./aws/table
 	./aws/mail
 	./aws/auth
@@ -94,6 +91,7 @@ use (
 	./engine/providers/aws/auth
 	./engine/providers/aws/table
 	./engine/providers/aws/function
+	./engine/providers/aws/appconfig
 	./engine/providers/redis
 	./engine/providers/memcached
 	./engine/providers/mongodb

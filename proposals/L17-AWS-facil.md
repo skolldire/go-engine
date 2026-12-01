@@ -45,7 +45,7 @@ y selecciona `aws.queue.instances.<alias>`. El valor `name` designa la cola
 física. El cliente resuelve la URL en el primer uso y cachea resoluciones
 exitosas. Una respuesta inequívoca de cola inexistente invalida la entrada.
 Las credenciales y región usan la cadena estándar cuando se omiten.
-`Endpoint` permite apuntar a LocalStack con credenciales de prueba provistas
+`Endpoint` permite apuntar a AWS Emulator con credenciales de prueba provistas
 por el entorno. Una sesión comparte la configuración entre servicios.
 Los tipos SDK quedan detrás de la implementación y de `Client.Raw()`.
 
@@ -71,7 +71,7 @@ la política configurada en SQS. Un heartbeat mantiene la visibilidad de
 trabajos activos. Se admite trabajo antes del receive. La cancelación
 detiene la recepción y espera a los handlers que honran el context. La
 entrega puede duplicarse. El fake comparte el contrato Go y los tests de
-LocalStack verifican recepción, ack y reentrega.
+AWS Emulator verifican recepción, ack y reentrega.
 
 Los reintentos de `retry` se inyectan en composición. El SDK realiza un
 intento por llamada de la API simple, y se propone aplicar el decorador

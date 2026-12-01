@@ -827,7 +827,7 @@ decisiones aprobadas en el encargo de cierre.
 ### Calificación y preparación del cierre
 
 El ejemplo ensamblado completó en Linux ARM64 una escritura HTTP que usa
-SQLite, escribe la caché Redis y publica la notificación SQS en LocalStack,
+SQLite, escribe la caché Redis y publica la notificación SQS en un entorno emulado,
 seguida de lectura HTTP y consumo SQS. El preset inyecta la instrumentación
 HTTP y el llamador gestiona el cierre con engine.Stack.
 
@@ -842,21 +842,20 @@ Las campañas Linux con servicios descartables verificaron:
 | L14 | Redis 7, Memcached 1.6 y MongoDB 7. Los módulos autónomos se publicarán bajo las rutas /native aprobadas, con v0.1.0. |
 | L15 | Kafka 3.8 conserva el offset del mensaje fallido. RabbitMQ confirma la publicación y aplica DLX en el fallo. |
 | L16 | Cliente y servidor gRPC, incluidas sus pruebas de TLS y cierre acotado. |
-| L17.1–17.2 | LocalStack SQS, S3, SNS y SSM. En SQS se probaron reentrega, ACK y el envío de 11 entradas en varios lotes. |
-| L17.3 | LocalStack aceptó DynamoDB y SES. Lambda verificó la traducción de una función inexistente. Cognito devolvió HTTP 501 al crear el user pool. |
+| L17.1–17.2 | Calificación inicial de SQS, S3, SNS y SSM. En SQS se probaron reentrega, ACK y el envío de 11 entradas en varios lotes. |
+| L17.3 | El entorno emulado inicial aceptó DynamoDB y SES. Lambda verificó la traducción de una función inexistente. Cognito devolvió HTTP 501 al crear el user pool. |
 | L20 | Recepción y persistencia en el ejemplo ensamblado y selección de instancias para los providers. |
 
 El orden de tags nuevos se deriva de las dependencias del catálogo y queda
 en [L7-release-order.md](proposals/L7-release-order.md). La vista previa de
 eliminación de código y módulo raíz está en
-[L7-root-layout.patch](proposals/L7-root-layout.patch), con `git apply --check`
-verificado. La aprobación de borrado y publicación corresponde al usuario.
+el parche histórico conservado en la revisión anterior a L7. La aprobación de borrado y publicación corresponde al usuario.
 
 
 Resultado global: `make all` pasó en macOS ARM64 y Linux ARM64. Pasaron
 `scripts/modules.sh validate` y los chequeos check, guides y aws-api del harness.
 El inventario registra 10 migrados, 681 con ruptura, 21 planificados de
-Cognito, 0 huecos y 418 descartes aprobados. La prueba SQS contra LocalStack
+Cognito, 0 huecos y 418 descartes aprobados. La prueba SQS en el entorno emulado inicial
 confirmó la DLQ y la comprobación de fugas. El informe con los mensajes de
 commit propuestos y las condiciones de L7 queda en
 [L7-readiness.md](proposals/L7-readiness.md).
@@ -874,3 +873,20 @@ confirmación pública y el flujo TOTP. El provider pasó su suite Linux.
 El inventario vigente registra 10 migrados, 702 con ruptura, 0 planificados,
 0 huecos y 418 descartes aprobados. L7 queda a la espera de la publicación
 del release heredado y de la aprobación explícita del borrado.
+
+### L7 antes de publicar el legado
+
+Se retiraron el módulo raíz y las familias coordinadas del checkout de
+desarrollo. La base para los diez tags heredados sigue en la revisión
+`a561bc526c80a955395d33d88fb0ed56906f2510`. Consulta el plan con `./scripts/release-plan.sh --legacy-ref <revisión>` para publicar v0.30.0. El inventario posterior al retiro se verifica
+con `./scripts/check-legacy-parity.sh` contra el árbol archivado de esa revisión.
+El ejemplo temporal vive en `examples/assembled-app`.
+
+### Integraciones locales AWS
+
+El ejemplo y los módulos AWS usan AWS Emulator. En Linux, la versión
+1.0.961 pasó `make example-e2e` y `make aws-emulator-test` con detector de
+carreras. La suite cubre Cognito, Lambda, SES, SNS, SQS, SSM, S3 y DynamoDB.
+La integración de Lambda crea un rol y una función, espera a que esté activa
+e invoca el adaptador tipado para verificar la respuesta calculada. También
+comprueba el error de función inexistente.

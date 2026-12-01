@@ -1,7 +1,7 @@
 # Preparación de publicación
 
 El último tag coordinado heredado es v0.30.0. Ejecuta
-`./scripts/release-plan.sh` para obtener sus diez referencias. Antes de
+`./scripts/release-plan.sh --legacy-ref a561bc526c80a955395d33d88fb0ed56906f2510` para obtener sus diez referencias. Antes de
 publicarlos, comprueba el commit de la base heredada de cada tag y conserva
 las guías versionadas en cada módulo nuevo.
 
@@ -42,6 +42,7 @@ son database/redis/native, database/memcached/native y database/mongodb/native.
 - `httpclient/resty/v0.1.0`
 - `validation/v0.1.0`
 - `config/yaml/v0.1.0`
+- `aws/parameterstore/v0.1.0`
 - `tools/confmigrate/v0.1.0`
 - `database/atomic/v0.1.0`
 - `telemetry/otlpgrpc/v0.1.0`
@@ -77,14 +78,22 @@ son database/redis/native, database/memcached/native y database/mongodb/native.
 - `engine/providers/rabbitmq/v0.1.0`
 - `aws/storage/v0.1.0`
 - `aws/secrets/v0.1.0`
+- `aws/secretsmanager/v0.1.0`
 - `aws/pubsub/v0.1.0`
+- `aws/eventbridge/v0.1.0`
+- `aws/scheduler/v0.1.0`
+- `aws/stepfunctions/v0.1.0`
 - `idempotency/postgres/v0.1.0`
 - `idempotency/mysql/v0.1.0`
+- `idempotency/sqlite/v0.1.0`
 - `inbox/postgres/v0.1.0`
 - `inbox/mysql/v0.1.0`
+- `inbox/sqlite/v0.1.0`
 - `outbox/postgres/v0.1.0`
 - `outbox/mysql/v0.1.0`
+- `outbox/sqlite/v0.1.0`
 - `aws/function/v0.1.0`
+- `aws/appconfig/v0.1.0`
 - `aws/table/v0.1.0`
 - `aws/mail/v0.1.0`
 - `aws/auth/v0.1.0`
@@ -108,6 +117,7 @@ son database/redis/native, database/memcached/native y database/mongodb/native.
 - `engine/providers/aws/auth/v0.1.0`
 - `engine/providers/aws/table/v0.1.0`
 - `engine/providers/aws/function/v0.1.0`
+- `engine/providers/aws/appconfig/v0.1.0`
 - `engine/providers/sqlite/v0.1.0`
 - `engine/providers/mysql/v0.1.0`
 - `engine/providers/postgres/v0.1.0`
@@ -125,7 +135,7 @@ El usuario ejecuta la creación y publicación.
 
 ```bash
 : "${LEGACY_REF:?Set LEGACY_REF to the approved legacy commit}"
-legacy_tags=$(./scripts/release-plan.sh)
+legacy_tags=$(./scripts/release-plan.sh --legacy-ref "$LEGACY_REF")
 while IFS= read -r tag; do
   git tag -a "$tag" "$LEGACY_REF" -m "go-engine legacy release v0.30.0"
 done <<< "$legacy_tags"

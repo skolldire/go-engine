@@ -21,14 +21,14 @@
 | `aws/pkg/clients/s3.S3Client.ListObjects` | `storage.List` through the neutral port. |
 | `aws/pkg/clients/s3.S3Client.PutObject` | `storage.Put` through the neutral port. |
 | `aws/pkg/clients/s3.Service` | `storage.Storage` for application dependencies. |
-| `aws/pkg/testutil.MockS3Client` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.AssertUploaded` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.CopyObject` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.DeleteObject` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.EnableLogging` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.GetObject` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.GetPresignedURL` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.HeadObject` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.ListObjects` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.MockS3Client.PutObject` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/testutil.NewMockS3Client` | Use `storagetest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.AssertUploaded` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.CopyObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.DeleteObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.EnableLogging` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.GetObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.GetPresignedURL` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.HeadObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.ListObjects` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.MockS3Client.PutObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/testutil.NewMockS3Client` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |

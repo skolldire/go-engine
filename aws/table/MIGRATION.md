@@ -32,14 +32,14 @@
 | `aws/pkg/database/dynamo.ErrUnmarshal` | Use infrastructure tools for setup and administration. Retain access to specialized operations through Raw. |
 | `aws/pkg/database/dynamo.NewClient` | Construct `table.New` with a shared session and inject its port. |
 | `aws/pkg/database/dynamo.Service` | Construct `table.New` with a shared session and inject its port. |
-| `aws/pkg/database/dynamo/mock.NewService` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.BatchGetItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.BatchWriteItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.DeleteItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.GetItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.PutItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.Query` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.Scan` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.TransactWriteItems` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
-| `aws/pkg/database/dynamo/mock.Service.UpdateItem` | Use `tabletest.New` for the application port, or LocalStack for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.NewService` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.BatchGetItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.BatchWriteItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.DeleteItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.GetItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.PutItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.Query` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.Scan` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.TransactWriteItems` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+| `aws/pkg/database/dynamo/mock.Service.UpdateItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |

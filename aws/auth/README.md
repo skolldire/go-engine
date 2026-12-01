@@ -19,7 +19,7 @@ and run from this module. Use the credentials and CA for that emulator instance.
 GOWORK=off AWS_PROFILE=default AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true \
   AWS_SHARED_CREDENTIALS_FILE="$HOME/.aws/emulator/9297/emulator_credentials" \
   AWS_CA_BUNDLE="$HOME/.aws/emulator/9297/ca.pem" \
-  L17_COGNITO_ENDPOINT=https://127.0.0.1:9297 \
+  GO_ENGINE_AWS_EMULATOR_ENDPOINT=https://127.0.0.1:9297 \
   go test -race -count=3 -run '^TestCognitoIntegration$'
 ```
 

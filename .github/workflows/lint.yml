@@ -19,7 +19,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           # Pin to the toolchain declared in go.mod for reproducible builds.
-          go-version-file: go.mod
+          go-version-file: engine/go.mod
           check-latest: true
 
       # NOTE: no `go clean -modcache` here. It ran before actions/cache and
