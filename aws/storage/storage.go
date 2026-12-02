@@ -128,7 +128,7 @@ func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
 	if err := validateKey(key); err != nil {
 		return nil, err
 	}
-	return core.Call(ctx, c.session, c.deps.Wrap, "get object", key, func(ctx context.Context) ([]byte, error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "get object", key, func(ctx context.Context) ([]byte, error) {
 		o, err := c.native.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key)})
 		if err != nil {
 			return nil, err
@@ -154,7 +154,7 @@ func (c *Client) Exists(ctx context.Context, key string) (bool, error) {
 	if err := validateKey(key); err != nil {
 		return false, err
 	}
-	_, err := core.Call(ctx, c.session, c.deps.Wrap, "check object", key, func(ctx context.Context) (*s3.HeadObjectOutput, error) {
+	_, err := core.CallRead(ctx, c.session, c.deps.Wrap, "check object", key, func(ctx context.Context) (*s3.HeadObjectOutput, error) {
 		return c.native.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key)})
 	})
 	if errors.Is(err, core.ErrNotFound) {
@@ -168,7 +168,7 @@ func (c *Client) List(ctx context.Context, prefix string) iter.Seq2[Object, erro
 	return func(yield func(Object, error) bool) {
 		var token *string
 		for {
-			page, err := core.Call(ctx, c.session, c.deps.Wrap, "list objects", c.cfg.Bucket, func(ctx context.Context) (*s3.ListObjectsV2Output, error) {
+			page, err := core.CallRead(ctx, c.session, c.deps.Wrap, "list objects", c.cfg.Bucket, func(ctx context.Context) (*s3.ListObjectsV2Output, error) {
 				return c.native.ListObjectsV2(ctx, &s3.ListObjectsV2Input{Bucket: aws.String(c.cfg.Bucket), Prefix: aws.String(prefix), ContinuationToken: token})
 			})
 			if err != nil {
@@ -199,7 +199,14 @@ func validateSign(key string, ttl time.Duration) error {
 }
 
 // URLDescarga signs a temporary download URL.
+//
+// Deprecated: use PresignGetURL.
 func (c *Client) URLDescarga(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	return c.PresignGetURL(ctx, key, ttl)
+}
+
+// PresignGetURL signs a temporary download URL.
+func (c *Client) PresignGetURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	if err := validateSign(key, ttl); err != nil {
 		return "", err
 	}
@@ -213,7 +220,14 @@ func (c *Client) URLDescarga(ctx context.Context, key string, ttl time.Duration)
 }
 
 // URLSubida signs a temporary upload URL.
+//
+// Deprecated: use PresignPutURL.
 func (c *Client) URLSubida(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	return c.PresignPutURL(ctx, key, ttl)
+}
+
+// PresignPutURL signs a temporary upload URL.
+func (c *Client) PresignPutURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	if err := validateSign(key, ttl); err != nil {
 		return "", err
 	}

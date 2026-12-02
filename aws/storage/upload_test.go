@@ -80,7 +80,7 @@ func testDirectUpload(t *testing.T, c *Client) {
 	if status, response := put(corrupt); status < 400 || status >= 500 {
 		t.Fatalf("corrupt upload: expected 4xx, got HTTP %d, %s", status, response)
 	}
-	download, err := c.URLDescarga(ctx, key, time.Minute)
+	download, err := c.PresignGetURL(ctx, key, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

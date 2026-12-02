@@ -46,12 +46,10 @@ func RetryReads(cfg retry.Config) (core.Middleware, error) {
 		return nil, err
 	}
 	return func(operation string, call func(context.Context) error) func(context.Context) error {
-		switch operation {
-		case "resolve queue", "get object", "check object", "list objects", "list topics", "get parameter", "get item", "query table", "list user pools", "list app clients":
-		default:
-			return call
-		}
 		return func(ctx context.Context) error {
+			if !core.IsRetryableRead(ctx) {
+				return call(ctx)
+			}
 			_, err := retry.Do(ctx, cfg, func(err error) retry.Decision {
 				if errors.Is(err, core.ErrThrottled) || errors.Is(err, core.ErrTimeout) {
 					return retry.DecisionRetry

@@ -61,7 +61,7 @@ func Consume[T any](ctx context.Context, c *Client, store CheckpointStore, handl
 					continue
 				}
 			}
-			batch, err := core.Call(ctx, c.session, nil, "get stream records", c.cfg.Table, func(ctx context.Context) (*sdk.GetRecordsOutput, error) {
+			batch, err := core.CallRead(ctx, c.session, nil, "get stream records", c.cfg.Table, func(ctx context.Context) (*sdk.GetRecordsOutput, error) {
 				return c.native.GetRecords(ctx, &sdk.GetRecordsInput{ShardIterator: aws.String(state.iterator), Limit: aws.Int32(100)})
 			})
 			var expired *types.ExpiredIteratorException
@@ -107,7 +107,7 @@ func Consume[T any](ctx context.Context, c *Client, store CheckpointStore, handl
 }
 
 func (c *Client) resolve(ctx context.Context) (string, error) {
-	output, err := core.Call(ctx, c.session, nil, "resolve table stream", c.cfg.Table, func(ctx context.Context) (*dynamodb.DescribeTableOutput, error) {
+	output, err := core.CallRead(ctx, c.session, nil, "resolve table stream", c.cfg.Table, func(ctx context.Context) (*dynamodb.DescribeTableOutput, error) {
 		return c.dynamo.DescribeTable(ctx, &dynamodb.DescribeTableInput{TableName: aws.String(c.cfg.Table)})
 	})
 	if err != nil {
@@ -125,7 +125,7 @@ func (c *Client) discover(ctx context.Context, arn string, cursors map[string]*c
 	var ordered []*cursor
 	seen := make(map[string]bool)
 	for {
-		page, err := core.Call(ctx, c.session, nil, "describe table stream", c.cfg.Table, func(ctx context.Context) (*sdk.DescribeStreamOutput, error) {
+		page, err := core.CallRead(ctx, c.session, nil, "describe table stream", c.cfg.Table, func(ctx context.Context) (*sdk.DescribeStreamOutput, error) {
 			return c.native.DescribeStream(ctx, input)
 		})
 		if err != nil {
@@ -168,7 +168,7 @@ func (c *Client) open(ctx context.Context, arn string, state *cursor) error {
 		input.ShardIteratorType = types.ShardIteratorTypeAfterSequenceNumber
 		input.SequenceNumber = aws.String(state.sequence)
 	}
-	out, err := core.Call(ctx, c.session, nil, "get stream shard iterator", c.cfg.Table, func(ctx context.Context) (*sdk.GetShardIteratorOutput, error) {
+	out, err := core.CallRead(ctx, c.session, nil, "get stream shard iterator", c.cfg.Table, func(ctx context.Context) (*sdk.GetShardIteratorOutput, error) {
 		return c.native.GetShardIterator(ctx, input)
 	})
 	if err != nil {

@@ -64,6 +64,7 @@ func (c Config) Validate() error {
 type Session struct {
 	sdk    aws.Config
 	config Config
+	wrap   Middleware
 }
 
 // Load resolves shared AWS configuration.
@@ -96,6 +97,14 @@ func Load(ctx context.Context, c Config) (*Session, error) {
 		return nil, &ConfigError{"Region", "set the region explicitly or through the AWS configuration chain"}
 	}
 	return &Session{sdk: raw, config: c}, nil
+}
+
+// WithMiddleware returns a session copy with default middleware for adapters
+// that do not supply their own operation decorator.
+func (s *Session) WithMiddleware(wrap Middleware) *Session {
+	copy := *s
+	copy.wrap = wrap
+	return &copy
 }
 
 // Raw returns the SDK configuration for advanced callers. Copy the value before modifying its settings.

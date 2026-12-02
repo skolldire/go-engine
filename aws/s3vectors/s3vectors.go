@@ -200,7 +200,7 @@ func (c *Client[M]) Query(ctx context.Context, query Query) ([]Hit[M], error) {
 	if len(filters) > 0 {
 		input.Filter = document.NewLazyDocument(filters)
 	}
-	return core.Call(ctx, c.session, c.deps.Wrap, "query vectors", c.cfg.Index, func(ctx context.Context) ([]Hit[M], error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "query vectors", c.cfg.Index, func(ctx context.Context) ([]Hit[M], error) {
 		return c.hits(ctx, *input, query.TopK)
 	})
 }

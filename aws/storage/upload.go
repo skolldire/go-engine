@@ -97,7 +97,7 @@ func (c *Client) ConfirmUpload(ctx context.Context, key string, spec UploadSpec)
 	if err := c.validateUpload(spec); err != nil {
 		return ConfirmedUpload{}, err
 	}
-	return core.Call(ctx, c.session, c.deps.Wrap, "confirm upload", key, func(ctx context.Context) (ConfirmedUpload, error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "confirm upload", key, func(ctx context.Context) (ConfirmedUpload, error) {
 		result, err := c.native.HeadObject(ctx, &s3.HeadObjectInput{
 			Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), ChecksumMode: types.ChecksumModeEnabled,
 		})

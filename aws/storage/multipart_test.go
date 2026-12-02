@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -41,13 +42,20 @@ func testMultipart(t *testing.T, client *Client) {
 	}
 
 	var uploaded []int32
-	put := func(client *Client, session MultipartUpload, part UploadPart) *http.Response {
+	var receipts []UploadedPart
+	put := func(client *Client, session MultipartUpload, part UploadPart, corrupt bool) *http.Response {
 		t.Helper()
-		signed, err := client.PresignPart(ctx, session, part.Number, time.Minute)
+		digest := sha256.Sum256(payload[part.Offset : part.Offset+part.Size])
+		signed, err := client.PresignPart(ctx, session, part.Number, base64.StdEncoding.EncodeToString(digest[:]), time.Minute)
 		if err != nil {
 			t.Fatal(err)
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodPut, signed.URL, bytes.NewReader(payload[part.Offset:part.Offset+part.Size]))
+		body := payload[part.Offset : part.Offset+part.Size]
+		if corrupt {
+			body = bytes.Clone(body)
+			body[0] ^= 1
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPut, signed.URL, bytes.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -60,7 +68,7 @@ func testMultipart(t *testing.T, client *Client) {
 	}
 	send := func(client *Client, session MultipartUpload, part UploadPart) {
 		t.Helper()
-		resp := put(client, session, part)
+		resp := put(client, session, part, false)
 		body, err := io.ReadAll(io.LimitReader(resp.Body, 8192))
 		if err := errors.Join(err, resp.Body.Close()); err != nil {
 			t.Fatal(err)
@@ -69,20 +77,34 @@ func testMultipart(t *testing.T, client *Client) {
 			t.Fatalf("part %d: HTTP %d, %s", part.Number, resp.StatusCode, body)
 		}
 		uploaded = append(uploaded, part.Number)
+		digest := sha256.Sum256(payload[part.Offset : part.Offset+part.Size])
+		receipts = append(receipts, UploadedPart{Number: part.Number, ETag: resp.Header.Get("ETag"), SHA256: base64.StdEncoding.EncodeToString(digest[:])})
+	}
+	bad := put(client, session, pending[0], true)
+	if err := bad.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if bad.StatusCode != http.StatusBadRequest {
+		t.Fatalf("corrupt PUT returned %d", bad.StatusCode)
 	}
 	send(client, session, pending[0])
-	if err := client.CompleteMultipartUpload(ctx, session); !errors.Is(err, ErrMissingUploadParts) {
+	if err := client.CompleteMultipartUpload(ctx, session, receipts); !errors.Is(err, ErrMissingUploadParts) {
 		t.Fatalf("premature complete: %v", err)
 	}
 
-	state, err := json.Marshal(session)
+	type checkpoint struct {
+		Upload   MultipartUpload
+		Receipts []UploadedPart
+	}
+	state, err := json.Marshal(checkpoint{Upload: session, Receipts: receipts})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var restored MultipartUpload
-	if err := json.Unmarshal(state, &restored); err != nil {
+	var restoredState checkpoint
+	if err := json.Unmarshal(state, &restoredState); err != nil {
 		t.Fatal(err)
 	}
+	restored, receipts := restoredState.Upload, restoredState.Receipts
 	resumed, err := New(client.session, client.cfg, Dependencies{})
 	if err != nil {
 		t.Fatal(err)
@@ -98,8 +120,22 @@ func testMultipart(t *testing.T, client *Client) {
 	if !slices.Equal(uploaded, []int32{1, 2, 3}) {
 		t.Fatalf("uploaded = %v", uploaded)
 	}
-	if err := resumed.CompleteMultipartUpload(ctx, restored); err != nil {
+	badReceipts := slices.Clone(receipts)
+	badReceipts[0].ETag = `"invalid-etag"`
+	if err := resumed.CompleteMultipartUpload(ctx, restored, badReceipts); err == nil {
+		t.Fatal("completion accepted an invalid PUT receipt")
+	}
+	if err := resumed.CompleteMultipartUpload(ctx, restored, receipts); err != nil {
 		t.Fatal(err)
+	}
+
+	if err := resumed.CompleteMultipartUpload(ctx, restored, receipts); err != nil {
+		t.Fatalf("repeated complete: %v", err)
+	}
+	other := restored
+	other.ConfirmationID = "unrelated"
+	if err := resumed.CompleteMultipartUpload(ctx, other, receipts); !errors.Is(err, ErrMultipartUploadNotFound) {
+		t.Fatalf("accepted unrelated object of same size: %v", err)
 	}
 
 	result, err := resumed.Open(ctx, key, nil)
@@ -138,7 +174,7 @@ func testMultipart(t *testing.T, client *Client) {
 	if exists, err := client.Exists(ctx, canceledKey); err != nil || exists {
 		t.Fatalf("object after abort: exists=%v, err=%v", exists, err)
 	}
-	resp := put(client, canceled, UploadPart{Number: 2, Offset: partSize, Size: partSize})
+	resp := put(client, canceled, UploadPart{Number: 2, Offset: partSize, Size: partSize}, false)
 	if err := resp.Body.Close(); err != nil {
 		t.Fatal(err)
 	}

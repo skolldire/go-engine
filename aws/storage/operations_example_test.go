@@ -88,19 +88,19 @@ func ExampleClient_List() {
 	// Output: order
 }
 
-func ExampleClient_URLDescarga() {
+func ExampleClient_PresignGetURL() {
 	ctx := context.Background()
 	s := seeded(ctx)
-	url, err := s.URLDescarga(ctx, "order", time.Minute)
+	url, err := s.PresignGetURL(ctx, "order", time.Minute)
 	checkExample(err)
 	fmt.Println(url)
 	// Output: https://storage.example.test/get/order
 }
 
-func ExampleClient_URLSubida() {
+func ExampleClient_PresignPutURL() {
 	ctx := context.Background()
 	s := seeded(ctx)
-	url, err := s.URLSubida(ctx, "order", time.Minute)
+	url, err := s.PresignPutURL(ctx, "order", time.Minute)
 	checkExample(err)
 	fmt.Println(url)
 	// Output: https://storage.example.test/put/order

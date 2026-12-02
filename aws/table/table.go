@@ -212,7 +212,7 @@ func (c *Client[T]) Get(ctx context.Context, key Key) (T, error) {
 	if err != nil {
 		return value, err
 	}
-	return core.Call(ctx, c.session, c.wrap, "get item", c.name, func(ctx context.Context) (T, error) {
+	return core.CallRead(ctx, c.session, c.wrap, "get item", c.name, func(ctx context.Context) (T, error) {
 		out, err := c.native.GetItem(ctx, &dynamodb.GetItemInput{TableName: aws.String(c.name), Key: id, ConsistentRead: aws.Bool(true)})
 		if err != nil {
 			return value, err
@@ -318,7 +318,7 @@ func (c *Client[T]) Query(ctx context.Context, pk any, opts QueryOptions) iter.S
 			in.Limit = aws.Int32(int32(min(opts.PageSize, 1000)))
 		}
 		for {
-			out, err := core.Call(ctx, c.session, c.wrap, "query table", c.name, func(ctx context.Context) (*dynamodb.QueryOutput, error) {
+			out, err := core.CallRead(ctx, c.session, c.wrap, "query table", c.name, func(ctx context.Context) (*dynamodb.QueryOutput, error) {
 				return c.native.Query(ctx, &in)
 			})
 			if err != nil {

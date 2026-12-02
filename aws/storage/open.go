@@ -22,6 +22,11 @@ type ByteRange struct {
 	End   *int64
 }
 
+// Streamer is the application port for streaming object downloads.
+type Streamer interface {
+	Open(context.Context, string, *ByteRange) (*Download, error)
+}
+
 // Download holds an open object body and its response metadata.
 type Download struct {
 	Body         io.ReadCloser
@@ -47,7 +52,7 @@ func (c *Client) Open(ctx context.Context, key string, span *ByteRange) (*Downlo
 		}
 		input.Range = &value
 	}
-	download, err := core.Call(ctx, c.session, c.deps.Wrap, "open object", key, func(attempt context.Context) (*Download, error) {
+	download, err := core.CallRead(ctx, c.session, c.deps.Wrap, "open object", key, func(attempt context.Context) (*Download, error) {
 		// The middleware context only controls opening the response. The stream
 		// keeps its own deadline and remains tied to the caller after that.
 		stream, cancel := context.WithTimeout(ctx, c.session.Timeout())

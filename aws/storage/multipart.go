@@ -2,6 +2,10 @@ package storage
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"time"
@@ -13,9 +17,10 @@ import (
 )
 
 const (
-	minPartSize = 5 << 20
-	maxPartSize = 5 << 30
-	maxParts    = 10_000
+	minPartSize              = 5 << 20
+	maxPartSize              = 5 << 30
+	maxParts                 = 10_000
+	multipartConfirmationKey = "go-engine-upload"
 )
 
 var (
@@ -28,11 +33,12 @@ var (
 // MultipartUpload holds the state needed to resume an upload. Store it on the
 // server with the application's authorization for the upload.
 type MultipartUpload struct {
-	Bucket   string `json:"bucket"`
-	Key      string `json:"key"`
-	ID       string `json:"id"`
-	Size     int64  `json:"size"`
-	PartSize int64  `json:"part_size"`
+	Bucket         string `json:"bucket"`
+	Key            string `json:"key"`
+	ID             string `json:"id"`
+	Size           int64  `json:"size"`
+	PartSize       int64  `json:"part_size"`
+	ConfirmationID string `json:"confirmation_id"`
 }
 
 // UploadPart identifies the byte slice to send in one PUT.
@@ -40,6 +46,14 @@ type UploadPart struct {
 	Number int32 `json:"number"`
 	Offset int64 `json:"offset"`
 	Size   int64 `json:"size"`
+}
+
+// UploadedPart is a receipt for one successful PUT. Save the ETag verbatim
+// from the response and the SHA-256 used when signing that part.
+type UploadedPart struct {
+	Number int32  `json:"number"`
+	ETag   string `json:"etag"`
+	SHA256 string `json:"sha256"`
 }
 
 func (u MultipartUpload) partCount() int64 {
@@ -68,8 +82,8 @@ func (c *Client) validateMultipart(u MultipartUpload) error {
 	if u.Bucket != c.cfg.Bucket {
 		return &ConfigError{Field: "Bucket", Reason: "must match the client's bucket"}
 	}
-	if u.ID == "" {
-		return &ConfigError{Field: "ID", Reason: "multipart upload ID is required"}
+	if u.ID == "" || u.ConfirmationID == "" {
+		return &ConfigError{Field: "ID", Reason: "multipart upload ID and confirmation ID are required"}
 	}
 	return u.validatePlan()
 }
@@ -81,9 +95,16 @@ func (c *Client) StartMultipartUpload(ctx context.Context, key string, size, par
 	if err := u.validatePlan(); err != nil {
 		return MultipartUpload{}, err
 	}
+	var nonce [16]byte
+	if _, err := rand.Read(nonce[:]); err != nil {
+		return MultipartUpload{}, err
+	}
+	u.ConfirmationID = hex.EncodeToString(nonce[:])
 	return core.Call(ctx, c.session, c.deps.Wrap, "start multipart upload", key, func(ctx context.Context) (MultipartUpload, error) {
 		out, err := c.native.CreateMultipartUpload(ctx, &s3.CreateMultipartUploadInput{
 			Bucket: &u.Bucket, Key: &u.Key,
+			ChecksumAlgorithm: types.ChecksumAlgorithmSha256, ChecksumType: types.ChecksumTypeComposite,
+			Metadata: map[string]string{multipartConfirmationKey: u.ConfirmationID},
 		})
 		if err != nil {
 			return MultipartUpload{}, err
@@ -98,7 +119,7 @@ func (c *Client) StartMultipartUpload(ctx context.Context, key string, size, par
 
 // PresignPart signs a PUT for the planned part number. Send exactly the part's
 // bytes and apply the returned headers. Signing does not contact the S3 bucket.
-func (c *Client) PresignPart(ctx context.Context, upload MultipartUpload, number int32, ttl time.Duration) (PresignedUpload, error) {
+func (c *Client) PresignPart(ctx context.Context, upload MultipartUpload, number int32, digest string, ttl time.Duration) (PresignedUpload, error) {
 	if err := c.validateMultipart(upload); err != nil {
 		return PresignedUpload{}, err
 	}
@@ -108,11 +129,14 @@ func (c *Client) PresignPart(ctx context.Context, upload MultipartUpload, number
 	if number < 1 || int64(number) > upload.partCount() {
 		return PresignedUpload{}, &ConfigError{Field: "Number", Reason: "must identify a planned upload part"}
 	}
+	if !validSHA256(digest) {
+		return PresignedUpload{}, &ConfigError{Field: "SHA256", Reason: "must be a padded Base64 SHA-256 digest"}
+	}
 	part := upload.part(number)
 	return core.Call(ctx, c.session, c.deps.Wrap, "sign multipart upload part", upload.Key, func(ctx context.Context) (PresignedUpload, error) {
 		signed, err := c.presign.PresignUploadPart(ctx, &s3.UploadPartInput{
 			Bucket: &upload.Bucket, Key: &upload.Key, UploadId: &upload.ID,
-			PartNumber: &part.Number, ContentLength: &part.Size,
+			PartNumber: &part.Number, ContentLength: &part.Size, ChecksumSHA256: &digest,
 		}, func(options *s3.PresignOptions) { options.Expires = ttl })
 		if err != nil {
 			return PresignedUpload{}, err
@@ -143,12 +167,12 @@ func (c *Client) PendingParts(ctx context.Context, upload MultipartUpload) ([]Up
 	return pending, nil
 }
 
-func (c *Client) uploadedParts(ctx context.Context, upload MultipartUpload) (map[int32]types.CompletedPart, error) {
-	return core.Call(ctx, c.session, c.deps.Wrap, "list multipart upload parts", upload.Key, func(ctx context.Context) (map[int32]types.CompletedPart, error) {
+func (c *Client) uploadedParts(ctx context.Context, upload MultipartUpload) (map[int32]struct{}, error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "list multipart upload parts", upload.Key, func(ctx context.Context) (map[int32]struct{}, error) {
 		pages := s3.NewListPartsPaginator(c.native, &s3.ListPartsInput{
 			Bucket: &upload.Bucket, Key: &upload.Key, UploadId: &upload.ID,
 		})
-		parts := make(map[int32]types.CompletedPart)
+		parts := make(map[int32]struct{})
 		for pages.HasMorePages() {
 			page, err := pages.NextPage(ctx)
 			if err != nil {
@@ -157,7 +181,7 @@ func (c *Client) uploadedParts(ctx context.Context, upload MultipartUpload) (map
 			for _, part := range page.Parts {
 				number := aws.ToInt32(part.PartNumber)
 				if number >= 1 && int64(number) <= upload.partCount() && aws.ToInt64(part.Size) == upload.part(number).Size && aws.ToString(part.ETag) != "" {
-					parts[number] = types.CompletedPart{PartNumber: part.PartNumber, ETag: part.ETag}
+					parts[number] = struct{}{}
 				}
 			}
 		}
@@ -165,31 +189,74 @@ func (c *Client) uploadedParts(ctx context.Context, upload MultipartUpload) (map
 	})
 }
 
-// CompleteMultipartUpload assembles all planned parts. Wait for in-flight PUTs
-// before completing. The completed object uses the upload's key.
-func (c *Client) CompleteMultipartUpload(ctx context.Context, upload MultipartUpload) error {
+// CompleteMultipartUpload assembles the uploaded parts from saved PUT receipts.
+// Repeat with the same receipts if the response is lost.
+func (c *Client) CompleteMultipartUpload(ctx context.Context, upload MultipartUpload, receipts []UploadedPart) error {
 	if err := c.validateMultipart(upload); err != nil {
 		return err
 	}
-	stored, err := c.uploadedParts(ctx, upload)
-	if err != nil {
-		return err
+	if int64(len(receipts)) != upload.partCount() {
+		return fmt.Errorf("%w: expected %d receipts, found %d", ErrMissingUploadParts, upload.partCount(), len(receipts))
 	}
-	if int64(len(stored)) != upload.partCount() {
-		return fmt.Errorf("%w: expected %d parts, found %d", ErrMissingUploadParts, upload.partCount(), len(stored))
+	parts := make([]types.CompletedPart, len(receipts))
+	for _, part := range receipts {
+		if part.Number < 1 || int64(part.Number) > upload.partCount() || part.ETag == "" || !validSHA256(part.SHA256) {
+			return &ConfigError{Field: "Receipts", Reason: "each part needs its number, ETag and SHA-256"}
+		}
+		if parts[part.Number-1].PartNumber != nil {
+			return &ConfigError{Field: "Receipts", Reason: "duplicate part number"}
+		}
+		parts[part.Number-1] = types.CompletedPart{
+			PartNumber: aws.Int32(part.Number), ETag: aws.String(part.ETag), ChecksumSHA256: aws.String(part.SHA256),
+		}
 	}
-	parts := make([]types.CompletedPart, 0, len(stored))
-	for number := int32(1); int64(number) <= upload.partCount(); number++ {
-		parts = append(parts, stored[number])
-	}
-	_, err = core.Call(ctx, c.session, c.deps.Wrap, "complete multipart upload", upload.Key, func(ctx context.Context) (*s3.CompleteMultipartUploadOutput, error) {
+	_, err := core.Call(ctx, c.session, c.deps.Wrap, "complete multipart upload", upload.Key, func(ctx context.Context) (*s3.CompleteMultipartUploadOutput, error) {
 		out, err := c.native.CompleteMultipartUpload(ctx, &s3.CompleteMultipartUploadInput{
 			Bucket: &upload.Bucket, Key: &upload.Key, UploadId: &upload.ID,
+			ChecksumType: types.ChecksumTypeComposite, MpuObjectSize: &upload.Size,
 			MultipartUpload: &types.CompletedMultipartUpload{Parts: parts},
 		})
 		return out, multipartError(err)
 	})
-	return err
+	if !errors.Is(err, ErrMultipartUploadNotFound) {
+		return err
+	}
+	if confirmErr := c.confirmCompletedMultipart(ctx, upload, parts); confirmErr != nil {
+		return errors.Join(err, confirmErr)
+	}
+	return nil
+}
+
+func (c *Client) confirmCompletedMultipart(ctx context.Context, upload MultipartUpload, parts []types.CompletedPart) error {
+	got, err := core.CallRead(ctx, c.session, c.deps.Wrap, "confirm upload", upload.Key, func(ctx context.Context) (*s3.HeadObjectOutput, error) {
+		return c.native.HeadObject(ctx, &s3.HeadObjectInput{
+			Bucket: &upload.Bucket, Key: &upload.Key, ChecksumMode: types.ChecksumModeEnabled,
+		})
+	})
+	if err != nil {
+		return err
+	}
+	if got.Metadata[multipartConfirmationKey] != upload.ConfirmationID {
+		return errors.New("object belongs to a different upload")
+	}
+	if aws.ToInt64(got.ContentLength) != upload.Size {
+		return ErrUploadSizeMismatch
+	}
+	hash := sha256.New()
+	for _, part := range parts {
+		digest, err := base64.StdEncoding.DecodeString(*part.ChecksumSHA256)
+		if err != nil {
+			return err
+		}
+		_, _ = hash.Write(digest)
+	}
+	expected := base64.StdEncoding.EncodeToString(hash.Sum(nil))
+	actual := aws.ToString(got.ChecksumSHA256)
+	// Some endpoints include the number of parts as a suffix.
+	if actual != expected && actual != fmt.Sprintf("%s-%d", expected, len(parts)) {
+		return ErrUploadChecksumMismatch
+	}
+	return nil
 }
 
 // AbortMultipartUpload discards an unfinished upload. Stop in-flight PUTs

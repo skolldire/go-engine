@@ -159,7 +159,7 @@ func (c *Client) Describe(ctx context.Context, id ExecutionID) (Execution, error
 	if !c.owns(id) {
 		return Execution{}, &ConfigError{Field: "ExecutionID", Reason: "requires an execution ID for the configured workflow"}
 	}
-	return core.Call(ctx, c.session, c.wrap, "describe workflow execution", "", func(ctx context.Context) (Execution, error) {
+	return core.CallRead(ctx, c.session, c.wrap, "describe workflow execution", "", func(ctx context.Context) (Execution, error) {
 		out, err := c.native.DescribeExecution(ctx, &sfn.DescribeExecutionInput{ExecutionArn: aws.String(string(id))})
 		if err != nil {
 			return Execution{}, classify(err)

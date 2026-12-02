@@ -94,7 +94,7 @@ func (c *Client) resolve(ctx context.Context, name string) (string, error) {
 	}
 	var token *string
 	for {
-		page, err := core.Call(ctx, c.session, c.wrap, "list topics", name, func(ctx context.Context) (*sns.ListTopicsOutput, error) {
+		page, err := core.CallRead(ctx, c.session, c.wrap, "list topics", name, func(ctx context.Context) (*sns.ListTopicsOutput, error) {
 			return c.native.ListTopics(ctx, &sns.ListTopicsInput{NextToken: token})
 		})
 		if err != nil {

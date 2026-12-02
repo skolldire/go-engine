@@ -47,14 +47,25 @@ func TestRetryReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for action, want := range map[string]int{"get parameter": 3, "send message": 1} {
+	session, err := core.Load(t.Context(), core.Config{Region: "us-east-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		name   string
+		want   int
+		invoke func(context.Context, *core.Session, core.Middleware, string, string, func(context.Context) (int, error)) (int, error)
+	}{
+		{"new read", 3, core.CallRead[int]},
+		{"get item", 1, core.Call[int]},
+	} {
 		calls := 0
-		err := wrap(action, func(context.Context) error {
+		_, err := row.invoke(t.Context(), session.WithMiddleware(wrap), nil, row.name, "resource", func(context.Context) (int, error) {
 			calls++
-			return core.ErrThrottled
-		})(t.Context())
-		if calls != want || !errors.Is(err, core.ErrThrottled) {
-			t.Fatalf("%s made %d calls: %v", action, calls, err)
+			return 0, core.ErrThrottled
+		})
+		if calls != row.want || !errors.Is(err, core.ErrThrottled) {
+			t.Fatalf("%s made %d calls: %v", row.name, calls, err)
 		}
 	}
 }

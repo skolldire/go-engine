@@ -4,6 +4,7 @@ package storagetest
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"iter"
 	"maps"
@@ -119,13 +120,27 @@ func (s *Store) List(ctx context.Context, prefix string) iter.Seq2[storage.Objec
 	}
 }
 
-// URLDescarga returns a deterministic test download URL.
+// URLDescarga signs a temporary download URL.
+//
+// Deprecated: use PresignGetURL.
 func (s *Store) URLDescarga(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	return s.PresignGetURL(ctx, key, ttl)
+}
+
+// PresignGetURL signs a temporary download URL.
+func (s *Store) PresignGetURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	return fakeURL(ctx, "get", key, ttl)
 }
 
-// URLSubida returns a deterministic test upload URL.
+// URLSubida signs a temporary upload URL.
+//
+// Deprecated: use PresignPutURL.
 func (s *Store) URLSubida(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	return s.PresignPutURL(ctx, key, ttl)
+}
+
+// PresignPutURL signs a temporary upload URL.
+func (s *Store) PresignPutURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	return fakeURL(ctx, "put", key, ttl)
 }
 
@@ -138,3 +153,31 @@ func fakeURL(ctx context.Context, operation, key string, ttl time.Duration) (str
 	}
 	return "https://storage.example.test/" + operation + "/" + url.PathEscape(key), nil
 }
+
+// Open returns an independent reader for the requested bytes.
+func (s *Store) Open(ctx context.Context, key string, span *storage.ByteRange) (*storage.Download, error) {
+	if span != nil && (span.Start < 0 || (span.End != nil && *span.End < span.Start)) {
+		return nil, core.ErrInvalidInput
+	}
+	body, err := s.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	download := &storage.Download{Size: int64(len(body))}
+	if span != nil {
+		if span.Start >= download.Size {
+			return nil, storage.ErrRangeNotSatisfiable
+		}
+		end := download.Size - 1
+		if span.End != nil {
+			end = min(end, *span.End)
+		}
+		download.ContentRange = fmt.Sprintf("bytes %d-%d/%d", span.Start, end, download.Size)
+		body = body[span.Start : end+1]
+		download.Size = int64(len(body))
+	}
+	download.Body = io.NopCloser(bytes.NewReader(body))
+	return download, nil
+}
+
+var _ storage.Streamer = (*Store)(nil)

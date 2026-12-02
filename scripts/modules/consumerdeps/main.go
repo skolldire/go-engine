@@ -88,7 +88,7 @@ func readPolicy(root string) (*policy, error) {
 	var repoPaths []string
 	for _, line := range lines {
 		f := strings.Split(line, "\t")
-		if len(f) != 7 {
+		if len(f) != 8 {
 			return nil, errors.New("consumer-deps: invalid catalog")
 		}
 		if !fs.ValidPath(f[0]) {

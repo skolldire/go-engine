@@ -87,7 +87,7 @@ func (c *Client) Get(ctx context.Context, name string) (string, error) {
 	if time.Now().Before(item.expires) {
 		return item.value, nil
 	}
-	value, err := core.Call(ctx, c.session, c.wrap, "get parameter", name, func(ctx context.Context) (string, error) {
+	value, err := core.CallRead(ctx, c.session, c.wrap, "get parameter", name, func(ctx context.Context) (string, error) {
 		out, err := c.native.GetParameter(ctx, &ssm.GetParameterInput{Name: aws.String(name), WithDecryption: aws.Bool(true)})
 		if err != nil {
 			return "", err

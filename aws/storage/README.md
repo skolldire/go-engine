@@ -38,7 +38,7 @@ size, SHA-256, ETag and version ID when available. Compare errors with
 `ErrUploadChecksumUnavailable`. The last error covers absent or composite
 checksums. The size must fit the client's configured `MaxObjectBytes`.
 
-Use `URLDescarga` to sign a GET. Confirmation applies to the object returned
+Use `PresignGetURL` to sign a GET. Confirmation applies to the object returned
 by HEAD. Use a unique key per authorized upload if later requests must refer
 to the same object.
 
@@ -73,16 +73,24 @@ reloaded by any backend instance configured for the same bucket.
 
 1. Call `PendingParts(ctx, upload)` to get only missing or incorrectly sized
    parts. Each part gives the byte offset and length in the original file.
-2. Call `PresignPart(ctx, upload, part.Number, ttl)` and send a PUT with those
-   exact bytes and the signed headers. After an interruption, wait for any
-   in-flight requests and call `PendingParts` again. Use the same source file.
-3. Once the PUTs have finished, call `CompleteMultipartUpload(ctx, upload)`.
-   It checks the part sizes and uses the ETags returned by S3 to assemble
-   the object. To discard the upload, stop the PUTs and call
-   `AbortMultipartUpload(ctx, upload)`.
+2. Compute the padded Base64 SHA-256 of the original bytes for each part.
+   Call `PresignPart(ctx, upload, part.Number, digest, ttl)` and send a PUT with
+   those bytes and the signed headers. Save an `UploadedPart` receipt with the
+   number, ETag as returned by the PUT and the signed digest. For browsers,
+   expose `ETag` in the bucket CORS configuration.
+3. After an interruption, wait for in-flight requests and consult
+   `PendingParts` again. Restore the saved receipts as well as the session.
+   If a successful PUT's receipt was lost, resend that part to obtain a
+   receipt. Use the same source file.
+4. After the PUTs finish, call
+   `CompleteMultipartUpload(ctx, upload, receipts)`. If the response was lost,
+   repeat with the same receipts. An already completed object must match the
+   session, size and composite checksum. To discard the upload, stop the PUTs
+   and call `AbortMultipartUpload(ctx, upload)`.
 
 Use a unique key per authorized upload to avoid overwriting another object.
 Plan for 5 MiB to 5 GiB per part, with a possibly shorter final part and a
 maximum of 10,000 parts. For whole-file SHA-256 verification, stream the
 completed object through `Open` and compare the computed digest with the
-expected digest.
+expected digest. Multipart SHA-256 is composite; `ConfirmUpload` verifies
+a full-object SHA-256 for single-PUT uploads.

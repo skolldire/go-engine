@@ -65,8 +65,8 @@ func TestAWSEmulator(t *testing.T) {
 		t.Fatal(seen)
 	}
 	for _, sign := range []func() (string, error){
-		func() (string, error) { return client.URLDescarga(ctx, "order/42", time.Minute) },
-		func() (string, error) { return client.URLSubida(ctx, "order/42", time.Minute) },
+		func() (string, error) { return client.PresignGetURL(ctx, "order/42", time.Minute) },
+		func() (string, error) { return client.PresignPutURL(ctx, "order/42", time.Minute) },
 	} {
 		if url, err := sign(); url == "" || err != nil {
 			t.Fatal(err)

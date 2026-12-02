@@ -8,7 +8,7 @@ schema(){
  awk -F '\t' '
  function fail(message){print "catalog line " NR ": " message > "/dev/stderr";bad=1}
  /^#/ || !NF {next}
- NF!=7 {fail("expected seven tab-separated columns");next}
+ NF!=8 {fail("expected eight tab-separated columns");next}
  {
   rows++
   if($1!="." && ($1 !~ /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/ || $1 ~ /(^|\/)\.\.?($|\/)/)) fail("invalid dir")
@@ -16,6 +16,7 @@ schema(){
   if($3 !~ /^(core|tool|composition|source|family|preset|harness)$/) fail("invalid kind")
   if($4 !~ /^(coordinated|independent|unreleased|none)$/) fail("invalid track")
   if($6 !~ /^(production|basic|none)$/) fail("invalid checks")
+  if($8 !~ /^(-|aws|redis)$/) fail("invalid emulator mode")
   if($7!="-" && $7!="stdlib" && $7 !~ /^[A-Za-z0-9_.~-]+(\/[A-Za-z0-9_.~-]+)*(,[A-Za-z0-9_.~-]+(\/[A-Za-z0-9_.~-]+)*)*$/) fail("invalid deps")
   if(($4=="unreleased" || $4=="independent") && ("," $7 ",") ~ /,github\.com\/sirupsen\/logrus,/) fail("logrus is prohibited for unreleased/independent modules")
   if($6=="production" && $7=="-") fail("production module must declare deps (stdlib or a list)")
@@ -29,7 +30,7 @@ schema(){
  }
  END{if(rows==0) fail("empty catalog");exit bad}' "$catalog"
 }
-column(){ case "$1" in dir)echo 1;;path)echo 2;;kind)echo 3;;track)echo 4;;version)echo 5;;checks)echo 6;;deps)echo 7;;*)echo 'unknown column' >&2;return 2;;esac; }
+column(){ case "$1" in dir)echo 1;;path)echo 2;;kind)echo 3;;track)echo 4;;version)echo 5;;checks)echo 6;;deps)echo 7;;emulator)echo 8;;*)echo 'unknown column' >&2;return 2;;esac; }
 scan_mods(){
  local base=$1 entry relative
  [[ ! -f "$base/go.mod" ]] || printf '%s\n' "${base#./}"
@@ -41,11 +42,11 @@ scan_mods(){
  done
 }
 validate(){
- local bad=0 dir path kind track version checks deps actual required mod dep deptrack target item
+ local bad=0 dir path kind track version checks deps emulator actual required mod dep deptrack target item
  schema || bad=1
  overrides || bad=1
  if ! GOWORK=off go run "$repo/scripts/modules/consumerdeps/main.go" "$repo";then bad=1;fi
- while IFS=$'\t' read -r dir path kind track version checks deps;do
+ while IFS=$'\t' read -r dir path kind track version checks deps emulator;do
   if [[ ! -f "$dir/go.mod" ]];then echo "VIOLATION: $dir missing go.mod" >&2;bad=1;continue;fi
   actual=$(awk -f scripts/modules/metadata.awk "$dir/go.mod" | awk -F '\t' '$1=="module"{print $2}')
   [[ "$actual" == "$path" ]] || { echo "VIOLATION: $dir module path differs from catalog" >&2;bad=1; }
@@ -117,9 +118,9 @@ lint_lists(){
 command=${1:-};shift || true
 case "$command" in
  dirs)
-  schema;track='';kind='';checks=''
-  while [[ $# -gt 0 ]];do [[ $# -ge 2 ]] || exit 2;case "$1" in --track)track=$2;;--kind)kind=$2;;--checks)checks=$2;;*)exit 2;;esac;shift 2;done
-  records | awk -F '\t' -v t="$track" -v k="$kind" -v c="$checks" '(t==""||$4==t)&&(k==""||$3==k)&&(c==""||$6==c){print $1}' ;;
+  schema;track='';kind='';checks='';emulator=''
+  while [[ $# -gt 0 ]];do [[ $# -ge 2 ]] || exit 2;case "$1" in --track)track=$2;;--kind)kind=$2;;--checks)checks=$2;;--emulator)emulator=$2;;*)exit 2;;esac;shift 2;done
+  records | awk -F '\t' -v t="$track" -v k="$kind" -v c="$checks" -v e="$emulator" '(t==""||$4==t)&&(k==""||$3==k)&&(c==""||$6==c)&&(e==""||$8==e){print $1}' ;;
  override)
   [[ $# == 2 ]] || exit 2;override "$1" "$2" ;;
  consumer-deps)
@@ -131,7 +132,7 @@ case "$command" in
  validate)validate ;;
  lint-lists)lint_lists ;;
  table)
-  schema;records | awk -F '\t' 'BEGIN{print "| Directory | Module | Kind | Track | Version | Checks | Deps |";print "|---|---|---|---|---|---|---|"}{printf "| %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$7}' ;;
+  schema;records | awk -F '\t' 'BEGIN{print "| Directory | Module | Kind | Track | Version | Checks | Deps | Emulator |";print "|---|---|---|---|---|---|---|---|"}{printf "| %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$7,$8}' ;;
  matrix)
   schema;records | awk -F '\t' 'BEGIN{printf "{\"include\":["}{name=$1;gsub(/\//,"-",name);printf "%s{\"dir\":\"%s\",\"name\":\"%s\"}",sep,$1,name;sep=","}END{print "]}"}' ;;
  *)echo 'usage: modules.sh dirs|get|override|consumer-deps|resolve|validate|table|matrix|lint-lists' >&2;exit 2 ;;

@@ -42,11 +42,19 @@ if [[ "$ready" != true ]]; then
   echo 'AWS Emulator or Redis did not become ready' >&2
   exit 1
 fi
+suite=aws
 if [[ "$mode" == example ]]; then
-  command=(go test -race -count=1 -v ./aws/appconfig/... ./aws/bedrock/... ./aws/comprehend/... ./aws/dynamodbstreams/... ./aws/sagemaker/... ./aws/firehose/... ./aws/kinesis/... ./aws/kms/... ./aws/textract/... ./aws/rekognition/... ./examples/assembled-app/... ./aws/rds/... ./aws/elasticache/... ./engine/providers/aws/rds/... ./engine/providers/aws/elasticache/... ./aws/sts/... ./engine/providers/aws/sts/... ./aws/opensearch/... ./engine/providers/aws/opensearch/... ./aws/verifiedpermissions/... ./engine/providers/aws/verifiedpermissions/... ./aws/s3vectors/... ./engine/providers/aws/s3vectors/... ./aws/appsync/events/... ./engine/providers/aws/appsync/events/... ./aws/transcribe/... ./engine/providers/aws/transcribe/... ./aws/location/places/... ./engine/providers/aws/location/places/... ./aws/location/routes/... ./engine/providers/aws/location/routes/...)
-else
-  command=(go test -race -count=1 -v ./aws/{appconfig,auth,bedrock,comprehend,dynamodbstreams,elasticache,eventbridge,firehose,function,kinesis,kms,mail,pubsub,queue,rds,rekognition,sagemaker,scheduler,secrets,secretsmanager,stepfunctions,storage,table,textract}/... ./engine/providers/aws/rds/... ./engine/providers/aws/elasticache/... ./aws/sts/... ./engine/providers/aws/sts/... ./aws/opensearch/... ./engine/providers/aws/opensearch/... ./aws/verifiedpermissions/... ./engine/providers/aws/verifiedpermissions/... ./aws/s3vectors/... ./engine/providers/aws/s3vectors/... ./aws/appsync/events/... ./engine/providers/aws/appsync/events/... ./aws/transcribe/... ./engine/providers/aws/transcribe/... ./aws/location/places/... ./engine/providers/aws/location/places/... ./aws/location/routes/... ./engine/providers/aws/location/routes/...)
+  suite=redis
 fi
+module_dirs=$("$repo/scripts/modules.sh" dirs --emulator "$suite")
+if [[ -z "$module_dirs" ]]; then
+  echo "No modules registered for AWS Emulator suite $suite" >&2
+  exit 1
+fi
+command=(go test -race -count=1 -v)
+while IFS= read -r dir; do
+  command+=("./$dir/...")
+done <<< "$module_dirs"
 runner=$(docker create --network "container:$emulator" \
   --mount "type=bind,src=$repo,dst=/src,readonly" -w /src \
   -e AWS_CA_BUNDLE=/tmp/emulator-ca.pem -e AWS_SHARED_CREDENTIALS_FILE=/tmp/emulator_credentials \

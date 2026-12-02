@@ -4,7 +4,8 @@
 
 ## Add a module
 
-- Add one tab-separated catalog row with dir/path/kind/track/version/checks/deps. New unapproved modules use unreleased, version `-`. `deps` is `stdlib`, or a comma-separated list of catalog dirs and external module paths; production modules must declare it.
+- Add one tab-separated catalog row with dir/path/kind/track/version/checks/deps/emulator. New unapproved modules use unreleased, version `-`. `deps` is `stdlib`, or a comma-separated list of catalog dirs and external module paths; production modules must declare it.
+- Set `emulator` to `aws` for integration tests requiring AWS Emulator, `redis` when they also need Redis, or `-` for modules without those tests. The Docker harness reads this field.
 - Add the dir to go.work (the reader checks set equality).
 - Create the module's own go.mod and implementation under its approved contract.
 - For production, write at least one `Fuzz*` target. Nothing else is listed per module.
@@ -38,7 +39,7 @@ concurrency.sh preserves the original expanded stress campaign: lifecycle count=
 
 The old config-engine comparison lives in the archived legacy revision. Other legacy check aliases use one Make pattern and resolve names through the catalog. Prefer `make check-module M=config/viper MODE=quick`.
 
-Read RELEASING.md for tracks, release approval, dry-run and executed evidence. `scripts/test-modules.sh` provides unit/matrix, equivalence, mutation, dry-run, fictitious-module and boundary demonstrations; `boundary` mutates a disposable snapshot once per D41 rule and expects each violation to be rejected for its own reason. Equivalence needs the original snapshot (WAVE0_OLD_ROOT; reproduction command in RELEASING); it is historical migration evidence, not a permanent CI dependency.
+Read RELEASING.md for tracks, release approval, and dry-run. `scripts/test-modules.sh` provides unit/matrix, equivalence, mutation, dry-run, fictitious-module and boundary demonstrations; `boundary` mutates a disposable snapshot once per D41 rule and expects each violation to be rejected for its own reason. Equivalence needs the original snapshot (WAVE0_OLD_ROOT); it is historical migration evidence, not a permanent CI dependency.
 
 ## D43/D44 policy corrections
 

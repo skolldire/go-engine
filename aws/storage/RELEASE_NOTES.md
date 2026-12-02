@@ -6,3 +6,5 @@ Add a neutral storage port and an implementation backed by AWS S3.
 - Confirm uploads by checking S3 metadata and classify size and checksum errors.
 - Stream complete S3 objects or byte ranges with Open and expose Content-Range for resumed downloads.
 - Resume direct multipart uploads with presigned part URLs, S3-backed progress, and explicit completion or cancellation.
+- Require signed SHA-256 per multipart part and persist PUT receipts for completion; retry a lost completion response by checking the completed object's identity and checksum.
+- Add PresignGetURL, PresignPutURL and the Streamer port. Deprecate the Spanish URL methods.

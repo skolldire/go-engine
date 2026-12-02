@@ -26,7 +26,7 @@ func sourcePolicy(root string) error {
 			continue
 		}
 		fields := strings.Split(line, "\t")
-		if len(fields) != 7 {
+		if len(fields) != 8 {
 			return errors.New("source policy: invalid catalog row")
 		}
 		modules = append(modules, catalogModule{fields[0], fields[1], fields[3]})

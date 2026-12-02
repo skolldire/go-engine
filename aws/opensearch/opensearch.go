@@ -115,7 +115,7 @@ func (c *Client[T]) Index(ctx context.Context, id string, document T) error {
 	if len(payload) > maxDocumentBytes || payload[0] != '{' {
 		return &ConfigError{Field: "document", Reason: "must be a JSON object of at most 1 MiB"}
 	}
-	_, err = c.request(ctx, "index document", http.MethodPut, "/_doc/"+url.PathEscape(id), payload)
+	_, err = c.request(ctx, core.Call[[]byte], "index document", http.MethodPut, "/_doc/"+url.PathEscape(id), payload)
 	return err
 }
 
@@ -149,7 +149,7 @@ func (c *Client[T]) Search(ctx context.Context, query Query) ([]Hit[T], error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := c.request(ctx, "search documents", http.MethodPost, "/_search", payload)
+	data, err := c.request(ctx, core.CallRead[[]byte], "search documents", http.MethodPost, "/_search", payload)
 	if err != nil {
 		return nil, err
 	}
@@ -188,8 +188,8 @@ func decodeHits[T any](data []byte) ([]Hit[T], error) {
 	return hits, nil
 }
 
-func (c *Client[T]) request(ctx context.Context, operation, method, path string, payload []byte) ([]byte, error) {
-	return core.Call(ctx, c.session, c.deps.Wrap, operation, c.cfg.Index, func(ctx context.Context) ([]byte, error) {
+func (c *Client[T]) request(ctx context.Context, call func(context.Context, *core.Session, core.Middleware, string, string, func(context.Context) ([]byte, error)) ([]byte, error), operation, method, path string, payload []byte) ([]byte, error) {
+	return call(ctx, c.session, c.deps.Wrap, operation, c.cfg.Index, func(ctx context.Context) ([]byte, error) {
 		req, err := http.NewRequestWithContext(ctx, method, c.cfg.Endpoint+"/"+c.cfg.Index+path, bytes.NewReader(payload))
 		if err != nil {
 			return nil, err

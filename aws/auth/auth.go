@@ -130,7 +130,7 @@ func (c *Client) resolve(ctx context.Context) (string, error) {
 	}
 	var next *string
 	for {
-		page, err := core.Call(ctx, c.session, c.deps.Wrap, "list app clients", c.cfg.Pool, func(ctx context.Context) (*sdk.ListUserPoolClientsOutput, error) {
+		page, err := core.CallRead(ctx, c.session, c.deps.Wrap, "list app clients", c.cfg.Pool, func(ctx context.Context) (*sdk.ListUserPoolClientsOutput, error) {
 			return c.native.ListUserPoolClients(ctx, &sdk.ListUserPoolClientsInput{UserPoolId: aws.String(pool), MaxResults: aws.Int32(60), NextToken: next})
 		})
 		if err != nil {
@@ -155,7 +155,7 @@ func (c *Client) resolve(ctx context.Context) (string, error) {
 func (c *Client) poolID(ctx context.Context) (string, error) {
 	var next *string
 	for {
-		page, err := core.Call(ctx, c.session, c.deps.Wrap, "list user pools", c.cfg.Pool, func(ctx context.Context) (*sdk.ListUserPoolsOutput, error) {
+		page, err := core.CallRead(ctx, c.session, c.deps.Wrap, "list user pools", c.cfg.Pool, func(ctx context.Context) (*sdk.ListUserPoolsOutput, error) {
 			return c.native.ListUserPools(ctx, &sdk.ListUserPoolsInput{MaxResults: aws.Int32(60), NextToken: next})
 		})
 		if err != nil {

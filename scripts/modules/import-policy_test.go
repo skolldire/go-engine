@@ -19,7 +19,7 @@ func TestTaggedSourcePolicy(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("modules.tsv", ".\texample.com/repo\tcore\tcoordinated\tv0.30.0\tbasic\t-\nconfig\texample.com/repo/config\ttool\tunreleased\t-\tproduction\tstdlib\n")
+	write("modules.tsv", ".\texample.com/repo\tcore\tcoordinated\tv0.30.0\tbasic\t-\t-\nconfig\texample.com/repo/config\ttool\tunreleased\t-\tproduction\tstdlib\t-\n")
 	write("go.mod", "module example.com/repo\n")
 	write("config/go.mod", "module example.com/repo/config\n")
 	write("config/own.go", "package config\nimport _ \"example.com/repo/config\"\n")

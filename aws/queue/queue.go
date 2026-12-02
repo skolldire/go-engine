@@ -77,6 +77,7 @@ type Client struct {
 	sdk     *sqs.Client
 	cfg     Config
 	deps    Dependencies
+	session *core.Session
 	region  string
 	timeout time.Duration
 	mu      sync.Mutex
@@ -95,22 +96,17 @@ func New(session *core.Session, cfg Config, deps Dependencies) (*Client, error) 
 		cfg.MaxMessageBytes = DefaultConfig().MaxMessageBytes
 	}
 	return &Client{sdk: sqs.NewFromConfig(session.Raw()), cfg: cfg, deps: deps,
-		region: session.Region(), timeout: session.Timeout()}, nil
+		session: session, region: session.Region(), timeout: session.Timeout()}, nil
 }
 
 // Raw returns the native client for operations beyond the Queue port.
 func (c *Client) Raw() *sqs.Client { return c.sdk }
 
 func (c *Client) call(ctx context.Context, operation string, f func(context.Context) error) error {
-	withTimeout := func(ctx context.Context) error {
-		child, cancel := context.WithTimeout(ctx, c.timeout)
-		defer cancel()
-		return core.OperationError(operation, c.cfg.Name, c.region, f(child))
-	}
-	if c.deps.Wrap != nil {
-		withTimeout = c.deps.Wrap(operation, withTimeout)
-	}
-	return withTimeout(ctx)
+	_, err := core.Call(ctx, c.session, c.deps.Wrap, operation, c.cfg.Name, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, f(ctx)
+	})
+	return err
 }
 
 func (c *Client) queueURL(ctx context.Context) (string, error) {
@@ -121,12 +117,12 @@ func (c *Client) queueURL(ctx context.Context) (string, error) {
 		return cached, nil
 	}
 	var resolved string
-	err := c.call(ctx, "resolve queue", func(ctx context.Context) error {
+	_, err := core.CallRead(ctx, c.session, c.deps.Wrap, "resolve queue", c.cfg.Name, func(ctx context.Context) (struct{}, error) {
 		out, err := c.sdk.GetQueueUrl(ctx, &sqs.GetQueueUrlInput{QueueName: aws.String(c.cfg.Name)})
 		if err == nil {
 			resolved = aws.ToString(out.QueueUrl)
 		}
-		return err
+		return struct{}{}, err
 	})
 	if err != nil {
 		return "", err

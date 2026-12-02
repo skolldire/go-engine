@@ -164,7 +164,7 @@ func (c *Client) Status(ctx context.Context, id JobID) (Job, error) {
 	if err := id.Validate(); err != nil {
 		return Job{}, err
 	}
-	return core.Call(ctx, c.session, c.deps.Wrap, "get transcription status", string(id), func(ctx context.Context) (Job, error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "get transcription status", string(id), func(ctx context.Context) (Job, error) {
 		result, err := c.native.GetTranscriptionJob(ctx, &sdk.GetTranscriptionJobInput{TranscriptionJobName: aws.String(string(id))})
 		if err != nil {
 			return Job{}, err

@@ -126,7 +126,7 @@ func main() { var m struct{Include []struct{Dir,Name string}};if err:=json.Unmar
 GO
  (cd "$workspace" && GOWORK=off GO111MODULE=off go run json.go "$json")
  cp modules.tsv "$workspace/catalog"
- printf '\nunknown\texample.com/unknown\ttool\tunreleased\t-\tbasic\t-\n' >> modules.tsv
+ printf '\nunknown\texample.com/unknown\ttool\tunreleased\t-\tbasic\t-\t-\n' >> modules.tsv
  expect_fail missing-module ./scripts/modules.sh validate
  cp "$workspace/catalog" modules.tsv
  awk -F '\t' -v OFS='\t' '$1=="retry"{$7="-"}{print}' "$workspace/catalog" > modules.tsv
@@ -248,7 +248,7 @@ GO
   printf 'package main\nimport("example.com/wave0fixture";"fmt")\nfunc main() { fmt.Println(wave0fixture.Value())}\n' > "examples/standalone/wave0fixture/$consumer/main.go"
  done
  printf 'package wave0fixture\nimport "testing"\nfunc FuzzValue(f *testing.F) { f.Fuzz(func(t *testing.T, _ int) { if Value() != 42 { t.Fatal() } }) }\n' > wave0fixture/value_test.go
- printf 'wave0fixture\texample.com/wave0fixture\ttool\tunreleased\t-\tproduction\tstdlib\n' >> modules.tsv
+ printf 'wave0fixture\texample.com/wave0fixture\ttool\tunreleased\t-\tproduction\tstdlib\t-\n' >> modules.tsv
  go work edit -use ./wave0fixture
  ./scripts/modules.sh validate
  ./scripts/modules.sh lint-lists

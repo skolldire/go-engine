@@ -62,7 +62,7 @@ func (c *Client) Get(ctx context.Context, name string) (string, error) {
 	if !secretName.MatchString(name) || !strings.HasPrefix(name, c.cfg.Prefix) {
 		return "", &ConfigError{Field: "Name", Reason: "requires an allowed secret name"}
 	}
-	return core.Call(ctx, c.session, c.wrap, "read secret", "", func(ctx context.Context) (string, error) {
+	return core.CallRead(ctx, c.session, c.wrap, "read secret", "", func(ctx context.Context) (string, error) {
 		result, err := c.native.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{SecretId: aws.String(name)})
 		if err != nil {
 			return "", err

@@ -2,6 +2,7 @@ package storage_test
 
 import (
 	"errors"
+	"io"
 	"testing"
 
 	"github.com/skolldire/go-engine/aws/core"
@@ -19,6 +20,18 @@ func TestFake(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	stream, err := port.Open(ctx, "order", &storage.ByteRange{Start: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(stream.Body)
+	if err := errors.Join(err, stream.Body.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "2" || stream.ContentRange != "bytes 1-1/2" || stream.Size != 1 {
+		t.Fatalf("stream=%+v, body=%q", stream, data)
+	}
+
 }
 func FuzzConfig(f *testing.F) {
 	f.Add("orders")

@@ -15,7 +15,7 @@
 | `aws/pkg/clients/s3.S3Client.DeleteObject` | `storage.Delete` through the neutral port. |
 | `aws/pkg/clients/s3.S3Client.EnableLogging` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
 | `aws/pkg/clients/s3.S3Client.GetObject` | Use `Client.Get` for bounded reads or `Client.Open` for streaming and byte ranges. |
-| `aws/pkg/clients/s3.S3Client.GetPresignedPutURL` | Use `URLSubida` for a URL or `PresignUpload` and `ConfirmUpload` for size and SHA-256 checks. |
+| `aws/pkg/clients/s3.S3Client.GetPresignedPutURL` | Use `PresignPutURL` for a URL or `PresignUpload` and `ConfirmUpload` for size and SHA-256 checks. |
 | `aws/pkg/clients/s3.S3Client.GetPresignedURL` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
 | `aws/pkg/clients/s3.S3Client.HeadObject` | `storage.Exists` through the neutral port. |
 | `aws/pkg/clients/s3.S3Client.ListObjects` | `storage.List` through the neutral port. |
@@ -32,3 +32,5 @@
 | `aws/pkg/testutil.MockS3Client.ListObjects` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/testutil.MockS3Client.PutObject` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/testutil.NewMockS3Client` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+
+Multipart sessions from older builds must be restarted to enable SHA-256 per part. Save each successful PUT receipt for completion.

@@ -133,7 +133,7 @@ func Consume[T any](ctx context.Context, c *Client, checkpoints CheckpointStore,
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			batch, err := core.Call(ctx, c.session, nil, "get records", c.cfg.Name, func(ctx context.Context) (*sdk.GetRecordsOutput, error) {
+			batch, err := core.CallRead(ctx, c.session, nil, "get records", c.cfg.Name, func(ctx context.Context) (*sdk.GetRecordsOutput, error) {
 				return c.native.GetRecords(ctx, &sdk.GetRecordsInput{ShardIterator: aws.String(state.iterator), Limit: aws.Int32(100)})
 			})
 			var expired *types.ExpiredIteratorException
@@ -192,7 +192,7 @@ func (c *Client) cursors(ctx context.Context, checkpoints CheckpointStore) ([]cu
 	input := &sdk.ListShardsInput{StreamName: aws.String(c.cfg.Name)}
 	var cursors []cursor
 	for {
-		page, err := core.Call(ctx, c.session, nil, "list shards", c.cfg.Name, func(ctx context.Context) (*sdk.ListShardsOutput, error) {
+		page, err := core.CallRead(ctx, c.session, nil, "list shards", c.cfg.Name, func(ctx context.Context) (*sdk.ListShardsOutput, error) {
 			return c.native.ListShards(ctx, input)
 		})
 		if err != nil {
@@ -224,7 +224,7 @@ func (c *Client) openCursor(ctx context.Context, state *cursor) error {
 		input.ShardIteratorType = types.ShardIteratorTypeAfterSequenceNumber
 		input.StartingSequenceNumber = aws.String(state.sequence)
 	}
-	result, err := core.Call(ctx, c.session, nil, "get shard iterator", c.cfg.Name, func(ctx context.Context) (*sdk.GetShardIteratorOutput, error) {
+	result, err := core.CallRead(ctx, c.session, nil, "get shard iterator", c.cfg.Name, func(ctx context.Context) (*sdk.GetShardIteratorOutput, error) {
 		return c.native.GetShardIterator(ctx, input)
 	})
 	if err != nil {
