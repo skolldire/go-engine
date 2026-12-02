@@ -18,7 +18,7 @@ import (
 
 const maxObjectBytes = 64 << 20
 
-// Config selects a bucket and bounds the bytes buffered for an object.
+// Config selects a bucket and bounds buffered objects and verified uploads.
 type Config struct {
 	Bucket         string `json:"bucket" mapstructure:"bucket"`
 	MaxObjectBytes int64  `json:"max_object_bytes" mapstructure:"max_object_bytes"`

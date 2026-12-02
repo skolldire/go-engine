@@ -39,6 +39,9 @@ func TestAWSEmulator(t *testing.T) {
 			t.Error(err)
 		}
 	}()
+	t.Run("direct_upload", func(t *testing.T) { testDirectUpload(t, client) })
+	t.Run("open", func(t *testing.T) { testOpen(t, client) })
+	t.Run("multipart", func(t *testing.T) { testMultipart(t, client) })
 	if err = PutJSON(ctx, client, "order/42", 42); err != nil {
 		t.Fatal(err)
 	}

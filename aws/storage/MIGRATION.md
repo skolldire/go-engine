@@ -14,8 +14,8 @@
 | `aws/pkg/clients/s3.S3Client.CopyObject` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
 | `aws/pkg/clients/s3.S3Client.DeleteObject` | `storage.Delete` through the neutral port. |
 | `aws/pkg/clients/s3.S3Client.EnableLogging` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
-| `aws/pkg/clients/s3.S3Client.GetObject` | `storage.Get` through the neutral port. |
-| `aws/pkg/clients/s3.S3Client.GetPresignedPutURL` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
+| `aws/pkg/clients/s3.S3Client.GetObject` | Use `Client.Get` for bounded reads or `Client.Open` for streaming and byte ranges. |
+| `aws/pkg/clients/s3.S3Client.GetPresignedPutURL` | Use `URLSubida` for a URL or `PresignUpload` and `ConfirmUpload` for size and SHA-256 checks. |
 | `aws/pkg/clients/s3.S3Client.GetPresignedURL` | Use infrastructure for provisioning and administration. Advanced runtime operations remain available through Raw. |
 | `aws/pkg/clients/s3.S3Client.HeadObject` | `storage.Exists` through the neutral port. |
 | `aws/pkg/clients/s3.S3Client.ListObjects` | `storage.List` through the neutral port. |
