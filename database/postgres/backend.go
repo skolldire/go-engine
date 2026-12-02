@@ -60,6 +60,9 @@ type Dependencies struct {
 	ConnConfig *pgx.ConnConfig
 	// TLSConfig is cloned; callers must not mutate shared certificate pools during use.
 	TLSConfig *tls.Config
+	// PasswordProvider supplies a password for every new physical connection.
+	// The callback may run concurrently. Leave Config.Password empty when using it.
+	PasswordProvider func(context.Context) (string, error)
 }
 
 // DefaultConfig returns explicit defaults without choosing credentials or a host.
@@ -111,6 +114,9 @@ func Connector(c Config, d Dependencies) (driver.Connector, error) {
 	if e := c.Validate(); e != nil {
 		return nil, e
 	}
+	if d.PasswordProvider != nil && c.Password != "" {
+		return nil, &ConfigError{"Password", "conflicts with PasswordProvider"}
+	}
 	security, err := buildTLS(c, d)
 	if err != nil {
 		return nil, err
@@ -139,7 +145,20 @@ func Connector(c Config, d Dependencies) (driver.Connector, error) {
 	if c.Schema != "" {
 		cfg.RuntimeParams["search_path"] = pgx.Identifier{c.Schema}.Sanitize()
 	}
-	return stdlib.GetConnector(*cfg), nil
+	if d.PasswordProvider == nil {
+		return stdlib.GetConnector(*cfg), nil
+	}
+	return stdlib.GetConnector(*cfg, stdlib.OptionBeforeConnect(func(ctx context.Context, attempt *pgx.ConnConfig) error {
+		secret, err := d.PasswordProvider(ctx)
+		if err != nil {
+			return err
+		}
+		if secret == "" || strings.ContainsRune(secret, 0) {
+			return &ConfigError{"PasswordProvider", "returned an invalid password"}
+		}
+		attempt.Password = secret
+		return nil
+	})), nil
 }
 
 // Open constructs an owned atomic pool and checks startup connectivity.

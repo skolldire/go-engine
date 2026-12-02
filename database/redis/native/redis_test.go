@@ -2,6 +2,7 @@ package redis
 
 import (
 	"bytes"
+	"context"
 	"crypto/tls"
 	"errors"
 	"runtime/pprof"
@@ -102,5 +103,24 @@ func TestNoGoroutineLeaks(t *testing.T) {
 	}
 	if p.Count() != 0 {
 		t.Fatal(report.String())
+	}
+}
+
+func TestDynamicCredentialsOptions(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.ConnMaxLifetime = time.Minute
+	provider := func(context.Context) (string, string, error) { return "app-user", "generated-secret", nil }
+	client, err := Open(t.Context(), cfg, Dependencies{CredentialsProvider: provider})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = client.Close() }()
+	options := client.Native().Options()
+	if options.CredentialsProviderContext == nil || options.ConnMaxLifetime != time.Minute {
+		t.Fatal("dynamic credentials were not configured")
+	}
+	cfg.Password = "static-secret"
+	if _, err := Open(t.Context(), cfg, Dependencies{CredentialsProvider: provider}); !errors.Is(err, ErrInvalidConfig) {
+		t.Fatalf("conflict: %v", err)
 	}
 }

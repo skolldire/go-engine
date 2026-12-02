@@ -5,6 +5,15 @@ application:
   inbox_queue: order-inbox
   function: quote
   appconfig: approval-policy
+  kinesis: order-changes
+  kms: order-notes
+  textract: invoices
+  rekognition: images
+  bedrock: support
+  comprehend: support
+  sagemaker: escalation
+  firehose: order-archive
+  dynamodbstreams: orders
   workflow: order-approval
   eventbridge: order-events
   scheduler: order-reminders
@@ -40,6 +49,42 @@ aws:
     instances:
       quote:
         max_payload_bytes: 65536
+  dynamodbstreams:
+    instances:
+      orders:
+        table: assembled-app-orders
+  firehose:
+    instances:
+      order-archive:
+        stream_name: order-archive
+  sagemaker:
+    instances:
+      escalation:
+        endpoint_name: support-escalation
+  comprehend:
+    instances:
+      support:
+        language: en
+  bedrock:
+    instances:
+      support:
+        model_id: amazon.nova-lite-v1:0
+  rekognition:
+    instances:
+      images:
+        bucket: assembled-app-images
+  textract:
+    instances:
+      invoices:
+        bucket: assembled-app-invoices
+  kms:
+    instances:
+      order-notes:
+        alias: alias/order-notes
+  kinesis:
+    instances:
+      order-changes:
+        name: order-changes
   appconfig:
     instances:
       approval-policy:

@@ -48,6 +48,7 @@ type Config struct {
 	ReadTimeout      time.Duration `json:"read_timeout" mapstructure:"read_timeout"`
 	WriteTimeout     time.Duration `json:"write_timeout" mapstructure:"write_timeout"`
 	OperationTimeout time.Duration `json:"operation_timeout" mapstructure:"operation_timeout"`
+	ConnMaxLifetime  time.Duration `json:"conn_max_lifetime" mapstructure:"conn_max_lifetime"`
 	TLS              TLSConfig     `json:"tls" mapstructure:"tls"`
 }
 
@@ -81,14 +82,21 @@ func (c Config) Validate() error {
 		return &ConfigError{"WriteTimeout", "must be positive"}
 	case c.OperationTimeout <= 0:
 		return &ConfigError{"OperationTimeout", "must be positive"}
+	case c.ConnMaxLifetime < 0:
+		return &ConfigError{"ConnMaxLifetime", "must be nonnegative"}
 	case !c.TLS.Enabled && (c.TLS.ServerName != "" || c.TLS.CAFile != ""):
 		return &ConfigError{"TLS", "verification settings require TLS"}
 	}
 	return nil
 }
 
-// Dependencies contains an optional caller-owned client.
-type Dependencies struct{ Client *redis.Client }
+// Dependencies contains an optional borrowed client or dynamic credentials.
+type Dependencies struct {
+	Client *redis.Client
+	// CredentialsProvider is called by go-redis when authenticating a connection.
+	// Leave the static username and password empty when using this callback.
+	CredentialsProvider func(context.Context) (string, string, error)
+}
 
 // Client exposes Redis connectivity and the native command surface.
 type Client struct {
@@ -108,6 +116,9 @@ func Open(ctx context.Context, cfg Config, deps Dependencies) (*Client, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	if deps.CredentialsProvider != nil && (deps.Client != nil || cfg.Username != "" || cfg.Password != "") {
+		return nil, &ConfigError{"CredentialsProvider", "conflicts with a borrowed client or static credentials"}
+	}
 	if deps.Client != nil {
 		return &Client{native: deps.Client, operationTimeout: cfg.OperationTimeout}, nil
 	}
@@ -116,6 +127,7 @@ func Open(ctx context.Context, cfg Config, deps Dependencies) (*Client, error) {
 		Username: cfg.Username, Password: cfg.Password, PoolSize: cfg.PoolSize,
 		DialTimeout: cfg.DialTimeout, ReadTimeout: cfg.ReadTimeout, WriteTimeout: cfg.WriteTimeout,
 		ContextTimeoutEnabled: true, MaxRetries: -1, DialerRetries: 1,
+		ConnMaxLifetime: cfg.ConnMaxLifetime, CredentialsProviderContext: deps.CredentialsProvider,
 	}
 	if cfg.TLS.Enabled {
 		tlsCfg := &tls.Config{ServerName: cfg.TLS.ServerName, MinVersion: tls.VersionTLS12}

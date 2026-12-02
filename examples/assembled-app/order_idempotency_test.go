@@ -29,7 +29,7 @@ func TestPutIdempotencyKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, nil); err != nil {
+	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, orderDestinations{}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	validator, err := playground.New(validation.DefaultConfig(), validation.Dependencies{})
@@ -67,7 +67,7 @@ func TestPutIdempotencyKey(t *testing.T) {
 		t.Fatalf("replay overwrote the newer order: %s %v", body, err)
 	}
 	var count int
-	if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM outbox").Scan(&count); err != nil || count != 2 {
+	if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM outbox").Scan(&count); err != nil || count != 4 {
 		t.Fatalf("outbox count %d: %v", count, err)
 	}
 }

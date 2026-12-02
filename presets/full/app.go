@@ -54,6 +54,8 @@ type Resources struct {
 
 // Dependencies supplies the application SQL provider, route factory and optional telemetry settings.
 type Dependencies struct {
+	// OpenRedis optionally supplies the selected Redis client. The stack owns it.
+	OpenRedis func(context.Context, *config.Snapshot, string) (*redis.Client, error)
 	OpenSQL   func(context.Context, *config.Snapshot, string) (*atomic.Pool, error)
 	Routes    func(context.Context, Resources) ([]httpapi.Route, error)
 	OnPanic   func(http.ResponseWriter, *http.Request, any)
@@ -77,7 +79,12 @@ func Open(ctx context.Context, snapshot *config.Snapshot, stack *engine.Stack, c
 	if err = stack.Defer("sql", func(context.Context) error { return db.Close() }); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
-	cache, err := redisprovider.Open(ctx, snapshot, redisprovider.Config{Instance: cfg.Redis}, redis.Dependencies{})
+	if deps.OpenRedis == nil {
+		deps.OpenRedis = func(ctx context.Context, snapshot *config.Snapshot, instance string) (*redis.Client, error) {
+			return redisprovider.Open(ctx, snapshot, redisprovider.Config{Instance: instance}, redis.Dependencies{})
+		}
+	}
+	cache, err := deps.OpenRedis(ctx, snapshot, cfg.Redis)
 	if err != nil {
 		return nil, err
 	}

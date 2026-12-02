@@ -1,6 +1,8 @@
 package postgres
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5/stdlib"
@@ -84,5 +86,31 @@ func BenchmarkConnector(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+func TestPasswordProviderIsCalledForEachConnectorAttempt(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.Host, cfg.Database, cfg.Username = "localhost", "test", "test"
+	native, err := pgx.ParseConfig("sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := errors.New("stop before network")
+	calls := 0
+	connector, err := Connector(cfg, Dependencies{ConnConfig: native, PasswordProvider: func(context.Context) (string, error) {
+		calls++
+		return "", stop
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		if _, err := connector.Connect(t.Context()); !errors.Is(err, stop) {
+			t.Fatalf("connect got %v", err)
+		}
+	}
+	if calls != 3 {
+		t.Fatalf("provider called %d times", calls)
 	}
 }

@@ -5,14 +5,25 @@ Emulator and verify the application in Linux with the Go race detector.
 The test loads local YAML and resolves the SQS queue, Redis host, and Lambda
 name from AWS Systems Manager Parameter Store. It writes a SQLite order and
 outbox event in one transaction, caches the order in Redis, receives the
-dispatched event through EventBridge and SQS, and checks two Lambda
+dispatched event through EventBridge and SQS, checks the same event in the
+Firehose archive in S3, and checks two Lambda
 quotes. It deploys a live approval policy through AWS AppConfig, verifies that
 Step Functions starts by HTTP after enabling the policy, checks the typed
 result, verifies that an invalid update is rejected, and exercises both EventBridge publication and one-time Scheduler
 delivery to SQS. It replays an order event and checks that the inbox applies
 the projection once. It checks that a repeated PUT replays its response and
 that using the same key with a changed body returns HTTP 409. It also exercises
-startup with missing and invalid parameter values.
+startup with missing and invalid parameter values. The test publishes two
+changes for the same order through HTTP and rebuilds the live projection by
+replaying the Kinesis stream with a fresh consumer. It also verifies a KMS
+encrypted note in SQLite and rejects the same ciphertext under another order ID.
+It uploads a synthetic invoice to S3 and verifies the supplier, date, total and
+two line items returned by Textract. It also verifies the typed Bedrock
+response for a support request. It uploads a synthetic image and verifies
+its typed Rekognition labels and confidence scores. It verifies typed
+Comprehend sentiment and score distributions for support messages. It also
+deploys a synthetic SageMaker model from S3 and checks two typed predictions.
+It also checks a DynamoDB Streams projection and checkpoint restart.
 
 For an interactive run, start a disposable Redis on localhost:6379 with a password and
 [AWS Emulator](https://github.com/aws/aws-emulator) on 127.0.0.1:9297.
@@ -55,6 +66,17 @@ queue_arn=$(aws sqs get-queue-attributes --queue-url "$queue_url" \
   --attribute-names QueueArn --query Attributes.QueueArn --output text)
 inbox_arn=$(aws sqs get-queue-attributes --queue-url "$inbox_url" \
   --attribute-names QueueArn --query Attributes.QueueArn --output text)
+aws s3api create-bucket --bucket assembled-app-invoices
+aws s3api create-bucket --bucket assembled-app-images
+aws dynamodb create-table --table-name assembled-app-orders --billing-mode PAY_PER_REQUEST \
+  --attribute-definitions AttributeName=id,AttributeType=S \
+  --key-schema AttributeName=id,KeyType=HASH \
+  --stream-specification StreamEnabled=true,StreamViewType=NEW_AND_OLD_IMAGES
+aws dynamodb wait table-exists --table-name assembled-app-orders
+note_key=$(aws kms create-key --query KeyMetadata.KeyId --output text)
+aws kms create-alias --alias-name alias/order-notes --target-key-id "$note_key"
+aws kinesis create-stream --stream-name order-changes --shard-count 2
+aws kinesis wait stream-exists --stream-name order-changes
 aws events create-event-bus --name orders
 wire_orders_queue() {
   local rule_name="$1" target_url="$2" target_arn="$3" pattern="$4"
@@ -197,6 +219,124 @@ instances from `aws.eventbridge.instances` and `aws.scheduler.instances`.
 The former provides the bus and source. The latter provides the target
 queue and Scheduler execution role.
 
+`application.kinesis` selects the named instance under
+`aws.kinesis.instances`. Its `name` refers to the deployed stream.
+`POST /orders/stream/{id}/changes` publishes a typed order change and returns
+`Kinesis-Sequence`. Send that value as `Kinesis-After` on the next write for
+the same order to request strictly increasing sequence numbers. The worker
+replays retained changes at startup and keeps the latest value per order.
+`GET /orders/stream/{id}/projection` reads that in-memory value.
+
+`application.kms` selects an instance under `aws.kms.instances`. The
+`alias` identifies the symmetric key for `PUT /orders/notes/{id}` and
+`GET /orders/notes/{id}`. SQLite holds the order ID and ciphertext. The routes
+derive the encryption context from the order ID and the purpose `order-note`.
+For example, to save and read a note:
+
+```sh
+curl -fsS -X PUT http://localhost:8080/orders/notes/42 \
+  -H 'Content-Type: application/json' -d '{"note":"Deliver before 5 pm"}'
+curl -fsS http://localhost:8080/orders/notes/42
+```
+
+`application.textract` selects an entry under `aws.textract.instances`. The
+`bucket` is used both to archive invoices and to analyze them. Send a PDF,
+PNG or JPEG as the request body:
+
+```sh
+curl -fsS -X POST http://localhost:8080/invoices \
+  -H 'Content-Type: image/png' --data-binary @testdata/invoice.png
+```
+
+A successful response includes the S3 object key and the detected invoices.
+Amounts and dates retain the source text. The example retains the original
+object even if extraction fails and includes its key in the failure response.
+The integration test uses a synthetic PNG set in Noto Sans. It verifies
+S3 storage and extraction in AWS Emulator.
+
+`application.bedrock` selects an instance under `aws.bedrock.instances`.
+The `model_id` identifies the model or inference profile used for support
+classification. The endpoint validates the returned category and priority.
+
+```sh
+curl -fsS -X POST http://localhost:8080/support/classify \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"I was charged twice and need a review."}'
+```
+
+The AWS Emulator test exercises the typed response contract with synthetic
+arguments produced from the tool schema. The configured model performs
+the classification when running against AWS.
+
+`application.rekognition` selects the bucket under
+`aws.rekognition.instances`. Submit a PNG or JPEG to archive the original
+image and detect its labels:
+
+```sh
+curl -fsS -X POST http://localhost:8080/images/labels \
+  -H 'Content-Type: image/png' --data-binary @testdata/invoice.png
+```
+
+The response includes `object_key` and a list of labels with `name` and
+`confidence` in percent. The integration test checks the original bytes in S3
+and a known composition label from AWS Emulator.
+
+`application.comprehend` selects an entry under `aws.comprehend.instances`
+whose `language` matches the support messages. To analyze a message:
+
+```sh
+curl -fsS -X POST http://localhost:8080/support/sentiment \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"Thank you for your excellent support."}'
+```
+
+The response includes the prevailing sentiment in `sentiment` and the
+`positive`, `negative`, `neutral` and `mixed` scores in `scores`, all on a
+0 to 1 scale. Submit nonblank UTF-8 text of at most 4000 characters and 5 KiB.
+
+`application.sagemaker` selects a named entry under
+`aws.sagemaker.instances`. Set `endpoint_name` to a deployed real-time
+endpoint that accepts the example feature schema and returns a numeric
+`score`. Run `make example-e2e` to use the fixture, which
+uploads a synthetic model artifact to S3 and deploys it in AWS Emulator.
+
+```sh
+curl -fsS -X POST http://localhost:8080/support/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"wait_minutes":3,"reopen_count":2}'
+```
+
+With the test model this request returns `{"score":17}`. The score comes
+from the parameters deployed with the test endpoint.
+
+`application.firehose` selects a named entry under `aws.firehose.instances`.
+Set `stream_name` to a Direct PUT stream with an S3 destination. The order
+transaction records both deliveries in the outbox. The worker acknowledges
+EventBridge and Firehose independently. Firehose delivers NDJSON to S3 with
+the same event ID and order fields received by the EventBridge subscriber.
+The emulator test provisions this stream and checks the stored object.
+
+`application.dynamodbstreams` selects a named source under
+`aws.dynamodbstreams.instances`. The example writes DynamoDB orders through
+`PUT /orders/dynamo/{id}`. The consumer stores the most recent typed change
+and a per-shard checkpoint in SQLite. Read the projection at
+`GET /orders/dynamo/{id}/projection` after the consumer has processed the
+change. A second PUT can update the quantity and the projection will then
+show both the previous and updated image.
+
+```sh
+curl -fsS -X PUT http://localhost:8080/orders/dynamo/52 \
+  -H 'Content-Type: application/json' -d '{"sku":"book","quantity":2}'
+curl -fsS http://localhost:8080/orders/dynamo/52/projection
+```
+
+Set `application.redis_iam: true` to open the selected Redis instance through
+the [ElastiCache provider](../../engine/providers/aws/elasticache). Configure
+the non-sharded replication group's `cache_name`, `username` and TLS on that instance.
+Put the cache endpoint in Parameter Store and set the instance password to an
+empty value. The local Redis configuration uses the Secrets Manager path
+described below.
+
 The Redis password is a `${secret:assembled-app/redis-password}` reference.
 At startup the AWS Secrets Manager resolver substitutes the text value.
 The local files carry only the reference. A missing secret stops startup.
@@ -221,3 +361,214 @@ and increments the order projection in one SQLite transaction, then lets
 SQS acknowledge the message. Failed writes roll back the inbox row and the
 projection. A replay with the same payload is acknowledged without another
 projection update. The sample keeps inbox rows for inspection.
+
+### S3 uploads with an IAM role
+
+Add this configuration to enable `PUT /uploads?key=allowed/report.txt`.
+
+```yaml
+role_upload:
+  profile: uploads
+  bucket: assembled-app-uploads
+aws:
+  sts:
+    instances:
+      uploads:
+        role_arn: arn:aws:iam::123456789012:role/orders-uploads
+        session_name: orders-api
+```
+
+Merge the `sts` section into the existing `aws` block. Create the bucket and use
+a role that trusts the application's source identity. Grant it
+`s3:PutObject` on `arn:aws:s3:::assembled-app-uploads/allowed/*`. The route
+returns HTTP 403 with `AccessDenied` when S3 denies the operation.
+
+### Search orders with OpenSearch
+
+Merge these settings into the existing YAML to enable the search projection.
+
+```yaml
+application:
+  opensearch: orders-search
+aws:
+  opensearch:
+    instances:
+      orders-search:
+        endpoint: https://search-orders-example.us-east-1.es.amazonaws.com
+        index: orders
+```
+
+Create the index with `sku` mapped as `text` and `status` as `keyword`.
+The order API accepts `pending`, `paid`, or `cancelled`. Orders without a
+status are indexed as `pending`. The same SQLite transaction saves the order
+and its indexing event. The dispatcher uses the order ID as the document ID
+and reindexes the current order if an event is retried.
+
+`GET /orders/search?q=cafetera&status=paid` returns an array of matching
+documents. The search projection is updated asynchronously after each write.
+`make example-e2e` provisions a domain and index in AWS Emulator and verifies
+the HTTP flow, both filters, and replacement after an update.
+
+### Authorize order reads with Verified Permissions
+
+Merge these settings into the existing YAML to enable order authorization.
+
+```yaml
+application:
+  verified_permissions: orders
+order_authentication:
+  issuer: https://identity.example.com
+  audience: assembled-orders
+  jwks_url: https://identity.example.com/.well-known/jwks.json
+aws:
+  verifiedpermissions:
+    instances:
+      orders:
+        policy_store_id: your-policy-store-id
+```
+
+The issuer must supply a trusted `organization` claim. The builder verifies
+the bearer JWT and records its subject and organization when the order is
+created. Ownership is immutable through the order API. Populate `order_owners`
+from trusted records before enabling this mode for existing orders.
+
+The emulator fixture provisions a Cedar policy that reads the order only
+when both attributes match.
+
+```cedar
+permit(principal is User, action == Action::"ReadOrder", resource is Order)
+when { resource.owner == principal.subject && resource.organization == principal.organization };
+```
+
+The same read policy filters OpenSearch hits when search is enabled. Direct
+order reads return 403 for a Cedar denial and 503 when authorization fails.
+The example applies this policy to the canonical order reads and their search
+results. Other service demonstrations have their own routes.
+
+### Search support cases by vector similarity
+
+Merge these settings into the existing YAML and use an existing vector bucket
+and index with the configured dimension.
+
+```yaml
+application:
+  s3vectors: support-cases
+aws:
+  s3vectors:
+    instances:
+      support-cases:
+        bucket: support-vectors
+        index: cases
+        dimension: 3
+```
+
+- Send `PUT /support/cases/{id}/vector` with
+  `{"values":[1,0,0],"metadata":{"title":"Duplicate charge","category":"billing"}}`.
+- Send `POST /support/cases/search` with
+  `{"values":[0.9,0,0],"top_k":2,"category":"billing"}` for the two nearest
+  billing cases. Omit `category` to search all cases in the index.
+
+These endpoints accept embeddings supplied by the caller. The example test
+provisions a Euclidean index in AWS Emulator and uses fixed vectors to assert
+the returned distances, their order, and the exact category filter.
+
+### Order updates over AppSync Events
+
+Merge these settings into the existing YAML to enable the AppSync destination.
+
+```yaml
+application:
+  order_updates: order-updates
+aws:
+  appsync:
+    events:
+      instances:
+        order-updates:
+          endpoint: https://example.appsync-api.us-east-1.amazonaws.com
+```
+
+Create an Event API with an `orders` namespace and grant the builder's AWS
+session IAM permission to publish. Configure subscription authorization for
+each audience at the Event API. The emulator fixture uses a test-only API
+key for its WebSocket subscribers.
+
+An order write appends an independent outbox record in the same transaction.
+The worker publishes `order.saved` to `/orders/{id}` and checks the
+acknowledgement before marking the record delivered. Consumers can use
+`detail.event_id` to handle repeated delivery. Order IDs must be one valid
+channel segment when this destination is enabled.
+
+### Transcribe a support voice note
+
+Merge these settings into the existing YAML to enable the transcription routes.
+
+```yaml
+application:
+  transcribe: support-voice
+aws:
+  transcribe:
+    instances:
+      support-voice:
+        input_bucket: support-recordings
+        output_bucket: support-transcripts
+        language: en-US
+```
+
+Create both buckets in the session's region and grant the required S3 and
+Transcribe permissions. Send a WAV file as the body of
+`POST /support/transcriptions`. The response returns 202 and a `Location`
+header. Read that location to get the job state. Once completed, the route
+fetches the configured S3 artifact and returns its job ID and text.
+
+The AWS Emulator integration uses a synthetic recording of “Please check
+my order.” The image used by the test produces the completed JSON artifact
+with empty text. The adapter tests separately verify decoding nonempty text.
+
+### Look up delivery addresses
+
+Merge these settings into the existing YAML to enable the address routes.
+
+```yaml
+application:
+  places: delivery-addresses
+aws:
+  location:
+    places:
+      instances:
+        delivery-addresses:
+          countries: [USA]
+          max_results: 5
+```
+
+- Send `POST /addresses/geocode` with `{"address":"400 Broad St, Seattle"}`.
+  An optional `country` field overrides the profile's forward filter.
+- Send `POST /addresses/reverse-geocode` with
+  `{"latitude":47.6204,"longitude":-122.3493}`.
+
+Both routes return a JSON array of candidates with named coordinates and
+structured addresses. The integration uses the AWS Emulator catalog. The
+routes preview candidates for the user to confirm.
+
+### Estimate a delivery route
+
+Merge these settings into the existing YAML to add the delivery estimate route.
+
+```yaml
+application:
+  delivery_routes: delivery-routes
+aws:
+  location:
+    routes:
+      instances:
+        delivery-routes:
+          travel_mode: Car
+          origin:
+            latitude: 47.61
+            longitude: -122.335
+```
+
+Geocode the address using `POST /addresses/geocode` and confirm a candidate.
+Send its `position` object to `POST /deliveries/estimate`, for example
+`{"latitude":47.6204,"longitude":-122.3493}`. The response contains
+`distance_meters` and `duration_seconds`. Use a profile to choose the
+departure point and travel mode.

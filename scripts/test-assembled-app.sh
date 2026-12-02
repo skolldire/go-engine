@@ -43,9 +43,9 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 if [[ "$mode" == example ]]; then
-  command=(go test -race -count=1 -v ./aws/appconfig/... ./examples/assembled-app/...)
+  command=(go test -race -count=1 -v ./aws/appconfig/... ./aws/bedrock/... ./aws/comprehend/... ./aws/dynamodbstreams/... ./aws/sagemaker/... ./aws/firehose/... ./aws/kinesis/... ./aws/kms/... ./aws/textract/... ./aws/rekognition/... ./examples/assembled-app/... ./aws/rds/... ./aws/elasticache/... ./engine/providers/aws/rds/... ./engine/providers/aws/elasticache/... ./aws/sts/... ./engine/providers/aws/sts/... ./aws/opensearch/... ./engine/providers/aws/opensearch/... ./aws/verifiedpermissions/... ./engine/providers/aws/verifiedpermissions/... ./aws/s3vectors/... ./engine/providers/aws/s3vectors/... ./aws/appsync/events/... ./engine/providers/aws/appsync/events/... ./aws/transcribe/... ./engine/providers/aws/transcribe/... ./aws/location/places/... ./engine/providers/aws/location/places/... ./aws/location/routes/... ./engine/providers/aws/location/routes/...)
 else
-  command=(go test -race -count=1 -v ./aws/{appconfig,auth,eventbridge,function,mail,pubsub,queue,scheduler,secrets,secretsmanager,stepfunctions,storage,table}/...)
+  command=(go test -race -count=1 -v ./aws/{appconfig,auth,bedrock,comprehend,dynamodbstreams,elasticache,eventbridge,firehose,function,kinesis,kms,mail,pubsub,queue,rds,rekognition,sagemaker,scheduler,secrets,secretsmanager,stepfunctions,storage,table,textract}/... ./engine/providers/aws/rds/... ./engine/providers/aws/elasticache/... ./aws/sts/... ./engine/providers/aws/sts/... ./aws/opensearch/... ./engine/providers/aws/opensearch/... ./aws/verifiedpermissions/... ./engine/providers/aws/verifiedpermissions/... ./aws/s3vectors/... ./engine/providers/aws/s3vectors/... ./aws/appsync/events/... ./engine/providers/aws/appsync/events/... ./aws/transcribe/... ./engine/providers/aws/transcribe/... ./aws/location/places/... ./engine/providers/aws/location/places/... ./aws/location/routes/... ./engine/providers/aws/location/routes/...)
 fi
 runner=$(docker create --network "container:$emulator" \
   --mount "type=bind,src=$repo,dst=/src,readonly" -w /src \

@@ -18,3 +18,7 @@ Use `c.Native().Set(ctx, "orders:42", "ready", time.Minute).Err()` to store an e
 Run `GOWORK=off go test -race ./...`. Set `L14_REDIS_ADDR` to qualify a local test service. The versioned examples are under `examples/standalone/database/redis/native`.
 
 See the [SDK documentation](https://github.com/redis/go-redis/blob/v9.23.0/options.go).
+
+Use `Dependencies.CredentialsProvider` to obtain credentials when a physical
+connection authenticates. Keep the static username and password empty. Use
+`conn_max_lifetime` to limit reuse of a connection.

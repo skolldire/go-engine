@@ -19,6 +19,11 @@ import (
 
 const orderPutScope = "put-order"
 
+func protectedOrderScope(user orderIdentity) string {
+	fingerprint := sha256.Sum256([]byte(strconv.Itoa(len(user.subject)) + ":" + user.subject + user.organization))
+	return orderPutScope + ":" + hex.EncodeToString(fingerprint[:])
+}
+
 func putKey(header http.Header) (string, error) {
 	values := header.Values("Idempotency-Key")
 	if len(values) == 0 {
@@ -30,13 +35,13 @@ func putKey(header http.Header) (string, error) {
 	return values[0], nil
 }
 
-func writeKeyedOrder(ctx context.Context, tx *sql.Tx, key, id string, order orderInput, body []byte) (status int, replayed bool, err error) {
+func writeKeyedOrder(ctx context.Context, tx *sql.Tx, scope, key, id string, order orderInput, body []byte, destinations orderDestinations) (status int, replayed bool, err error) {
 	fingerprint := sha256.Sum256([]byte(id + "\x00" + string(body)))
 	store, err := idempotencysqlite.New(tx, idempotencysqlite.DefaultConfig())
 	if err != nil {
 		return 0, false, err
 	}
-	claim, err := store.Claim(ctx, idempotency.Request{Scope: orderPutScope, Key: key, Fingerprint: hex.EncodeToString(fingerprint[:])})
+	claim, err := store.Claim(ctx, idempotency.Request{Scope: scope, Key: key, Fingerprint: hex.EncodeToString(fingerprint[:])})
 	if err != nil {
 		return 0, false, err
 	}
@@ -47,14 +52,14 @@ func writeKeyedOrder(ctx context.Context, tx *sql.Tx, key, id string, order orde
 		}
 		return status, true, nil
 	}
-	if err := writeOrder(ctx, tx, id, order, body); err != nil {
+	if err := writeOrder(ctx, tx, id, order, body, destinations); err != nil {
 		return 0, false, err
 	}
 	status = http.StatusNoContent
 	return status, false, store.Complete(ctx, claim.Token, strconv.AppendInt(nil, int64(status), 10))
 }
 
-func writeOrder(ctx context.Context, tx *sql.Tx, id string, order orderInput, body []byte) error {
+func writeOrder(ctx context.Context, tx *sql.Tx, id string, order orderInput, body []byte, destinations orderDestinations) error {
 	saved, err := tx.ExecContext(ctx, `INSERT INTO orders (id,body) VALUES (?,?)
 		ON CONFLICT(id) DO UPDATE SET body=excluded.body WHERE orders.body <> excluded.body`, id, body)
 	if err != nil {
@@ -69,6 +74,22 @@ func writeOrder(ctx context.Context, tx *sql.Tx, id string, order orderInput, bo
 		return err
 	}
 	eventID := rand.Text()
-	return outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID, Topic: orderSavedType, Key: id},
-		orderSaved{EventID: eventID, ID: id, Order: order})
+	event := orderSaved{EventID: eventID, ID: id, Order: order}
+	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID, Topic: orderSavedType, Key: id}, event); err != nil {
+		return err
+	}
+	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-archive", Topic: orderArchiveTopic, Key: id},
+		orderSavedEnvelope{Type: orderSavedType, Detail: event}); err != nil {
+		return err
+	}
+	if destinations.search {
+		if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-index", Topic: orderIndexTopic, Key: id}, event); err != nil {
+			return err
+		}
+	}
+	if destinations.realtime {
+		return outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-realtime", Topic: orderRealtimeTopic, Key: id},
+			orderSavedEnvelope{Type: orderSavedType, Detail: event})
+	}
+	return nil
 }

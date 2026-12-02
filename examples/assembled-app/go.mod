@@ -36,18 +36,28 @@ require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.27 // indirect
 	github.com/aws/aws-sdk-go-v2/config v1.33.18 // indirect
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.0 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue v1.21.21 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.9 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.12 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.12 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.12 // indirect
 	github.com/aws/aws-sdk-go-v2/service/appconfigdata v1.32.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.63.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/comprehend v1.50.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/dynamodbstreams v1.48.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/geoplaces v1.19.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.25 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.13 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery v1.13.12 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.12 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.12 // indirect
+	github.com/aws/aws-sdk-go-v2/service/rekognition v1.62.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sagemakerruntime v1.50.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/scheduler v1.27.0 // indirect
 	github.com/aws/aws-sdk-go-v2/service/signin v1.13.1 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.5 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.5 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sts v1.52.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/textract v1.50.0 // indirect
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -68,9 +78,10 @@ require (
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
+	github.com/skolldire/go-engine/aws/elasticache v0.0.0 // indirect
+	github.com/skolldire/go-engine/aws/sts v0.0.0 // indirect
 	github.com/skolldire/go-engine/client v0.0.0 // indirect
 	github.com/skolldire/go-engine/concurrency v0.0.0 // indirect
-	github.com/skolldire/go-engine/database/redis/native v0.0.0 // indirect
 	github.com/skolldire/go-engine/engine/providers/redis v0.0.0 // indirect
 	github.com/skolldire/go-engine/engine/providers/telemetry v0.0.0 // indirect
 	github.com/skolldire/go-engine/health v0.0.0 // indirect
@@ -119,31 +130,84 @@ replace github.com/skolldire/go-engine/validation => ../../validation
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0
 	github.com/aws/aws-sdk-go-v2/service/appconfig v1.54.0
+	github.com/aws/aws-sdk-go-v2/service/appsync v1.62.10
+	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.0
 	github.com/aws/aws-sdk-go-v2/service/eventbridge v1.55.11
+	github.com/aws/aws-sdk-go-v2/service/firehose v1.52.0
+	github.com/aws/aws-sdk-go-v2/service/georoutes v1.21.3
 	github.com/aws/aws-sdk-go-v2/service/iam v1.68.0
+	github.com/aws/aws-sdk-go-v2/service/kinesis v1.57.0
+	github.com/aws/aws-sdk-go-v2/service/kms v1.62.0
 	github.com/aws/aws-sdk-go-v2/service/lambda v1.114.4
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.114.10
+	github.com/aws/aws-sdk-go-v2/service/s3vectors v1.17.1
+	github.com/aws/aws-sdk-go-v2/service/sagemaker v1.293.0
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.0
 	github.com/aws/aws-sdk-go-v2/service/sfn v1.53.0
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.0
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.82.1
+	github.com/aws/aws-sdk-go-v2/service/sts v1.52.0
+	github.com/aws/aws-sdk-go-v2/service/transcribe v1.66.6
+	github.com/aws/aws-sdk-go-v2/service/verifiedpermissions v1.43.2
+	github.com/coder/websocket v1.8.14
+	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/skolldire/go-engine/auth/jwt v0.0.0
+	github.com/skolldire/go-engine/auth/jwt/http v0.0.0
 	github.com/skolldire/go-engine/aws/appconfig v0.0.0
+	github.com/skolldire/go-engine/aws/appsync/events v0.0.0
+	github.com/skolldire/go-engine/aws/bedrock v0.0.0
+	github.com/skolldire/go-engine/aws/comprehend v0.0.0
 	github.com/skolldire/go-engine/aws/core v0.0.0
+	github.com/skolldire/go-engine/aws/dynamodbstreams v0.0.0
 	github.com/skolldire/go-engine/aws/eventbridge v0.0.0
+	github.com/skolldire/go-engine/aws/firehose v0.0.0
 	github.com/skolldire/go-engine/aws/function v0.0.0
+	github.com/skolldire/go-engine/aws/kinesis v0.0.0
+	github.com/skolldire/go-engine/aws/kms v0.0.0
+	github.com/skolldire/go-engine/aws/location/places v0.0.0
+	github.com/skolldire/go-engine/aws/location/routes v0.0.0
+	github.com/skolldire/go-engine/aws/opensearch v0.0.0
 	github.com/skolldire/go-engine/aws/parameterstore v0.0.0
 	github.com/skolldire/go-engine/aws/queue v0.0.0
+	github.com/skolldire/go-engine/aws/rekognition v0.0.0
+	github.com/skolldire/go-engine/aws/s3vectors v0.0.0
+	github.com/skolldire/go-engine/aws/sagemaker v0.0.0
 	github.com/skolldire/go-engine/aws/scheduler v0.0.0
 	github.com/skolldire/go-engine/aws/secrets v0.0.0
 	github.com/skolldire/go-engine/aws/secretsmanager v0.0.0
 	github.com/skolldire/go-engine/aws/stepfunctions v0.0.0
+	github.com/skolldire/go-engine/aws/storage v0.0.0
+	github.com/skolldire/go-engine/aws/table v0.0.0
+	github.com/skolldire/go-engine/aws/textract v0.0.0
+	github.com/skolldire/go-engine/aws/transcribe v0.0.0
+	github.com/skolldire/go-engine/aws/verifiedpermissions v0.0.0
 	github.com/skolldire/go-engine/config v0.0.0
 	github.com/skolldire/go-engine/config/viper v0.0.0
 	github.com/skolldire/go-engine/database/atomic v0.0.0
+	github.com/skolldire/go-engine/database/redis/native v0.0.0
 	github.com/skolldire/go-engine/database/sqlite v0.0.0
 	github.com/skolldire/go-engine/engine v0.0.0
 	github.com/skolldire/go-engine/engine/providers/aws/appconfig v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/appsync/events v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/bedrock v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/comprehend v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/dynamodbstreams v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/elasticache v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/firehose v0.0.0
 	github.com/skolldire/go-engine/engine/providers/aws/function v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/kinesis v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/kms v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/location/places v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/location/routes v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/opensearch v0.0.0
 	github.com/skolldire/go-engine/engine/providers/aws/queue v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/rekognition v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/s3vectors v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/sagemaker v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/sts v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/textract v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/transcribe v0.0.0
+	github.com/skolldire/go-engine/engine/providers/aws/verifiedpermissions v0.0.0
 	github.com/skolldire/go-engine/engine/providers/sqlite v0.0.0
 	github.com/skolldire/go-engine/idempotency v0.0.0
 	github.com/skolldire/go-engine/idempotency/sqlite v0.0.0
@@ -196,3 +260,83 @@ replace github.com/skolldire/go-engine/idempotency/sqlite => ../../idempotency/s
 replace github.com/skolldire/go-engine/aws/appconfig => ../../aws/appconfig
 
 replace github.com/skolldire/go-engine/engine/providers/aws/appconfig => ../../engine/providers/aws/appconfig
+
+replace github.com/skolldire/go-engine/aws/kinesis => ../../aws/kinesis
+
+replace github.com/skolldire/go-engine/engine/providers/aws/kinesis => ../../engine/providers/aws/kinesis
+
+replace github.com/skolldire/go-engine/aws/kms => ../../aws/kms
+
+replace github.com/skolldire/go-engine/engine/providers/aws/kms => ../../engine/providers/aws/kms
+
+replace github.com/skolldire/go-engine/aws/storage => ../../aws/storage
+
+replace github.com/skolldire/go-engine/aws/textract => ../../aws/textract
+
+replace github.com/skolldire/go-engine/engine/providers/aws/textract => ../../engine/providers/aws/textract
+
+replace github.com/skolldire/go-engine/aws/bedrock => ../../aws/bedrock
+
+replace github.com/skolldire/go-engine/engine/providers/aws/bedrock => ../../engine/providers/aws/bedrock
+
+replace github.com/skolldire/go-engine/aws/rekognition => ../../aws/rekognition
+
+replace github.com/skolldire/go-engine/engine/providers/aws/rekognition => ../../engine/providers/aws/rekognition
+
+replace github.com/skolldire/go-engine/aws/comprehend => ../../aws/comprehend
+
+replace github.com/skolldire/go-engine/engine/providers/aws/comprehend => ../../engine/providers/aws/comprehend
+
+replace github.com/skolldire/go-engine/aws/sagemaker => ../../aws/sagemaker
+
+replace github.com/skolldire/go-engine/engine/providers/aws/sagemaker => ../../engine/providers/aws/sagemaker
+
+replace github.com/skolldire/go-engine/aws/firehose => ../../aws/firehose
+
+replace github.com/skolldire/go-engine/engine/providers/aws/firehose => ../../engine/providers/aws/firehose
+
+replace github.com/skolldire/go-engine/aws/dynamodbstreams => ../../aws/dynamodbstreams
+
+replace github.com/skolldire/go-engine/engine/providers/aws/dynamodbstreams => ../../engine/providers/aws/dynamodbstreams
+
+replace github.com/skolldire/go-engine/aws/table => ../../aws/table
+
+replace github.com/skolldire/go-engine/engine/providers/aws/elasticache => ../../engine/providers/aws/elasticache
+
+replace github.com/skolldire/go-engine/aws/elasticache => ../../aws/elasticache
+
+replace github.com/skolldire/go-engine/engine/providers/aws/sts => ../../engine/providers/aws/sts
+
+replace github.com/skolldire/go-engine/aws/sts => ../../aws/sts
+
+replace github.com/skolldire/go-engine/engine/providers/aws/opensearch => ../../engine/providers/aws/opensearch
+
+replace github.com/skolldire/go-engine/aws/opensearch => ../../aws/opensearch
+
+replace github.com/skolldire/go-engine/aws/verifiedpermissions => ../../aws/verifiedpermissions
+
+replace github.com/skolldire/go-engine/engine/providers/aws/verifiedpermissions => ../../engine/providers/aws/verifiedpermissions
+
+replace github.com/skolldire/go-engine/auth/jwt => ../../auth/jwt
+
+replace github.com/skolldire/go-engine/auth/jwt/http => ../../auth/jwt/http
+
+replace github.com/skolldire/go-engine/aws/s3vectors => ../../aws/s3vectors
+
+replace github.com/skolldire/go-engine/engine/providers/aws/s3vectors => ../../engine/providers/aws/s3vectors
+
+replace github.com/skolldire/go-engine/aws/appsync/events => ../../aws/appsync/events
+
+replace github.com/skolldire/go-engine/engine/providers/aws/appsync/events => ../../engine/providers/aws/appsync/events
+
+replace github.com/skolldire/go-engine/aws/transcribe => ../../aws/transcribe
+
+replace github.com/skolldire/go-engine/engine/providers/aws/transcribe => ../../engine/providers/aws/transcribe
+
+replace github.com/skolldire/go-engine/aws/location/places => ../../aws/location/places
+
+replace github.com/skolldire/go-engine/engine/providers/aws/location/places => ../../engine/providers/aws/location/places
+
+replace github.com/skolldire/go-engine/aws/location/routes => ../../aws/location/routes
+
+replace github.com/skolldire/go-engine/engine/providers/aws/location/routes => ../../engine/providers/aws/location/routes

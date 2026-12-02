@@ -84,6 +84,25 @@ use (
 	./engine/providers/aws/secrets
 	./aws/function
 	./aws/appconfig
+	./aws/kinesis
+	./aws/kms
+	./aws/textract
+	./aws/rekognition
+	./aws/comprehend
+	./aws/dynamodbstreams
+	./aws/rds
+	./aws/elasticache
+	./aws/sts
+	./aws/opensearch
+	./aws/verifiedpermissions
+	./aws/s3vectors
+	./aws/appsync/events
+	./aws/transcribe
+	./aws/location/places
+	./aws/location/routes
+	./aws/sagemaker
+	./aws/firehose
+	./aws/bedrock
 	./aws/table
 	./aws/mail
 	./aws/auth
@@ -92,6 +111,25 @@ use (
 	./engine/providers/aws/table
 	./engine/providers/aws/function
 	./engine/providers/aws/appconfig
+	./engine/providers/aws/kinesis
+	./engine/providers/aws/kms
+	./engine/providers/aws/textract
+	./engine/providers/aws/rekognition
+	./engine/providers/aws/comprehend
+	./engine/providers/aws/dynamodbstreams
+	./engine/providers/aws/rds
+	./engine/providers/aws/elasticache
+	./engine/providers/aws/sts
+	./engine/providers/aws/opensearch
+	./engine/providers/aws/verifiedpermissions
+	./engine/providers/aws/s3vectors
+	./engine/providers/aws/appsync/events
+	./engine/providers/aws/transcribe
+	./engine/providers/aws/location/places
+	./engine/providers/aws/location/routes
+	./engine/providers/aws/sagemaker
+	./engine/providers/aws/firehose
+	./engine/providers/aws/bedrock
 	./engine/providers/redis
 	./engine/providers/memcached
 	./engine/providers/mongodb

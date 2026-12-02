@@ -61,9 +61,9 @@ github.com/antihax/optional v1.0.0/go.mod h1:uupD/76wgC+ih3iEmQUL+0Ugr19nfwCT1kd
 github.com/apapsch/go-jsonmerge/v2 v2.0.0 h1:axGnT1gRIfimI7gJifB699GoE/oq+F2MU7Dml6nw9rQ=
 github.com/apapsch/go-jsonmerge/v2 v2.0.0/go.mod h1:lvDnEdqiQrp0O42VQGgmlKpxL1AP2+08jFMw88y4klk=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.20/go.mod h1:g7PNzKcsOKWb4fkSRBA7BZVAS6Y8IcxzN+nRohhQ1Q8=
-github.com/aws/aws-sdk-go-v2/service/appconfig v1.54.0 h1:3Xm/xVO0zK/mZexXfZxfoLVtnSJTaX91gH4VHklfSho=
-github.com/aws/aws-sdk-go-v2/service/appconfig v1.54.0/go.mod h1:P3YUxR/6QS5I5cIF1lUnvDWsEOPNlEskw3tL+hmiBVo=
 github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.19/go.mod h1:KaUzbLxv4CeSxh6ZCl9B4m7CuFenS8kUEaDs+f/DQr4=
+github.com/aws/aws-sdk-go-v2/service/sagemaker v1.293.0 h1:pDE0IcAwCZUrS3NyfQqlA6FARrMVOEhF4ha42NSOBWU=
+github.com/aws/aws-sdk-go-v2/service/sagemaker v1.293.0/go.mod h1:/dImqp6jl/qhHSRk72jA4GYFvCOjMQvUguHC07Q4jIs=
 github.com/aws/smithy-go v1.28.1/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
 github.com/aymerick/douceur v0.2.0 h1:Mv+mAeH1Q+n9Fr+oyamOlAkUNPWPlA8PPGR0QAaYuPk=
 github.com/aymerick/douceur v0.2.0/go.mod h1:wlT5vV2O3h55X9m7iVYN0TBM0NH/MmbLnd30/FjWUq4=

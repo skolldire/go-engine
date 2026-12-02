@@ -54,3 +54,9 @@ policy: explicit Config/TLS overwrite the injected initialization carrier. Nativ
 callbacks/tracers, fallback endpoints and prior runtime parameters are removed;
 Schema is quoted as one identifier, preserving case. No claim of arbitrary SDK
 option passthrough or support for sqlc's native pgx/v5 generation mode.
+
+Applications with short-lived credentials can supply
+`Dependencies.PasswordProvider`. The callback runs once for each new
+physical connection and may be called concurrently. Keep `Config.Password`
+empty when using it. See the [RDS IAM provider](../../engine/providers/aws/rds)
+for an integration that requires verified TLS.

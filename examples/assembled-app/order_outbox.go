@@ -17,6 +17,13 @@ import (
 )
 
 const orderSavedType = "order.saved"
+const orderArchiveTopic = "archive.order.saved"
+const orderIndexTopic = "index.order.saved"
+const orderRealtimeTopic = "realtime.order.saved"
+
+type orderDestinations struct {
+	search, realtime bool
+}
 
 type orderSaved struct {
 	EventID string     `json:"event_id"`
@@ -24,7 +31,12 @@ type orderSaved struct {
 	Order   orderInput `json:"order"`
 }
 
-func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher) (func(context.Context) error, error) {
+type orderSavedEnvelope struct {
+	Type   string     `json:"type"`
+	Detail orderSaved `json:"detail"`
+}
+
+func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher, archive func(context.Context, orderSavedEnvelope) error, index func(context.Context, string) error, notify func(context.Context, orderSavedEnvelope) error) (func(context.Context) error, error) {
 	store, err := outboxsqlite.NewStore(pool, outboxsqlite.DefaultStoreConfig())
 	if err != nil {
 		return nil, err
@@ -37,6 +49,25 @@ func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher) (func(cont
 	deps := outbox.Dependencies{
 		Store: store,
 		Publisher: outbox.PublisherFunc(func(ctx context.Context, event outbox.Event) error {
+			if event.Topic == orderIndexTopic {
+				if index == nil {
+					return errors.Join(core.ErrInvalidInput, errors.New("order search is disabled"))
+				}
+				return index(ctx, event.Key)
+			}
+			if event.Topic == orderArchiveTopic || event.Topic == orderRealtimeTopic {
+				var record orderSavedEnvelope
+				if err := json.Unmarshal(event.Body, &record); err != nil {
+					return errors.Join(core.ErrInvalidInput, err)
+				}
+				if event.Topic == orderArchiveTopic {
+					return archive(ctx, record)
+				}
+				if notify == nil {
+					return errors.Join(core.ErrInvalidInput, errors.New("order notifications are disabled"))
+				}
+				return notify(ctx, record)
+			}
 			_, err := events.Publish(ctx, event.Topic, json.RawMessage(event.Body))
 			return err
 		}),
@@ -52,6 +83,7 @@ type application struct {
 	http    *httpapi.Application
 	workers []func(context.Context) error
 	policy  *appconfig.Client[approvalPolicy]
+	stream  *orderStream
 }
 
 func (a *application) Run(ctx context.Context) error {

@@ -30,6 +30,7 @@ func TestLoad(t *testing.T) {
 
 func TestErrorMapping(t *testing.T) {
 	tests := map[string]error{
+		"NotFoundException":              ErrNotFound,
 		"QueueDoesNotExist":              ErrNotFound,
 		"ResourceAlreadyExistsException": ErrAlreadyExists,
 		"AccessDeniedException":          ErrAccessDenied,

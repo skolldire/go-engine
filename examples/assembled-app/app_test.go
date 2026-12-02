@@ -67,6 +67,23 @@ func TestAssembledOrders(t *testing.T) {
 	workflowARN := provisionApproval(t, ctx, session, workflowName)
 	policy := provisionAppConfig(t, ctx, session, name)
 	policy.deploy(t, ctx, `{"require_approval":false}`)
+	streamName := name + "-changes"
+	provisionOrderStream(t, ctx, session, streamName)
+	dynamoTable := name + "-dynamo"
+	dynamoStream := provisionDynamoOrders(t, ctx, session, dynamoTable)
+	archiveName := name + "-archive"
+	archivedOrders := provisionOrderArchive(t, ctx, session, archiveName)
+	endpointName := name + "-model"
+	provisionPredictionEndpoint(t, ctx, session, endpointName)
+	noteAlias := "alias/" + name + "-notes"
+	noteCipher := provisionNoteKey(t, ctx, session, noteAlias)
+	invoiceBucket := name + "-invoices"
+	invoiceArchive := provisionUploadBucket(t, ctx, session, invoiceBucket, "invoices/")
+	imageBucket := name + "-images"
+	imageArchive := provisionUploadBucket(t, ctx, session, imageBucket, "images/")
+	roleBucket := name + "-uploads"
+	roleArchive := provisionUploadBucket(t, ctx, session, roleBucket, "")
+	uploadRole := provisionUploadRole(t, ctx, session, name+"-uploads", roleBucket)
 	queueParameter := "/assembled-app/" + name + "/queue"
 	redisParameter := "/assembled-app/" + name + "/redis"
 	functionParameter := "/assembled-app/" + name + "/function"
@@ -101,6 +118,15 @@ func TestAssembledOrders(t *testing.T) {
 	eventsInstance, remindersInstance := name+"-events", name+"-reminders"
 
 	dbPath := filepath.Join(t.TempDir(), "remote-orders.db")
+	searchEndpoint := provisionOrderSearch(t, ctx, session, "search-"+strconv.FormatInt(time.Now().Unix(), 10))
+	storeID := provisionOrderPermissions(t, ctx, session)
+	jwksURL, ownerToken, externalToken, nonOwnerToken := orderJWTFixture(t)
+	supportBucket := name + "-vectors"
+	provisionSupportVectors(t, ctx, session, supportBucket)
+	orderEventAPI := provisionOrderEventAPI(t, ctx, session, name)
+	voiceBucket, transcriptBucket := name+"-voice", name+"-text"
+	voiceAudio := provisionUploadBucket(t, ctx, session, voiceBucket, "")
+	voiceTranscripts := provisionUploadBucket(t, ctx, session, transcriptBucket, "")
 	text := fmt.Sprintf(`
 application:
   sql: orders
@@ -109,10 +135,33 @@ application:
   inbox_queue: order-inbox
   function: quote
   appconfig: approval-policy
+  kinesis: changes
+  kms: notes
+  textract: invoices
+  rekognition: images
+  bedrock: support
+  comprehend: support
+  sagemaker: escalation
+  firehose: archive
+  dynamodbstreams: orders
   workflow: %q
   eventbridge: %q
   scheduler: %q
   telemetry: api
+  opensearch: orders-search
+  verified_permissions: orders
+  s3vectors: support-cases
+  order_updates: order-updates
+  transcribe: support-voice
+  places: delivery-addresses
+  delivery_routes: delivery-routes
+order_authentication:
+  issuer: %q
+  audience: %q
+  jwks_url: %q
+role_upload:
+  profile: uploader
+  bucket: %q
 http:
   operations_router:
     allowed_hosts: [example.com]
@@ -134,6 +183,51 @@ redis:
       tls:
         enabled: false
 aws:
+  location:
+    places:
+      instances:
+        delivery-addresses:
+          countries: [USA]
+          max_results: 1
+    routes:
+      instances:
+        delivery-routes:
+          travel_mode: Car
+          origin:
+            latitude: 47.61
+            longitude: -122.335
+  transcribe:
+    instances:
+      support-voice:
+        language: en-US
+        input_bucket: %q
+        output_bucket: %q
+  appsync:
+    events:
+      instances:
+        order-updates:
+          endpoint: %q
+  s3vectors:
+    instances:
+      support-cases:
+        bucket: %q
+        index: cases
+        dimension: 3
+  verifiedpermissions:
+    instances:
+      orders:
+        policy_store_id: %q
+  opensearch:
+    instances:
+      orders-search:
+        endpoint: %q
+        index: orders
+  sts:
+    instances:
+      uploader:
+        role_arn: %q
+        session_name: orders-upload
+        duration: 30m
   session:
     region: us-east-1
     endpoint: %q
@@ -145,6 +239,42 @@ aws:
     instances:
       quote:
         max_payload_bytes: 65536
+  dynamodbstreams:
+    instances:
+      orders:
+        table: %q
+  firehose:
+    instances:
+      archive:
+        stream_name: %q
+  sagemaker:
+    instances:
+      escalation:
+        endpoint_name: %q
+  comprehend:
+    instances:
+      support:
+        language: en
+  bedrock:
+    instances:
+      support:
+        model_id: amazon.nova-lite-v1:0
+  rekognition:
+    instances:
+      images:
+        bucket: %q
+  textract:
+    instances:
+      invoices:
+        bucket: %q
+  kms:
+    instances:
+      notes:
+        alias: %q
+  kinesis:
+    instances:
+      changes:
+        name: %q
   appconfig:
     instances:
       approval-policy:
@@ -174,7 +304,7 @@ parameter_store:
   inbox_queue: %q
   redis_host: %q
   function: %q
-`, workflowName, eventsInstance, remindersInstance, dbPath, port, "${secret:"+secretName+"}", endpoint, aws.ToString(policy.application), aws.ToString(policy.environment), aws.ToString(policy.profile), workflowName, workflowARN,
+`, workflowName, eventsInstance, remindersInstance, testOrderIssuer, testOrderAudience, jwksURL, roleBucket, dbPath, port, "${secret:"+secretName+"}", voiceBucket, transcriptBucket, "http://"+orderEventAPI.httpHost, supportBucket, storeID, searchEndpoint, uploadRole, endpoint, dynamoTable, archiveName, endpointName, imageBucket, invoiceBucket, noteAlias, streamName, aws.ToString(policy.application), aws.ToString(policy.environment), aws.ToString(policy.profile), workflowName, workflowARN,
 		eventsInstance, bus, remindersInstance, queueARN, roleARN, queueParameter, inboxParameter, redisParameter, functionParameter)
 	file := viper.DefaultConfig()
 	file.Files = []string{"application.yaml"}
@@ -264,13 +394,17 @@ parameter_store:
 	transport := &http.Transport{}
 	defer transport.CloseIdleConnections()
 	httpClient := &http.Client{Transport: transport}
-	do := func(addr, method, path, body string, key ...string) (int, http.Header, string) {
+	checkOrderStream(t, ctx, httpClient, api.Addr().String(), app.stream.client)
+	doAs := func(token, addr, method, path, body string, key ...string) (int, http.Header, string) {
 		t.Helper()
 		req, err := http.NewRequestWithContext(ctx, method, "http://"+addr+path, strings.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
 		req.Host = "example.com"
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 		if len(key) == 1 {
 			req.Header.Set("Idempotency-Key", key[0])
 		}
@@ -284,6 +418,33 @@ parameter_store:
 		}
 		return res.StatusCode, res.Header, string(content)
 	}
+	do := func(addr, method, path, body string, key ...string) (int, http.Header, string) {
+		return doAs(ownerToken, addr, method, path, body, key...)
+	}
+	checkDeliveryPlaces(t, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkDeliveryEstimate(t, ctx, session, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkRoleUpload(t, ctx, roleArchive, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkSupportPrediction(t, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkSupportSentiment(t, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkSupportClassification(t, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkImageUpload(t, ctx, imageArchive, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkInvoiceUpload(t, ctx, invoiceArchive, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
 	for _, payload := range []string{
 		`{"sku":"book","quantity":0}`,
 		`{"sku":"book","quantity":2,"unexpected":true}`,
@@ -390,8 +551,14 @@ parameter_store:
 		}
 	})
 	db := inspection.DB()
+	checkDynamoProjection(t, ctx, db, dynamoStream, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
+	checkOrderNotes(t, ctx, db, noteCipher, func(method, path, payload string) (int, http.Header, string) {
+		return do(api.Addr().String(), method, path, payload)
+	})
 	if _, err := db.ExecContext(ctx, `CREATE TRIGGER reject_outbox_fixture BEFORE INSERT ON outbox
-		WHEN NEW.event_key = CAST('outbox-failure' AS BLOB)
+		WHEN NEW.event_key = CAST('outbox-failure' AS BLOB) AND NEW.topic = CAST('realtime.order.saved' AS BLOB)
 		BEGIN SELECT RAISE(ABORT, 'fixture outbox write failure'); END`); err != nil {
 		t.Fatal(err)
 	}
@@ -445,6 +612,7 @@ parameter_store:
 		saved.ID != "42" || saved.Order != (orderInput{SKU: "book", Quantity: 2}) {
 		t.Fatalf("unexpected outbox delivery: %+v", publishedOrder)
 	}
+	checkArchivedOrder(t, ctx, archivedOrders, saved)
 	for {
 		var applied int
 		err := db.QueryRowContext(ctx, "SELECT applied FROM order_projection WHERE order_id=?", saved.ID).Scan(&applied)
@@ -486,7 +654,7 @@ parameter_store:
 		case <-ticker.C:
 		}
 	}
-	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM outbox").Scan(&count); err != nil || count != 1 {
+	if err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM outbox").Scan(&count); err != nil || count != 4 {
 		t.Fatalf("outbox after replay and conflict: count=%d err=%v", count, err)
 	}
 	address := api.Addr().String()
@@ -532,6 +700,21 @@ parameter_store:
 	if got != request.Order || arrived.Before(when) {
 		t.Fatalf("unexpected Scheduler delivery: %+v at %s, due %s", got, arrived, when)
 	}
+	checkOrderAccess(t, func(token, method, path, payload string) (int, http.Header, string) {
+		return doAs(token, address, method, path, payload)
+	}, ownerToken, externalToken, nonOwnerToken)
+	checkOrderNotifications(t, ctx, orderEventAPI, func(method, path, payload string) (int, http.Header, string) {
+		return do(address, method, path, payload)
+	})
+	checkSupportTranscription(t, ctx, session, voiceAudio, voiceTranscripts, func(method, path, payload string) (int, http.Header, string) {
+		return do(address, method, path, payload)
+	})
+	checkSupportVectors(t, func(method, path, payload string) (int, http.Header, string) {
+		return do(address, method, path, payload)
+	})
+	checkOrderSearch(t, ctx, func(method, path, payload string) (int, http.Header, string) {
+		return do(address, method, path, payload)
+	})
 }
 
 func receiveDelivery[T any](t *testing.T, ctx context.Context, events queue.Queue) (T, time.Time) {
@@ -570,7 +753,7 @@ func TestShippedApplicationSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, field := range []string{"sql.instances.orders.path", "http.server.listen", "telemetry.instances.api.service_name", "parameter_store.queue", "parameter_store.redis_host", "parameter_store.function", "application.workflow", "application.appconfig", "aws.appconfig.instances.approval-policy.profile", "aws.stepfunctions.instances.order-approval.state_machine_arn",
+	for _, field := range []string{"sql.instances.orders.path", "http.server.listen", "telemetry.instances.api.service_name", "parameter_store.queue", "parameter_store.redis_host", "parameter_store.function", "application.workflow", "application.appconfig", "application.kinesis", "application.kms", "application.textract", "application.rekognition", "aws.rekognition.instances.images.bucket", "application.bedrock", "application.comprehend", "application.sagemaker", "application.firehose", "application.dynamodbstreams", "aws.dynamodbstreams.instances.orders.table", "aws.firehose.instances.order-archive.stream_name", "aws.sagemaker.instances.escalation.endpoint_name", "aws.comprehend.instances.support.language", "aws.bedrock.instances.support.model_id", "aws.textract.instances.invoices.bucket", "aws.kms.instances.order-notes.alias", "aws.kinesis.instances.order-changes.name", "aws.appconfig.instances.approval-policy.profile", "aws.stepfunctions.instances.order-approval.state_machine_arn",
 		"application.eventbridge", "aws.eventbridge.instances.order-events.bus", "application.scheduler", "aws.scheduler.instances.order-reminders.queue_arn",
 		"application.inbox_queue", "parameter_store.inbox_queue"} {
 		if !snapshot.Has(field) {

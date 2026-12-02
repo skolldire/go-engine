@@ -1,0 +1,163 @@
+// Package bedrock calls Amazon Bedrock Runtime with typed JSON results.
+package bedrock
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	sdk "github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/document"
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+	"github.com/skolldire/go-engine/aws/core"
+)
+
+// ErrInvalidResponse means the model result could not be decoded or validated.
+var ErrInvalidResponse = errors.New("aws/bedrock: model returned an invalid structured result")
+
+// ConfigError describes invalid client settings or request input.
+type ConfigError = core.ConfigError
+
+// Config selects a model or inference profile that supports Converse and tool use.
+type Config struct {
+	ModelID   string `mapstructure:"model_id"`
+	MaxTokens int32  `mapstructure:"max_tokens"`
+}
+
+// DefaultConfig sets the maximum output to 256 tokens.
+func DefaultConfig() Config { return Config{MaxTokens: 256} }
+
+// Validate checks the model identifier and output budget.
+func (cfg Config) Validate() error {
+	if cfg.ModelID == "" || len(cfg.ModelID) > 2048 || !utf8.ValidString(cfg.ModelID) || strings.ContainsFunc(cfg.ModelID, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return &ConfigError{Field: "model_id", Reason: "requires a model or inference profile identifier"}
+	}
+	if cfg.MaxTokens < 0 {
+		return &ConfigError{Field: "max_tokens", Reason: "must be nonnegative"}
+	}
+	return nil
+}
+
+// Client invokes the configured Bedrock model.
+type Client struct {
+	session *core.Session
+	native  *sdk.Client
+	cfg     Config
+}
+
+// New configures a Bedrock Runtime client without making a request.
+func New(session *core.Session, cfg Config) (*Client, error) {
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+	if session == nil {
+		return nil, &ConfigError{Field: "session", Reason: "is required"}
+	}
+	if cfg.MaxTokens == 0 {
+		cfg.MaxTokens = DefaultConfig().MaxTokens
+	}
+	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg}, nil
+}
+
+// Raw returns the native Bedrock Runtime client for advanced operations.
+func (c *Client) Raw() *sdk.Client { return c.native }
+
+// Request separates system instructions from user input and declares the JSON
+// object schema for the response. Validate checks the decoded Go value.
+type Request[T any] struct {
+	System   string
+	Prompt   string
+	Schema   json.RawMessage
+	Validate func(T) error
+}
+
+const (
+	resultTool     = "return_result"
+	maxInputBytes  = 64 << 10
+	maxSchemaBytes = 16 << 10
+)
+
+// ConverseJSON requests one tool call and validates its arguments as a Go value.
+// The tool is a response format. It is never executed by the client.
+func ConverseJSON[T any](ctx context.Context, c *Client, req Request[T]) (T, error) {
+	var zero T
+	if strings.TrimSpace(req.Prompt) == "" || len(req.Prompt)+len(req.System) > maxInputBytes || !utf8.ValidString(req.Prompt) || !utf8.ValidString(req.System) {
+		return zero, &ConfigError{Field: "prompt", Reason: "requires UTF-8 input totaling at most 64 KiB"}
+	}
+	if req.Validate == nil {
+		return zero, &ConfigError{Field: "validate", Reason: "a result validator is required"}
+	}
+	var schema map[string]any
+	if len(req.Schema) > maxSchemaBytes || json.Unmarshal(req.Schema, &schema) != nil || schema["type"] != "object" {
+		return zero, &ConfigError{Field: "schema", Reason: "requires a JSON object schema of at most 16 KiB"}
+	}
+	input := &sdk.ConverseInput{
+		ModelId:         aws.String(c.cfg.ModelID),
+		Messages:        []types.Message{{Role: types.ConversationRoleUser, Content: []types.ContentBlock{&types.ContentBlockMemberText{Value: req.Prompt}}}},
+		InferenceConfig: &types.InferenceConfiguration{MaxTokens: aws.Int32(c.cfg.MaxTokens)},
+		ToolConfig: &types.ToolConfiguration{
+			Tools: []types.Tool{&types.ToolMemberToolSpec{Value: types.ToolSpecification{
+				Name: aws.String(resultTool), Description: aws.String("Return the final result using the requested response schema."),
+				InputSchema: &types.ToolInputSchemaMemberJson{Value: document.NewLazyDocument(schema)},
+			}}},
+			ToolChoice: &types.ToolChoiceMemberAny{},
+		},
+	}
+	if req.System != "" {
+		input.System = []types.SystemContentBlock{&types.SystemContentBlockMemberText{Value: req.System}}
+	}
+	out, err := core.Call(ctx, c.session, nil, "converse", c.cfg.ModelID, func(ctx context.Context) (*sdk.ConverseOutput, error) {
+		return c.native.Converse(ctx, input)
+	})
+	if err != nil {
+		return zero, err
+	}
+	body, err := toolPayload(out)
+	if err != nil {
+		return zero, err
+	}
+	return decode(body, req.Validate)
+}
+
+func toolPayload(out *sdk.ConverseOutput) ([]byte, error) {
+	message, ok := out.Output.(*types.ConverseOutputMemberMessage)
+	if !ok || out.StopReason != types.StopReasonToolUse || message.Value.Role != types.ConversationRoleAssistant {
+		return nil, ErrInvalidResponse
+	}
+	var body []byte
+	for _, block := range message.Value.Content {
+		tool, ok := block.(*types.ContentBlockMemberToolUse)
+		if !ok {
+			continue
+		}
+		if body != nil || aws.ToString(tool.Value.Name) != resultTool || tool.Value.Input == nil {
+			return nil, ErrInvalidResponse
+		}
+		var err error
+		body, err = tool.Value.Input.MarshalSmithyDocument()
+		if err != nil {
+			return nil, ErrInvalidResponse
+		}
+	}
+	return body, nil
+}
+
+func decode[T any](body []byte, validate func(T) error) (T, error) {
+	var zero, value T
+	body = bytes.TrimSpace(body)
+	if len(body) == 0 || len(body) > maxInputBytes || body[0] != '{' {
+		return zero, ErrInvalidResponse
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&value) != nil || decoder.Decode(new(any)) != io.EOF || validate(value) != nil {
+		return zero, ErrInvalidResponse
+	}
+	return value, nil
+}

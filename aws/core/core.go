@@ -158,7 +158,7 @@ func classify(cause error) error {
 		return nil
 	}
 	switch api.ErrorCode() {
-	case "QueueDoesNotExist", "NonExistentQueue", "AWS.SimpleQueueService.NonExistentQueue", "NotFound", "ResourceNotFoundException", "ParameterNotFound", "NoSuchBucket", "NoSuchKey", "UserNotFoundException":
+	case "QueueDoesNotExist", "NonExistentQueue", "AWS.SimpleQueueService.NonExistentQueue", "NotFound", "NotFoundException", "ResourceNotFoundException", "ParameterNotFound", "NoSuchBucket", "NoSuchKey", "UserNotFoundException":
 		return ErrNotFound
 	case "QueueNameExists", "ResourceAlreadyExistsException", "ParameterAlreadyExists", "BucketAlreadyExists", "BucketAlreadyOwnedByYou", "UsernameExistsException":
 		return ErrAlreadyExists
