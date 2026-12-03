@@ -125,7 +125,6 @@ func TestServeOccupiedAndCanceled(t *testing.T) {
 	}
 }
 
-// The fake listener makes shutdown timing deterministic without a real socket.
 type blockingListener struct {
 	entered chan struct{}
 	closed  chan struct{}
@@ -159,7 +158,6 @@ func TestServeShutdownStopsAccept(t *testing.T) {
 	})
 }
 
-// A pipe connection permits exact virtual shutdown-deadline assertions.
 type oneConnListener struct {
 	conn     net.Conn
 	accepted chan struct{}
@@ -339,7 +337,6 @@ func TestPreconfiguredTLSListener(t *testing.T) {
 	}
 }
 
-// A listener failure after admission must drain that server as well as its peer.
 type failAfterActive struct {
 	conn            net.Conn
 	entered, closed chan struct{}

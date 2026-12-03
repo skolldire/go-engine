@@ -140,7 +140,6 @@ func (v *Verifier) fetch(ctx context.Context) (map[string]verificationKey, error
 	if e != nil {
 		return nil, errors.New("invalid JWKS request")
 	}
-	// Preserve caller transport/jar/timeout and redirect policy without mutating it.
 	client := *v.client
 	previous := client.CheckRedirect
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {

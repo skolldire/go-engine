@@ -65,7 +65,6 @@ func (c Config) Validate() error {
 	if c.LeaseMargin >= c.LeaseDuration {
 		return &ConfigError{"LeaseMargin", "must be smaller than lease duration"}
 	}
-	// Strict inequality without adding durations or multiplying by BatchSize.
 	budget := (c.LeaseDuration - c.LeaseMargin - 1) / time.Duration(c.BatchSize)
 	if c.PublishTimeout > budget || c.AckTimeout > budget-c.PublishTimeout {
 		return &ConfigError{"LeaseDuration", "must exceed the full batch publish and acknowledgement budget plus margin"}
@@ -173,8 +172,6 @@ func Dispatch(ctx context.Context, cfg Config, deps Dependencies) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		// Local monotonic time gives a conservative request budget. The store
-		// independently fences all writes against database time.
 		leaseEnds := time.Now().Add(cfg.LeaseDuration)
 		claimCtx, cancel := context.WithTimeout(ctx, cfg.AckTimeout)
 		items, err := deps.Store.Claim(claimCtx, cfg.BatchSize)

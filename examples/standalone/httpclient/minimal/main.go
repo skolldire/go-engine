@@ -29,7 +29,6 @@ func run() error {
 
 	cfg := httpclient.DefaultConfig()
 	cfg.BaseURL = upstream.URL + "/api"
-	// The two limits with no safe default: the caller states them.
 	cfg.MaxResponseBytes = 1024
 	cfg.Transport.MaxConnsPerHost = 4
 	c, err := httpclient.New(cfg, httpclient.Dependencies{})
@@ -39,7 +38,6 @@ func run() error {
 	defer c.CloseIdleConnections()
 	ctx := context.Background()
 
-	// A request under BaseURL, with a body that can be replayed.
 	req, err := c.NewRequest(ctx, http.MethodPut, "/items/7", []byte("payload"))
 	if err != nil {
 		return err
@@ -54,8 +52,6 @@ func run() error {
 		return fmt.Errorf("round trip: %q, %w", data, err)
 	}
 
-	// A non-2xx is a response. CheckStatus turns it into an error that
-	// names the code and nothing the upstream wrote.
 	req, _ = c.NewRequest(ctx, http.MethodGet, "/missing", nil)
 	if resp, err = c.Do(ctx, req); err != nil {
 		return err
@@ -67,7 +63,6 @@ func run() error {
 		return fmt.Errorf("status: %w", err)
 	}
 
-	// A body over MaxResponseBytes is an error, not a short read.
 	req, _ = c.NewRequest(ctx, http.MethodGet, "/big", nil)
 	resp, err = c.Do(ctx, req)
 	if err == nil {
@@ -78,7 +73,6 @@ func run() error {
 		return fmt.Errorf("limit: %w", err)
 	}
 
-	// Another origin is refused before any connection is attempted.
 	foreign, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://203.0.113.1/steal", nil)
 	if _, err = c.Do(ctx, foreign); !errors.Is(err, httpclient.ErrOriginNotAllowed) {
 		return fmt.Errorf("origin: %w", err)

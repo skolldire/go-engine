@@ -18,9 +18,7 @@ type Client struct {
 	base   *url.URL
 	origin origin
 	http   *http.Client
-	// owned is nil when the transport is borrowed, so that closing idle
-	// connections can never reach into a pool another component shares.
-	owned *http.Transport
+	owned  *http.Transport
 }
 
 // New validates and assembles; it opens no connection, reads no file and
@@ -31,10 +29,6 @@ func New(cfg Config, deps Dependencies) (*Client, error) {
 		if isNil(deps.RoundTripper) {
 			return nil, &ConfigError{"RoundTripper", "is a typed nil"}
 		}
-		// A borrowed transport is used exactly as given. Accepting pool or
-		// TLS settings next to it would promise limits this module cannot
-		// apply without modifying something it does not own. Checked before
-		// Validate so a partial Transport is reported as the mix it is.
 		if cfg.Transport != (TransportConfig{}) {
 			return nil, &ConfigError{"Transport", "must be empty with a borrowed RoundTripper"}
 		}
@@ -64,8 +58,6 @@ func New(cfg Config, deps Dependencies) (*Client, error) {
 		}
 	}
 	c.http = &http.Client{
-		// The guard is outermost so that a wrapper cannot skip it, and so
-		// that code holding only HTTPClient() is bound by the same rules.
 		Transport:     &guard{next: rt, origin: o, max: cfg.MaxResponseBytes, timeout: cfg.RequestTimeout},
 		CheckRedirect: redirectPolicy(cfg.FollowRedirects, cfg.MaxRedirects),
 	}
@@ -74,11 +66,8 @@ func New(cfg Config, deps Dependencies) (*Client, error) {
 
 func newTransport(cfg TransportConfig, deps Dependencies) *http.Transport {
 	t := &http.Transport{
-		DialContext:       (&net.Dialer{Timeout: cfg.ConnectTimeout}).DialContext,
-		ForceAttemptHTTP2: true,
-		// The zero value means no handshake limit at all; a peer that
-		// accepts TCP and then stalls would otherwise be bounded only by
-		// the whole-request timeout.
+		DialContext:           (&net.Dialer{Timeout: cfg.ConnectTimeout}).DialContext,
+		ForceAttemptHTTP2:     true,
 		TLSHandshakeTimeout:   cfg.ConnectTimeout,
 		ResponseHeaderTimeout: cfg.ResponseHeaderTimeout,
 		IdleConnTimeout:       cfg.IdleTimeout,
@@ -109,8 +98,6 @@ func isNil(v any) bool {
 // NewRequest builds a request for a path under BaseURL. The body is kept as a
 // byte slice so that GetBody can replay it: a retry or a 307/308 redirect
 // then sends the whole payload again instead of a drained reader.
-//
-// body is not copied and must not be modified while the request is in use.
 func (c *Client) NewRequest(ctx context.Context, method, path string, body []byte) (*http.Request, error) {
 	if ctx == nil {
 		return nil, ErrNilContext
@@ -123,8 +110,6 @@ func (c *Client) NewRequest(ctx context.Context, method, path string, body []byt
 		return nil, fmt.Errorf("%w: unparsable path", ErrInvalidCall)
 	}
 	if ref.Scheme != "" || ref.Host != "" || ref.User != nil || ref.Opaque != "" {
-		// Both sentinels match: the call is malformed, and a caller that
-		// watches for attempts to leave the origin sees this one too.
 		return nil, fmt.Errorf("%w: path must be relative: %w", ErrInvalidCall, ErrOriginNotAllowed)
 	}
 	target, err := c.join(ref)
@@ -162,9 +147,6 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 	out.URL = target
 	resp, err := c.http.Do(out)
 	if err != nil {
-		// net/http hands back the last response, already closed, when a
-		// redirect is refused. Returning it next to an error would invite
-		// reading a closed body.
 		if resp != nil {
 			_ = resp.Body.Close()
 		}
@@ -191,8 +173,6 @@ func closeRequest(req *http.Request) {
 	}
 }
 
-// resolve returns the URL to call: a relative reference joined under BaseURL,
-// or an absolute URL that is already on the allowed origin.
 func (c *Client) resolve(u *url.URL) (*url.URL, error) {
 	if u.Scheme == "" && u.Host == "" && u.Opaque == "" && u.User == nil {
 		return c.join(u)
@@ -204,21 +184,14 @@ func (c *Client) resolve(u *url.URL) (*url.URL, error) {
 }
 
 func (o origin) allows(u *url.URL) error {
-	// Userinfo is refused even on the right host: it becomes a Basic
-	// Authorization header and makes "http://base@evil" style confusion
-	// possible in whatever produced the string.
 	if got, ok := originOf(u); !ok || got != o || u.Opaque != "" || u.User != nil {
 		return ErrOriginNotAllowed
 	}
 	return nil
 }
 
-// join appends a relative reference to the base path. It concatenates rather
-// than applying RFC 3986 resolution, where "/x" would discard the base prefix.
 func (c *Client) join(ref *url.URL) (*url.URL, error) {
 	for _, segment := range strings.Split(ref.Path, "/") {
-		// Checked on the decoded path, so %2e%2e is caught as well: a
-		// dot segment could climb out of the configured prefix.
 		if segment == "." || segment == ".." {
 			return nil, fmt.Errorf("%w: dot segment in path", ErrInvalidCall)
 		}

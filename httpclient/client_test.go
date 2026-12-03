@@ -16,8 +16,6 @@ import (
 
 type key struct{}
 
-// recorder is a borrowed RoundTripper that answers 204 and remembers what it
-// was asked, so origin tests can prove that nothing reached the network.
 type recorder struct {
 	calls atomic.Int64
 	last  atomic.Pointer[http.Request]
@@ -80,7 +78,7 @@ func TestNewRequestJoinsUnderBase(t *testing.T) {
 
 func TestNewRequestRejections(t *testing.T) {
 	c, _ := memory(t, "https://api.example.com/v1")
-	var none context.Context // the nil context is the case under test
+	var none context.Context
 	if _, err := c.NewRequest(none, http.MethodGet, "/", nil); !errors.Is(err, ErrNilContext) {
 		t.Fatal(err)
 	}
@@ -120,7 +118,6 @@ func TestNewRequestBodyCanBeReplayed(t *testing.T) {
 			t.Fatalf("replayed %q", data)
 		}
 	}
-	// No body and an empty body are both sent as Content-Length: 0.
 	for _, body := range [][]byte{nil, {}} {
 		req, err := c.NewRequest(t.Context(), http.MethodPost, "/orders", body)
 		if err != nil || req.ContentLength != 0 {
@@ -136,7 +133,7 @@ func TestDoInvalidCalls(t *testing.T) {
 	c, rec := memory(t, "http://example.com")
 	spy := &closeSpy{Reader: strings.NewReader("x")}
 	req, _ := http.NewRequest(http.MethodPost, "http://example.com/", spy)
-	var none context.Context // the nil context is the case under test
+	var none context.Context
 	if _, err := c.Do(none, req); !errors.Is(err, ErrNilContext) || !spy.closed.Load() {
 		t.Fatal(err)
 	}
@@ -173,20 +170,20 @@ func TestOriginRule(t *testing.T) {
 		}
 		resp.Body.Close()
 	}
-	denied := []string{
-		"https://evil.example:8443/v1/users",       // other host
-		"https://sub.api.example.com:8443/v1",      // subdomain
-		"https://api.example.com.:8443/v1",         // trailing dot is another spelling: fails closed
-		"https://api.example.com/v1",               // default port instead of 8443
-		"https://api.example.com:9443/v1",          // other port
-		"http://api.example.com:8443/v1",           // other scheme
-		"https://user:pw@api.example.com:8443/v1",  // userinfo on the right host
-		"https://api.example.com:8443@evil.test/x", // userinfo hiding the real host
-		"//evil.example/x",                         // scheme-relative
-		"ftp://api.example.com:8443/v1",
-		"https:api.example.com:8443",
+	denied := map[string]string{
+		"other host":                   "https://evil.example:8443/v1/users",
+		"subdomain":                    "https://sub.api.example.com:8443/v1",
+		"trailing dot spelling":        "https://api.example.com.:8443/v1",
+		"default port instead of 8443": "https://api.example.com/v1",
+		"other port":                   "https://api.example.com:9443/v1",
+		"other scheme":                 "http://api.example.com:8443/v1",
+		"userinfo on the right host":   "https://user:pw@api.example.com:8443/v1",
+		"userinfo hiding the host":     "https://api.example.com:8443@evil.test/x",
+		"scheme-relative":              "//evil.example/x",
+		"non-HTTP scheme":              "ftp://api.example.com:8443/v1",
+		"opaque URL":                   "https:api.example.com:8443",
 	}
-	for _, raw := range denied {
+	for reason, raw := range denied {
 		before := rec.calls.Load()
 		spy := &closeSpy{Reader: strings.NewReader("x")}
 		req, err := http.NewRequest(http.MethodPost, raw, spy)
@@ -194,17 +191,14 @@ func TestOriginRule(t *testing.T) {
 			t.Fatal(err)
 		}
 		resp, err := c.Do(t.Context(), req)
-		// The sentinel is returned bare, with no URL attached to it.
 		if err != ErrOriginNotAllowed || resp != nil || rec.calls.Load() != before || !spy.closed.Load() {
-			t.Fatalf("%q: resp=%v err=%v calls=%d", raw, resp, err, rec.calls.Load()-before)
+			t.Fatalf("%s %q: resp=%v err=%v calls=%d", reason, raw, resp, err, rec.calls.Load()-before)
 		}
-		// The shared client refuses the same URL before the transport too.
 		req, _ = http.NewRequest(http.MethodGet, raw, nil)
 		if _, err := c.HTTPClient().Do(req); !errors.Is(err, ErrOriginNotAllowed) || rec.calls.Load() != before {
-			t.Fatalf("HTTPClient %q: %v", raw, err)
+			t.Fatalf("HTTPClient %s %q: %v", reason, raw, err)
 		}
 	}
-	// Default ports are the same origin whether written or not.
 	plain, plainRec := memory(t, "http://example.com")
 	for _, raw := range []string{"http://example.com:80/x", "http://EXAMPLE.com/x"} {
 		req, _ := http.NewRequest(http.MethodGet, raw, nil)
@@ -255,7 +249,6 @@ func TestDoUsesItsOwnContext(t *testing.T) {
 	if got := rec.last.Load().Context().Value(key{}); got != "live" {
 		t.Fatalf("transport saw context value %v", got)
 	}
-	// The caller's request is left as it was given.
 	if req.Context() != dead || req.URL.String() != "http://example.com/x" {
 		t.Fatal("caller request was modified")
 	}
@@ -299,7 +292,6 @@ func TestCheckStatus(t *testing.T) {
 		if !strings.HasPrefix(msg, "httpclient: unexpected status ") || strings.Contains(msg, "secret") || strings.Contains(msg, "example.com") || strings.Contains(msg, "token") {
 			t.Fatalf("message leaks: %q", msg)
 		}
-		// The body is still whole and still open: ownership did not move.
 		if body.closed.Load() {
 			t.Fatal("CheckStatus closed the body")
 		}
@@ -312,8 +304,6 @@ func TestCheckStatus(t *testing.T) {
 	}
 }
 
-// stalled is a body that yields a prefix and then blocks until its request
-// context ends, like a peer that stops sending.
 type stalled struct {
 	ctx    context.Context
 	prefix []byte
@@ -375,7 +365,6 @@ func TestRequestTimeoutCoversBodyAndIsReleasedOnClose(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Headers are back and the budget is still running, not cancelled.
 		synctest.Wait()
 		if seen.Err() != nil {
 			t.Fatal("context was cancelled when headers were returned")
@@ -485,8 +474,6 @@ func TestLimitedBodyUnit(t *testing.T) {
 				t.Fatalf("%+v chunk %d: %d bytes, %v", tc, chunk, len(got), err)
 			}
 			if !tc.ok {
-				// Never more than the limit is handed over, and the error
-				// is sticky rather than turning into EOF on the next read.
 				if err != ErrResponseTooLarge || len(got) != tc.max {
 					t.Fatalf("%+v chunk %d: %d bytes, %v", tc, chunk, len(got), err)
 				}

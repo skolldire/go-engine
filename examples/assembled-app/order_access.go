@@ -57,7 +57,6 @@ func actor(ctx context.Context) (orderIdentity, bool) {
 var errOrderAccess = errors.New("order access denied")
 
 func claimOrder(ctx context.Context, tx *sql.Tx, id string, user orderIdentity) error {
-	// Existing orders without ownership metadata require an explicit backfill.
 	_, err := tx.ExecContext(ctx, `INSERT INTO order_owners (order_id,subject,organization)
   SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM orders WHERE id = ?) ON CONFLICT(order_id) DO NOTHING`, id, user.subject, user.organization, id)
 	if err != nil {

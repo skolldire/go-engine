@@ -15,7 +15,6 @@ type rtFunc func(*http.Request) (*http.Response, error)
 
 func (f rtFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-// valid returns a configuration that builds its own transport.
 func valid(base string) Config {
 	cfg := DefaultConfig()
 	cfg.BaseURL = base
@@ -24,7 +23,6 @@ func valid(base string) Config {
 	return cfg
 }
 
-// borrowed returns a configuration for a caller-supplied RoundTripper.
 func borrowed(base string) Config {
 	cfg := valid(base)
 	cfg.Transport = TransportConfig{}
@@ -51,7 +49,6 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg != want {
 		t.Fatalf("defaults changed: %+v", cfg)
 	}
-	// The required fields are not defaulted, so the default alone is invalid.
 	wantConfigError(t, cfg.Validate(), "BaseURL")
 }
 
@@ -135,8 +132,6 @@ func TestZeroTransportDeclaresBorrowed(t *testing.T) {
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	// Without a RoundTripper the module must build one, and a zero
-	// TransportConfig cannot describe it.
 	_, err := New(cfg, Dependencies{})
 	wantConfigError(t, err, "Transport.ConnectTimeout")
 	if _, err := New(cfg, Dependencies{RoundTripper: http.DefaultTransport}); err != nil {
@@ -171,12 +166,10 @@ func TestWrapTransport(t *testing.T) {
 			return next.RoundTrip(r)
 		})
 	}
-	// Own transport: the wrapper receives the *http.Transport built here.
 	c, err := New(valid("http://example.com"), Dependencies{WrapTransport: wrap})
 	if err != nil || calls != 1 || seen != http.RoundTripper(c.owned) {
 		t.Fatal(err, calls)
 	}
-	// Borrowed transport: the wrapper receives exactly what was lent.
 	var got string
 	lent := rtFunc(func(r *http.Request) (*http.Response, error) {
 		got = r.Header.Get("X-Wrapped")
@@ -201,7 +194,6 @@ func TestWrapTransport(t *testing.T) {
 }
 
 func TestOwnTransportFollowsConfig(t *testing.T) {
-	// The environment must not reach the transport.
 	t.Setenv("HTTP_PROXY", "http://env-proxy.invalid:3128")
 	t.Setenv("HTTPS_PROXY", "http://env-proxy.invalid:3128")
 	cfg := valid("https://example.com")
@@ -260,8 +252,6 @@ func TestNewDoesNoNetworkOrBackgroundWork(t *testing.T) {
 	if after := runtime.NumGoroutine(); after != before {
 		t.Fatalf("New started goroutines: %d -> %d", before, after)
 	}
-	// Dialing ourselves afterwards proves the listener would have reported
-	// any earlier connection: this one must be the first it sees.
 	conn, err := net.Dial("tcp", ln.Addr().String())
 	if err != nil {
 		t.Fatal(err)

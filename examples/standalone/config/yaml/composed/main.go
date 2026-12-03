@@ -45,7 +45,6 @@ func load(v validation.Validator, text string) (settings, error) {
 	if err := snapshot.Decode("", &out); err != nil {
 		return settings{}, err
 	}
-	// config never validates business rules; the application does.
 	return out, v.Struct(context.Background(), &out)
 }
 
@@ -58,8 +57,6 @@ func run() error {
 	if err != nil || got.Service != "orders" || len(got.Listeners) != 2 || got.Listeners[1].Port != 9090 {
 		return fmt.Errorf("valid settings: %+v, %w", got, err)
 	}
-	// Well-formed YAML with values that break the rules: the error names
-	// the setting by its path.
 	_, err = load(v, "service: orders\nadmin_mail: not-an-address\nlisteners:\n  - {name: public, port: 8080}\n  - {name: \"\", port: 70000}\n")
 	var failed validation.Errors
 	if !errors.As(err, &failed) || len(failed) != 3 {

@@ -236,8 +236,6 @@ func (c *Client) withChannel(ctx context.Context, operation func(context.Context
 	defer func() {
 		restore()
 		if ctx.Err() != nil {
-			// A synchronous request can still receive a response after cancellation.
-			// Do not reuse that protocol stream.
 			_ = c.session.socket.Close()
 			c.session = nil
 		}

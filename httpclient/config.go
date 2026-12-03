@@ -1,9 +1,5 @@
 // Package httpclient is an outbound HTTP client with a bounded transport,
 // a response size limit, explicit redirects and a single allowed origin.
-//
-// It deliberately carries no retry, breaker, rate limit, logging, metric or
-// trace of its own: those are composed from outside, one policy owning the
-// budget, so two layers never multiply each other's attempts.
 package httpclient
 
 import (
@@ -111,9 +107,6 @@ func DefaultConfig() Config {
 
 // Validate checks fields in declaration order and completes nothing: a zero
 // literal is rejected instead of being replaced by a default.
-//
-// A zero Transport is accepted here because it is how a borrowed RoundTripper
-// is declared; New rejects it when no RoundTripper is supplied.
 func (cfg Config) Validate() error {
 	if _, _, err := parseBase(cfg.BaseURL); err != nil {
 		return err
@@ -167,9 +160,6 @@ func (t TransportConfig) validate() error {
 	return err
 }
 
-// proxy returns nil when no proxy is configured. The environment is never
-// consulted: a proxy that appears through HTTP_PROXY would silently reroute
-// every call of a library that promised one origin.
 func (t TransportConfig) proxy() (*url.URL, error) {
 	if t.ProxyURL == "" {
 		return nil, nil
@@ -190,14 +180,11 @@ func (t TransportConfig) proxy() (*url.URL, error) {
 	return u, nil
 }
 
-// origin is the scheme, host and effective port a request may reach.
 type origin struct {
 	scheme, host string
 	port         int
 }
 
-// originOf canonicalizes without IDNA or trailing-dot folding: two spellings
-// of one host compare as different and fail closed.
 func originOf(u *url.URL) (origin, bool) {
 	scheme := strings.ToLower(u.Scheme)
 	port := 0
@@ -227,8 +214,6 @@ func validPort(p string) bool {
 	return err == nil && n > 0 && n <= 65535 && len(p) <= 5
 }
 
-// parseBase accepts scheme://host[:port][/clean/prefix] and nothing else, so
-// that joining a relative path under it cannot be ambiguous.
 func parseBase(raw string) (*url.URL, origin, error) {
 	if raw == "" {
 		return nil, origin{}, &ConfigError{"BaseURL", "is required"}

@@ -22,8 +22,6 @@ import (
 	"time"
 )
 
-// server is a loopback httptest server that counts its connections, which is
-// how the tests observe pooling and leaks from the outside.
 type server struct {
 	*httptest.Server
 	opened, closed atomic.Int64
@@ -91,7 +89,6 @@ func eventually(t testing.TB, what string, ok func() bool) {
 	}
 }
 
-// sized answers /fixed?n= with a Content-Length and /stream?n= without one.
 func sized(w http.ResponseWriter, r *http.Request) {
 	n, _ := strconv.Atoi(r.URL.Query().Get("n"))
 	payload := bytes.Repeat([]byte("a"), n)
@@ -156,15 +153,12 @@ func TestMaxResponseBytes(t *testing.T) {
 			t.Fatalf("%s: %d bytes, %v", path, len(data), err)
 		}
 	}
-	// A declared length over the limit is refused before any body byte.
 	for _, path := range []string{"/fixed?n=1025", "/fixed?n=500000"} {
 		resp, err := get(t, c, path)
 		if resp != nil || !errors.Is(err, ErrResponseTooLarge) {
 			t.Fatal(path, resp, err)
 		}
 	}
-	// An undeclared length fails while reading, at the limit, never short.
-	// The gzip case is a small response on the wire that inflates past it.
 	for _, path := range []string{"/stream?n=1025", "/stream?n=500000", "/gzip?n=1025", "/gzip?n=4000000"} {
 		resp, err := get(t, c, path)
 		if err != nil {
@@ -176,19 +170,16 @@ func TestMaxResponseBytes(t *testing.T) {
 			t.Fatalf("%s: %d bytes, %v", path, len(data), err)
 		}
 	}
-	// HEAD declares the size of a body it does not send.
 	req, _ := c.NewRequest(t.Context(), http.MethodHead, "/fixed?n=500000", nil)
 	resp, err := c.Do(t.Context(), req)
 	if err != nil || resp.ContentLength != 500000 {
 		t.Fatal(resp, err)
 	}
 	resp.Body.Close()
-	// The limit also binds code that only holds the shared client.
 	raw, err := c.HTTPClient().Get(srv.URL + "/fixed?n=1025")
 	if raw != nil || !errors.Is(err, ErrResponseTooLarge) {
 		t.Fatal(raw, err)
 	}
-	// And the client is still usable afterwards.
 	resp, err = get(t, c, "/fixed?n=10")
 	if err != nil {
 		t.Fatal(err)
@@ -224,14 +215,12 @@ func TestTimeoutsOnLoopback(t *testing.T) {
 	if string(data) != "partial" || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("%q, %v", data, err)
 	}
-	// The transport's own header timeout fires independently and sooner.
 	quick := live(t, srv.URL, Dependencies{}, func(cfg *Config) { cfg.Transport.ResponseHeaderTimeout = 50 * time.Millisecond })
 	start := time.Now()
 	resp, err = get(t, quick, "/headers")
 	if resp != nil || !errors.As(err, &timeout) || !timeout.Timeout() || time.Since(start) > 2*time.Second {
 		t.Fatal(resp, err, time.Since(start))
 	}
-	// Cancelling the caller's context aborts a body read as well.
 	ctx, cancel := context.WithCancel(t.Context())
 	req, _ := quick.NewRequest(ctx, http.MethodGet, "/body", nil)
 	resp, err = quick.Do(ctx, req)
@@ -245,9 +234,8 @@ func TestTimeoutsOnLoopback(t *testing.T) {
 	resp.Body.Close()
 }
 
-// hops records the headers each origin receives and redirects on request.
 type hops struct {
-	seen sync.Map // path -> http.Header
+	seen sync.Map
 	hits atomic.Int64
 }
 
@@ -329,7 +317,6 @@ func TestRedirectLimit(t *testing.T) {
 	resp.Body.Close()
 	a.hits.Store(0)
 	resp, err = get(t, c, "/chain?n=3")
-	// Three requests were made: the original and the two permitted hops.
 	if resp != nil || !errors.Is(err, ErrRedirectNotAllowed) || a.hits.Load() != 3 {
 		t.Fatal(resp, err, a.hits.Load())
 	}
@@ -337,8 +324,6 @@ func TestRedirectLimit(t *testing.T) {
 	if resp, err := get(t, one, "/chain?n=2"); resp != nil || !errors.Is(err, ErrRedirectNotAllowed) {
 		t.Fatal(resp, err)
 	}
-	// The shared client applies the same policy and, as net/http does,
-	// returns the last response already closed next to the error.
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/chain?n=2", nil)
 	if _, err := one.HTTPClient().Do(req); !errors.Is(err, ErrRedirectNotAllowed) {
 		t.Fatal(err)
@@ -350,7 +335,6 @@ func TestRedirectCredentials(t *testing.T) {
 	srvA, srvB := serve(t, false, a), serve(t, false, b)
 	c := live(t, srvA.URL, Dependencies{}, func(cfg *Config) { cfg.FollowRedirects, cfg.MaxRedirects = true, 5 })
 
-	// Same origin, by relative and by absolute Location: credentials stay.
 	for _, target := range []string{"/same-relative", srvA.URL + "/same-absolute"} {
 		resp, err := credentialed(t, c, "/to?u="+target)
 		if err != nil || resp.StatusCode != http.StatusOK {
@@ -363,9 +347,6 @@ func TestRedirectCredentials(t *testing.T) {
 		}
 	}
 
-	// Another origin: same host, other port. net/http would keep the
-	// credentials here; the redirect itself is followed because redirects
-	// are not bound by the BaseURL origin rule.
 	resp, err := credentialed(t, c, "/to?u="+srvB.URL+"/other")
 	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatal(resp, err)
@@ -375,7 +356,6 @@ func TestRedirectCredentials(t *testing.T) {
 		t.Fatalf("cross-origin redirect carried credentials: %v", got)
 	}
 
-	// Bounced back home by the other origin: still without credentials.
 	resp, err = credentialed(t, c, "/to?u="+srvB.URL+"/to%3Fu%3D"+srvA.URL+"/bounced")
 	if err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatal(resp, err)
@@ -394,13 +374,11 @@ func TestRedirectSchemeChange(t *testing.T) {
 	if resp != nil || !errors.Is(err, ErrRedirectNotAllowed) || plain.hits.Load() != 0 {
 		t.Fatal(resp, err, plain.hits.Load())
 	}
-	// The secure server negotiated HTTP/2, so the guard was exercised on it.
 	resp, err = get(t, down, "/proto")
 	if err != nil || resp.ProtoMajor != 2 {
 		t.Fatal(resp, err)
 	}
 	resp.Body.Close()
-	// Upgrading is allowed, and is a change of origin like any other.
 	up := live(t, srvPlain.URL, Dependencies{TLSConfig: srvSecure.trust()}, func(cfg *Config) { cfg.FollowRedirects, cfg.MaxRedirects = true, 5 })
 	resp, err = credentialed(t, up, "/to?u="+srvSecure.URL+"/upgraded")
 	if err != nil || resp.StatusCode != http.StatusOK {
@@ -452,8 +430,6 @@ func TestRedirectPolicyInMemory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// Each hop takes two seconds; the budget is five for the whole
-		// chain, not five per hop.
 		req, _ := c.NewRequest(t.Context(), http.MethodGet, "/slow", nil)
 		start := time.Now()
 		resp, err := c.Do(t.Context(), req)
@@ -490,7 +466,6 @@ func TestBodyIsResentOnEveryAttempt(t *testing.T) {
 		defer resp.Body.Close()
 		return resp.StatusCode
 	}
-	// The shape a retry policy uses: one request per attempt.
 	for _, want := range []int{503, 200} {
 		req, err := c.NewRequest(t.Context(), http.MethodPut, "/orders/42", payload)
 		if err != nil {
@@ -500,7 +475,6 @@ func TestBodyIsResentOnEveryAttempt(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	// Reusing one request works too, because GetBody rebuilds the body.
 	req, _ := c.NewRequest(t.Context(), http.MethodPut, "/orders/42", payload)
 	if attempt(req) != 503 {
 		t.Fatal("fixture")
@@ -534,7 +508,6 @@ func TestCloseIdleConnections(t *testing.T) {
 	own.CloseIdleConnections()
 	eventually(t, "own idle connection to close", func() bool { return srv.closed.Load() == 1 })
 
-	// A borrowed transport keeps its pool: the next call reuses the socket.
 	lent := &http.Transport{}
 	t.Cleanup(lent.CloseIdleConnections)
 	cfg := borrowed(srv.URL)
@@ -559,7 +532,6 @@ func TestCloseIdleConnections(t *testing.T) {
 func TestCallerMustCloseTheBody(t *testing.T) {
 	srv := serve(t, false, http.HandlerFunc(sized))
 	c := live(t, srv.URL, Dependencies{}, func(cfg *Config) { cfg.Transport.MaxConnsPerHost = 1 })
-	// Closed bodies: any number of calls fit in the single connection.
 	for range 50 {
 		resp, err := get(t, c, "/fixed?n=64")
 		if err != nil {
@@ -570,9 +542,6 @@ func TestCallerMustCloseTheBody(t *testing.T) {
 	if srv.opened.Load() != 1 {
 		t.Fatalf("opened %d connections for sequential closed calls", srv.opened.Load())
 	}
-	// An unclosed body holds the only connection, so the next call can only
-	// wait until its own context gives up. This is the leak the README
-	// warns about, shown rather than assumed.
 	leaked, err := get(t, c, "/fixed?n=64")
 	if err != nil {
 		t.Fatal(err)
@@ -591,8 +560,6 @@ func TestCallerMustCloseTheBody(t *testing.T) {
 	resp.Body.Close()
 }
 
-// settled waits for the goroutine count to return to the baseline and then
-// asks the runtime's leak profile, which finds goroutines blocked forever.
 func settled(t testing.TB, baseline int) {
 	t.Helper()
 	eventually(t, "goroutines to finish", func() bool { return runtime.NumGoroutine() <= baseline })

@@ -1,10 +1,5 @@
 // Command legacy-inventory lists every exported identifier of the legacy
 // go-engine code and checks a parity matrix against that list.
-//
-// "Legacy" is derived from the catalog rather than maintained by hand: the
-// modules on the coordinated track, plus the example application. Nested
-// modules are separate boundaries and are never descended into, which is
-// what keeps the new standalone modules out of the inventory.
 package main
 
 import (
@@ -23,11 +18,9 @@ import (
 	"strings"
 )
 
-// entry is one exported identifier. ID is what a matrix row must name.
 type entry struct {
 	Module, Package, Kind, Name string
-	// Doc is the first sentence of the declaration's comment, or empty.
-	Doc string
+	Doc                         string
 }
 
 func (e entry) ID() string { return e.Package + "." + e.Name }
@@ -80,8 +73,6 @@ func main() {
 	}
 }
 
-// write prints the inventory as TSV and reports a failed write, which a
-// closed pipe would otherwise turn into a silently truncated inventory.
 func write(out io.Writer, entries []entry) error {
 	w := bufio.NewWriter(out)
 	if _, err := fmt.Fprintln(w, "# module\tpackage\tkind\tidentifier\tdoc"); err != nil {
@@ -95,9 +86,6 @@ func write(out io.Writer, entries []entry) error {
 	return w.Flush()
 }
 
-// legacyModules reads the catalog and returns the directories to scan.
-// The repository is read through an fs.FS rooted at repo, so no path built
-// from catalog data can leave it.
 func legacyModules(repo fs.FS) ([]string, error) {
 	data, err := fs.ReadFile(repo, "modules.tsv")
 	if err != nil {
@@ -138,7 +126,6 @@ func inventory(dir string) ([]entry, error) {
 				if strings.HasPrefix(base, ".") || base == "testdata" || base == "docs" || base == "vendor" {
 					return fs.SkipDir
 				}
-				// A go.mod below the module root starts another module.
 				if _, statErr := fs.Stat(repo, path.Join(name, "go.mod")); statErr == nil {
 					return fs.SkipDir
 				}
@@ -166,7 +153,6 @@ func inventory(dir string) ([]entry, error) {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID() < out[j].ID() })
-	// Build tags can declare one identifier in two files.
 	unique := out[:0]
 	for i, e := range out {
 		if i == 0 || e.ID() != out[i-1].ID() {
@@ -176,9 +162,6 @@ func inventory(dir string) ([]entry, error) {
 	return unique, nil
 }
 
-// exported returns the exported constants, variables, types, functions and
-// methods declared in one file. Methods are named Type.Method and listed
-// only when their receiver type is itself exported.
 func exported(name string, src []byte) ([]entry, error) {
 	file, err := parser.ParseFile(token.NewFileSet(), name, src, parser.SkipObjectResolution|parser.ParseComments)
 	if err != nil {
@@ -222,8 +205,6 @@ func exported(name string, src []byte) ([]entry, error) {
 	return out, nil
 }
 
-// firstDoc returns the first non-empty comment group: a spec's own comment
-// before the comment of the declaration that groups it.
 func firstDoc(groups ...*ast.CommentGroup) *ast.CommentGroup {
 	for _, g := range groups {
 		if g != nil && strings.TrimSpace(g.Text()) != "" {
@@ -233,9 +214,6 @@ func firstDoc(groups ...*ast.CommentGroup) *ast.CommentGroup {
 	return nil
 }
 
-// sentence returns the first sentence of a comment on one line, bounded so
-// that a matrix cell stays readable. Tabs and pipes are replaced because the
-// output is both TSV and a Markdown table cell.
 func sentence(g *ast.CommentGroup) string {
 	if g == nil {
 		return ""
@@ -265,18 +243,11 @@ func receiver(expr ast.Expr) string {
 	return ""
 }
 
-// A matrix row starts with the identifier in backticks and carries its
-// status in the fourth cell: | `pkg/path.Ident` | what | destination | STATUS | ...
 var rowPattern = regexp.MustCompile("^\\| `([^`]+)` \\|")
 
 var statuses = []string{"MIGRADO", "MIGRADO CON RUPTURA", "PLANIFICADO", "HUECO", "DESCARTE PROPUESTO", "DESCARTE APROBADO"}
 
-// check compares the matrix with the inventory in both directions and
-// prints the count per status. Rows whose identifier starts with "cap:"
-// are capabilities, which have no declaration to compare against.
 func check(entries []entry, matrix string) error {
-	// Opened through a filesystem rooted at the matrix's directory: the tool
-	// reads exactly the file it was given and nothing relative to it.
 	file, err := os.DirFS(filepath.Dir(matrix)).Open(filepath.Base(matrix))
 	if err != nil {
 		return err

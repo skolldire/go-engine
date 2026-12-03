@@ -12,8 +12,6 @@ import (
 
 func skip(r *nethttp.Request, paths []string) bool {
 	p := r.URL.Path
-	// Never canonicalize an ambiguous input into a public route. A downstream
-	// router's redirects/rewrites must not turn an unauthenticated path public.
 	if !canonicalPath(p) || r.URL.RawPath != "" || strings.Contains(r.URL.EscapedPath(), "%") {
 		return false
 	}

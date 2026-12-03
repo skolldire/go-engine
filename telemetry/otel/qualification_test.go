@@ -111,7 +111,6 @@ func TestStressReleasedMemory(t *testing.T) {
 	}
 	runtime.GC()
 	runtime.ReadMemStats(&after)
-	// 2,000 providers are abandoned after closing; allow 8 MiB for SDK/runtime caches.
 	if after.HeapAlloc > before.HeapAlloc+8<<20 {
 		t.Fatalf("retained heap: before=%d after=%d", before.HeapAlloc, after.HeapAlloc)
 	}

@@ -31,7 +31,6 @@ func (e *ConfigError) Error() string { return "validation: " + e.Field + ": " + 
 // Unwrap returns the underlying sentinel for errors.Is and errors.As traversal.
 func (e *ConfigError) Unwrap() error { return ErrInvalidConfig }
 
-// FieldNames values.
 const (
 	fieldNamesJSON = "json"
 	fieldNamesGo   = "go"

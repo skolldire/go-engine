@@ -116,8 +116,6 @@ func checkOrderNotifications(t *testing.T, ctx context.Context, fixture eventAPI
 			t.Fatalf("unexpected frame for %s: %+v, decoded %+v (%v)", id, frame, event, err)
 		}
 	}
-	// Read each socket's next frame after publishing to both channels. A
-	// cross-channel broadcast would be queued ahead of the expected frame.
 	put("live-first", `{"sku":"coffee","quantity":1}`)
 	expect(first, "live-first", orderInput{SKU: "coffee", Quantity: 1})
 	put("live-second", `{"sku":"tea","quantity":2}`)

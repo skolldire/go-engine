@@ -174,7 +174,6 @@ func (s *Store) now(ctx context.Context) (int64, error) {
 }
 
 func expiry(now int64, retention time.Duration) int64 {
-	// Round up so a positive duration below one database tick remains positive.
 	return now + int64((retention-1)/time.Microsecond+1)
 }
 

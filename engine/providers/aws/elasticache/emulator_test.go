@@ -144,7 +144,6 @@ func provisionCache(t *testing.T, ctx context.Context, native *sdk.Client, name 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// The suite owns a disposable emulator and tears down its entire resource estate.
 	for {
 		result, err := native.DescribeReplicationGroups(ctx, &sdk.DescribeReplicationGroupsInput{ReplicationGroupId: &name})
 		if err != nil {

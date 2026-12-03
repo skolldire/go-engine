@@ -19,7 +19,6 @@ import (
 	jsonsource "github.com/skolldire/go-engine/config/json"
 )
 
-// tracked is a reader that records being closed and can fail on Close.
 type tracked struct {
 	io.Reader
 	closed   int
@@ -55,7 +54,6 @@ func mustLoad(t testing.TB, text string) config.Document {
 	return doc
 }
 
-// rejected asserts a ConfigError whose text holds every fragment in want.
 func rejected(t testing.TB, text string, want ...string) error {
 	t.Helper()
 	doc, err := load(t, text)
@@ -99,7 +97,6 @@ func TestConfigAndConstruction(t *testing.T) {
 			t.Fatalf("%+v: %v, %v", tc.cfg, source, err)
 		}
 	}
-	// With a Reader the path is only a name and need not be an fs path.
 	source, err := New(Config{Path: "/etc/app.yaml", MaxBytes: 1}, Dependencies{Reader: reader})
 	if err != nil || fmt.Sprint(source) != "yaml:/etc/app.yaml" {
 		t.Fatal(source, err)
@@ -108,7 +105,7 @@ func TestConfigAndConstruction(t *testing.T) {
 	if none.String() != "yaml" {
 		t.Fatal(none.String())
 	}
-	var nilCtx context.Context // the nil context is the case under test
+	var nilCtx context.Context
 	if _, err := source.Load(nilCtx); !errors.Is(err, config.ErrNilContext) {
 		t.Fatal(err)
 	}
@@ -144,7 +141,6 @@ func TestFSAndRequired(t *testing.T) {
 	if doc, err := optional.Load(context.Background()); err != nil || doc == nil || len(doc) != 0 {
 		t.Fatal(doc, err)
 	}
-	// Required=false forgives a missing file and nothing else.
 	denied := errors.New("permission denied")
 	for _, failure := range []error{denied, fs.ErrPermission} {
 		broken, _ := New(cfg, Dependencies{Reader: func(context.Context) (io.ReadCloser, error) { return nil, failure }})
@@ -174,7 +170,6 @@ func TestReaderIsAlwaysClosed(t *testing.T) {
 			t.Fatalf("%s: closed %d times", name, r.closed)
 		}
 	}
-	// A close failure is reported and discards the document.
 	failing := errors.New("close failed")
 	r := &tracked{Reader: strings.NewReader("a: 1\n"), closeErr: failing}
 	source, _ := New(cfg, Dependencies{Reader: func(context.Context) (io.ReadCloser, error) { return r, nil }})
@@ -184,7 +179,7 @@ func TestReaderIsAlwaysClosed(t *testing.T) {
 }
 
 func TestMaxBytesBoundary(t *testing.T) {
-	text := "key: " + strings.Repeat("v", 59) + "\n" // 65 bytes
+	text := "key: " + strings.Repeat("v", 59) + "\n"
 	for limit, ok := range map[int64]bool{64: false, 65: true, 66: true} {
 		cfg := DefaultConfig()
 		cfg.Path, cfg.MaxBytes = "app.yaml", limit
@@ -197,7 +192,6 @@ func TestMaxBytesBoundary(t *testing.T) {
 			t.Fatal(limit, doc, err)
 		}
 	}
-	// The limit is applied while reading: an endless reader is cut off.
 	cfg := DefaultConfig()
 	cfg.Path, cfg.MaxBytes = "app.yaml", 1024
 	endless, _ := New(cfg, Dependencies{Reader: func(context.Context) (io.ReadCloser, error) { return io.NopCloser(zeros{}), nil }})
@@ -238,12 +232,10 @@ func TestDocuments(t *testing.T) {
 		rejected(t, text, "YAML root must be a mapping", "line 1")
 	}
 	rejected(t, "a: [1, 2\n", "invalid YAML")
-	// The library reports no line for a syntax error on the first line.
 	rejected(t, "a: b: c\n", "invalid YAML")
 	rejected(t, "x: 1\na: b: c\n", "invalid YAML", "line 2")
 	rejected(t, "a: *missing\n", "invalid YAML")
 	rejected(t, "a: \"\xff\"\n", "invalid YAML Unicode")
-	// UTF-16 is not accepted, although the library can read it.
 	rejected(t, "\xff\xfea\x00:\x00 \x001\x00\n\x00", "invalid YAML Unicode")
 }
 
@@ -263,11 +255,9 @@ func TestKeys(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	// A key reached through an alias to a string is a string key.
 	if doc := mustLoad(t, "name: &k region\nvalues:\n  *k : eu\n"); !reflect.DeepEqual(doc["values"], map[string]any{"region": "eu"}) {
 		t.Fatal(doc)
 	}
-	// Duplicates are reported with the full key path and the second position.
 	err := rejected(t, "server:\n  tls:\n    cert: one\n    key: k\n    cert: two\n", "duplicate YAML key", "line 5 column 5")
 	var ce *config.ConfigError
 	if errors.As(err, &ce); ce.Field != "server.tls.cert" {
@@ -277,7 +267,6 @@ func TestKeys(t *testing.T) {
 	rejected(t, "a: {x: 1, x: 2}\n", "duplicate YAML key")
 	rejected(t, "a: 1\n\"a\": 2\n", "duplicate YAML key")
 	rejected(t, "list:\n  - {k: 1}\n  - {k: 1, k: 2}\n", "duplicate YAML key", "list[1].k")
-	// Keys are compared exactly: case is not folded.
 	if doc := mustLoad(t, "Port: 1\nport: 2\n"); len(doc) != 2 {
 		t.Fatal(doc)
 	}
@@ -310,7 +299,6 @@ long: !<tag:yaml.org,2002:str> 7
 			t.Fatalf("%s: value leaked: %v", name, err)
 		}
 	}
-	// A tag that contradicts its content is refused, not coerced.
 	rejected(t, "a: !!int nope\n", "invalid YAML integer", "line 1")
 	rejected(t, "a: !!int 1.5\n", "invalid YAML integer")
 	rejected(t, "a: !!bool yes\n", "invalid YAML boolean")
@@ -320,27 +308,20 @@ long: !<tag:yaml.org,2002:str> 7
 
 func TestScalarResolution(t *testing.T) {
 	cases := map[string]any{
-		// Booleans: YAML 1.2 only.
 		"true": true, "True": true, "TRUE": true, "false": false, "False": false, "FALSE": false,
 		"yes": "yes", "no": "no", "on": "on", "off": "off", "Yes": "Yes", "NO": "NO", "y": "y", "n": "n", "tRuE": "tRuE",
-		// Nulls.
 		"~": nil, "null": nil, "Null": nil, "NULL": nil, "": nil, "nil": "nil", "NuLl": "NuLl",
-		// Integers, written back in decimal.
 		"0": json.Number("0"), "-0": json.Number("0"), "42": json.Number("42"), "-17": json.Number("-17"), "+5": json.Number("5"),
 		"0x1F": json.Number("31"), "0xff": json.Number("255"), "-0x10": json.Number("-16"), "0o17": json.Number("15"), "-0o17": json.Number("-15"),
 		"017": json.Number("15"), "0b1010": json.Number("10"), "-0b11": json.Number("-3"), "1_000_000": json.Number("1000000"),
 		"9223372036854775807": json.Number("9223372036854775807"), "-9223372036854775808": json.Number("-9223372036854775808"),
 		"18446744073709551615": json.Number("18446744073709551615"),
-		// Beyond 64 bits the library calls it a float; the digits survive.
 		"18446744073709551616": json.Number("18446744073709551616"), "123456789012345678901234567890": json.Number("123456789012345678901234567890"),
-		// Floats keep their digits.
 		"1.5": json.Number("1.5"), "-2.25": json.Number("-2.25"), ".5": json.Number("0.5"), "-.5": json.Number("-0.5"), "+.5": json.Number("0.5"),
 		"1.": json.Number("1"), "1e3": json.Number("1e3"), "1E3": json.Number("1e3"), "1.5e-3": json.Number("1.5e-3"), "1e+3": json.Number("1e3"),
 		"007.50": json.Number("7.50"), "08": json.Number("8"), "0.1000000000000000055511151231257827": json.Number("0.1000000000000000055511151231257827"),
-		"1_000.5": json.Number("1000.5"),
-		// Timestamps stay text.
+		"1_000.5":    json.Number("1000.5"),
 		"2001-12-14": "2001-12-14", "2001-12-14T21:59:43Z": "2001-12-14T21:59:43Z", "2001-12-14 21:59:43.10": "2001-12-14 21:59:43.10", "2026-1-2": "2026-1-2",
-		// Things that look special and are not.
 		"30s": "30s", "1h30m": "1h30m", "1:30": "1:30", "190:20:30": "190:20:30", "0x": "0x", "0xZZ": "0xZZ", "1.2.3": "1.2.3", "12abc": "12abc", "<<": "<<",
 		"\"8080\"": "8080", "'true'": "true", "\"null\"": "null", "\"~\"": "~", "'2001-12-14'": "2001-12-14", "\"0x1F\"": "0x1F", "''": "",
 	}
@@ -349,8 +330,6 @@ func TestScalarResolution(t *testing.T) {
 		if got := doc["v"]; !reflect.DeepEqual(got, want) {
 			t.Errorf("%s: got %#v, want %#v", text, got, want)
 		}
-		// The library agrees on the kind of every plain scalar: this
-		// source changes the representation, not the classification.
 		if strings.ContainsAny(text, "\"'") {
 			continue
 		}
@@ -370,12 +349,10 @@ func TestScalarResolution(t *testing.T) {
 	for _, text := range []string{".inf", "-.inf", "+.inf", ".Inf", ".INF", "-.INF", ".nan", ".NaN", ".NAN", "!!float .inf", "!!float .nan"} {
 		rejected(t, "v: "+text+"\n", "non-finite YAML number", "line 1 column 4")
 	}
-	// Block scalars are strings whatever they contain.
 	doc := mustLoad(t, "a: |\n  123\nb: >\n  true\n")
 	if doc["a"] != "123\n" || doc["b"] != "true\n" {
 		t.Fatal(doc)
 	}
-	// Every number this source emits is accepted by the config loader.
 	for text, want := range cases {
 		if number, ok := want.(json.Number); ok && !json.Valid([]byte(number)) {
 			t.Errorf("%s: %q is not a JSON number", text, number)
@@ -399,7 +376,6 @@ copy: *t
 	if !reflect.DeepEqual(doc["primary"], d) || !reflect.DeepEqual(doc["secondary"], d) || !reflect.DeepEqual(doc["ports"], []any{json.Number("8080"), json.Number("8080")}) || !reflect.DeepEqual(doc["copy"], []any{"a", "b"}) {
 		t.Fatalf("%#v", doc)
 	}
-	// Each use is its own copy: changing one does not change another.
 	doc["primary"].(map[string]any)["timeout"] = "changed"
 	if doc["secondary"].(map[string]any)["timeout"] != "30s" || doc["defaults"].(map[string]any)["timeout"] != "30s" {
 		t.Fatal("alias uses share a map")
@@ -418,8 +394,6 @@ copy: *t
 	}
 }
 
-// bomb builds the classic nested-alias document: each level is a list of
-// width references to the level below.
 func bomb(levels, width int) string {
 	var b strings.Builder
 	b.WriteString("l0: &l0 [x")
@@ -460,7 +434,6 @@ func count(v any) int {
 }
 
 func TestAliasExpansionLimit(t *testing.T) {
-	// Nine levels of ten is a billion leaves from under a kilobyte.
 	text := bomb(9, 10)
 	if len(text) > 1024 {
 		t.Fatal("fixture grew")
@@ -473,12 +446,10 @@ func TestAliasExpansionLimit(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > 5*time.Second {
 		t.Fatalf("the bomb took %v to refuse", elapsed)
 	}
-	// Under the limit the same shape is fine: 10^3 leaves.
 	small := mustLoad(t, bomb(3, 10))
 	if n := count(small); n > maxExpandedNodes || n < 1000 {
 		t.Fatal(n)
 	}
-	// The limit counts expanded nodes, so a merge bomb is caught as well.
 	var b strings.Builder
 	b.WriteString("m0: &m0 {a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7, h: 8}\n")
 	for level := 1; level <= 8; level++ {
@@ -491,7 +462,6 @@ func TestAliasExpansionLimit(t *testing.T) {
 	if _, err := load(t, b.String()); !errors.Is(err, config.ErrLimitExceeded) {
 		t.Fatal(err)
 	}
-	// A plain large document without aliases is bounded the same way.
 	flat := "list: [" + strings.Repeat("1, ", maxExpandedNodes) + "1]\n"
 	cfg := DefaultConfig()
 	cfg.Path, cfg.MaxBytes = "app.yaml", int64(len(flat))
@@ -524,32 +494,25 @@ nested:
   pool: {max: 9}
 `)
 	want := map[string]map[string]any{
-		// The explicit key wins although it comes before the merge.
 		"primary": {"host": "localhost", "port": json.Number("6000"), "pool": map[string]any{"min": json.Number("1"), "max": json.Number("4")}},
-		// In a list, the earlier map wins over the later one.
 		"replica": {"host": "replica.internal", "port": json.Number("5432"), "ssl": true, "pool": map[string]any{"min": json.Number("1"), "max": json.Number("4")}},
 		"inline":  {"a": json.Number("1"), "b": json.Number("3")},
-		// A merge is shallow: the explicit map replaces the merged one.
-		"nested": {"host": "localhost", "port": json.Number("5432"), "pool": map[string]any{"max": json.Number("9")}},
+		"nested":  {"host": "localhost", "port": json.Number("5432"), "pool": map[string]any{"max": json.Number("9")}},
 	}
 	for key, expected := range want {
 		if !reflect.DeepEqual(doc[key], expected) {
 			t.Errorf("%s: %#v", key, doc[key])
 		}
 	}
-	// A merge chain resolves through each level.
 	chain := mustLoad(t, "a: &a {x: 1, y: 1}\nb: &b {<<: *a, y: 2, z: 2}\nc: {<<: *b, z: 3}\n")
 	if !reflect.DeepEqual(chain["c"], map[string]any{"x": json.Number("1"), "y": json.Number("2"), "z": json.Number("3")}) {
 		t.Fatal(chain["c"])
 	}
-	// Two explicit keys that are equal are still an error next to a merge.
 	rejected(t, "base: &b {k: 1}\nchild:\n  <<: *b\n  k: 2\n  k: 3\n", "duplicate YAML key", "child.k", "line 5")
-	// Two merge keys in one map are a duplicate key like any other.
 	rejected(t, "a: &a {x: 1}\nb: &b {y: 1}\nc:\n  <<: *a\n  <<: *b\n", "duplicate YAML key", "line 5")
 	for _, text := range []string{"c:\n  <<: 5\n", "c:\n  <<: text\n", "c:\n  <<: [1, 2]\n", "n: &n 5\nc:\n  <<: *n\n", "a: &a {x: 1}\nc:\n  <<: [*a, [1]]\n", "c:\n  <<: ~\n"} {
 		rejected(t, text, "YAML merge value must be a mapping or a list of mappings", "line ")
 	}
-	// A duplicate inside a merged map is found through the merge.
 	rejected(t, "base: &b {k: 1, k: 2}\n", "duplicate YAML key")
 }
 
@@ -578,12 +541,10 @@ func TestErrorsNeverCarryValues(t *testing.T) {
 		if strings.Contains(err.Error(), secret) || strings.Contains(err.Error(), "hunter2") {
 			t.Fatalf("%s: value leaked: %v", name, err)
 		}
-		// The library gives no position for an unknown anchor.
 		if name != "unknown anchor" && !strings.Contains(err.Error(), "line ") {
 			t.Fatalf("%s: no line: %v", name, err)
 		}
 	}
-	// Position and path together, for a deep value.
 	err := rejected(t, "services:\n  - name: api\n    env:\n      TOKEN: !vault "+secret+"\n", "line 4 column 14")
 	var ce *config.ConfigError
 	if errors.As(err, &ce); ce.Field != "services[0].env.TOKEN" || ce.Reason != "YAML tag not allowed at line 4 column 14 from yaml:app.yaml" {
@@ -667,8 +628,6 @@ limits:
 	if !reflect.DeepEqual(a, b) || a.Port != 8080 || a.Timeout != 90*time.Second || a.Limits.Max != 9223372036854775807 || a.Labels["zone"] != "1" {
 		t.Fatalf("decoded values differ:\nyaml %+v\njson %+v", a, b)
 	}
-	// Both sources refuse the same mistakes when decoding: file text is
-	// not converted into numbers or booleans.
 	for yamlText, jsonValue := range map[string]string{"port: \"8080\"\n": `{"port":"8080"}`, "debug: \"true\"\n": `{"debug":"true"}`, "debug: yes\n": `{"debug":"yes"}`, "timeout: 30\n": `{"timeout":30}`} {
 		var y, j settings
 		errY, errJ := decode(t, &y, fromText(t, yamlText)), decode(t, &j, jsonText(t, jsonValue))
@@ -676,12 +635,10 @@ limits:
 			t.Fatalf("%q decoded: yaml %v, json %v", yamlText, errY, errJ)
 		}
 	}
-	// A hexadecimal or octal literal decodes as the decimal it denotes.
 	var hex settings
 	if err := decode(t, &hex, fromText(t, "port: 0x1F90\nlimits: {max: 0o17}\n")); err != nil || hex.Port != 8080 || hex.Limits.Max != 15 {
 		t.Fatal(hex, err)
 	}
-	// A date stays text and reaches a string field untouched.
 	var dated struct {
 		Since string `mapstructure:"since"`
 	}
@@ -697,8 +654,6 @@ func TestLayeringAndNull(t *testing.T) {
 	if err := decode(t, &got, base, override); err != nil {
 		t.Fatal(err)
 	}
-	// null removed "debug" and "labels.zone"; the map merged; the list
-	// was replaced.
 	if got.Name != "api" || got.Port != 9090 || got.Debug || !reflect.DeepEqual(got.Labels, map[string]string{"tier": "web", "team": "core"}) || !reflect.DeepEqual(got.Tags, []string{"c"}) {
 		t.Fatalf("%+v", got)
 	}

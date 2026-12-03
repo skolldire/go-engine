@@ -15,9 +15,6 @@ import (
 	jsonsource "github.com/skolldire/go-engine/config/json"
 )
 
-// wellFormed checks the value domain this source promises: string-keyed
-// maps, lists, strings, booleans, nil and valid JSON numbers. It returns
-// the number of nodes.
 func wellFormed(t *testing.T, v any) int {
 	n := 1
 	switch x := v.(type) {
@@ -59,7 +56,6 @@ func checkDocument(t *testing.T, text string) {
 	if n := wellFormed(t, map[string]any(doc)); n > 2*maxExpandedNodes {
 		t.Fatalf("document has %d nodes", n)
 	}
-	// Loading is deterministic.
 	again, err := source.Load(context.Background())
 	if err != nil || fmt.Sprint(again) != fmt.Sprint(doc) {
 		t.Fatalf("second load differs: %v", err)
@@ -154,8 +150,6 @@ func FuzzMergeKeys(f *testing.F) {
 		if len(first)+len(second)+len(explicit) > 96 {
 			return
 		}
-		// Each byte names a key (16 possible, so collisions are common) and
-		// the value records which map it came from.
 		keys := func(raw []byte, origin string) (map[string]string, string) {
 			seen := map[string]string{}
 			var b strings.Builder
@@ -224,7 +218,6 @@ func TestConcurrentLoads(t *testing.T) {
 	wg.Wait()
 }
 
-// The benchmarks load the same settings from YAML and from JSON.
 func benchContent() (yamlText, jsonText string) {
 	var y, j strings.Builder
 	j.WriteString("{")

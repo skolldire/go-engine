@@ -54,7 +54,6 @@ type Client[T any] struct {
 	payload   []byte
 	lastError error
 
-	// The poller owns these fields after Open returns.
 	token    *string
 	interval time.Duration
 	nextPoll time.Time
@@ -165,7 +164,6 @@ func (c *Client[T]) poll(ctx context.Context) error {
 		}
 		c.token = session.InitialConfigurationToken
 	}
-	// A token is single-use even when the outcome of sending it is unknown.
 	latest, err := core.Call(ctx, c.session, nil, "get latest configuration", c.cfg.Profile, func(ctx context.Context) (*appconfigdata.GetLatestConfigurationOutput, error) {
 		return c.native.GetLatestConfiguration(ctx, &appconfigdata.GetLatestConfigurationInput{
 			ConfigurationToken: c.token,

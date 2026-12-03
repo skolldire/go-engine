@@ -258,7 +258,6 @@ func (c *Client) confirmCompletedMultipart(ctx context.Context, upload Multipart
 	}
 	expected := base64.StdEncoding.EncodeToString(hash.Sum(nil))
 	actual := aws.ToString(got.ChecksumSHA256)
-	// Some endpoints include the number of parts as a suffix.
 	if actual != expected && actual != fmt.Sprintf("%s-%d", expected, len(parts)) {
 		return ErrUploadChecksumMismatch
 	}

@@ -74,8 +74,6 @@ func (s *Signer) Token(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		// SigV4 signs an empty path as "/". Serialize that path explicitly
-		// for PostgreSQL servers which require it in the token.
 		if query, ok := strings.CutPrefix(token, endpoint+"?"); ok {
 			token = endpoint + "/?" + query
 		}

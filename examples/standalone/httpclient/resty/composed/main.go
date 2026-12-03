@@ -23,8 +23,6 @@ type stock struct {
 	Qty int    `json:"qty"`
 }
 
-// classify retries what a GET may safely repeat. Both clients report a
-// non-2xx as *httpclient.StatusError, so one classifier serves either.
 func classify(err error) retry.Decision {
 	var status *httpclient.StatusError
 	if errors.As(err, &status) {
@@ -75,8 +73,6 @@ func run() error {
 	read := func(path string) client.Operation[stock] {
 		return func(ctx context.Context) (stock, error) {
 			var out stock
-			// resty buffers and closes the body, so each attempt is
-			// complete when this returns.
 			resp, err := c.R(ctx).SetResult(&out).Get(path)
 			if err != nil {
 				return stock{}, err

@@ -53,8 +53,6 @@ func (c *Client) Open(ctx context.Context, key string, span *ByteRange) (*Downlo
 		input.Range = &value
 	}
 	download, err := core.CallRead(ctx, c.session, c.deps.Wrap, "open object", key, func(attempt context.Context) (*Download, error) {
-		// The middleware context only controls opening the response. The stream
-		// keeps its own deadline and remains tied to the caller after that.
 		stream, cancel := context.WithTimeout(ctx, c.session.Timeout())
 		stop := context.AfterFunc(attempt, cancel)
 		out, err := c.native.GetObject(stream, input)

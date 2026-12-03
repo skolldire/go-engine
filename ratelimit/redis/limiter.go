@@ -20,7 +20,6 @@ var (
 	ErrInvalidCall = errors.New("invalid Redis rate limit request")
 )
 
-// Leave room for the Redis clock when adding credit to a Lua number.
 const maxBurstWindowMicros = 1 << 52
 
 //go:embed bucket.lua

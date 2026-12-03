@@ -27,15 +27,11 @@ type person struct {
 type tenantKey struct{}
 
 func run() error {
-	// Rules are injected into the instance. There is no global validator
-	// and no built-in "not_empty": a rule the application wants is one it
-	// registers, here under its own name.
 	v, err := playground.New(validation.DefaultConfig(), validation.Dependencies{Rules: map[string]validation.Rule{
 		"not_blank": func(_ context.Context, value any, _ string) bool {
 			text, ok := value.(string)
 			return ok && strings.TrimSpace(text) != ""
 		},
-		// A rule receives the context given to Struct.
 		"same_tenant": func(ctx context.Context, value any, _ string) bool {
 			return value == ctx.Value(tenantKey{})
 		},
@@ -43,7 +39,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	// A name that is already a built-in rule is refused at construction.
 	_, err = playground.New(validation.DefaultConfig(), validation.Dependencies{Rules: map[string]validation.Rule{
 		"email": func(context.Context, any, string) bool { return true },
 	}})
@@ -79,12 +74,10 @@ func run() error {
 			return fmt.Errorf("failure %d is %+v", i, failed[i])
 		}
 	}
-	// The password failed and is named; its value is nowhere in the error.
 	if text := err.Error(); strings.Contains(text, secret) || strings.Contains(text, "not-an-email") {
 		return errors.New("a field value reached the error text")
 	}
 
-	// A misuse of the API is a different error from a failed rule.
 	if err := v.Struct(ctx, "not a struct"); !errors.Is(err, validation.ErrInvalidCall) {
 		return fmt.Errorf("non-struct accepted: %w", err)
 	}

@@ -58,7 +58,6 @@ type dialector struct {
 	startup context.Context
 }
 
-// SetStartupContext supplies the caller's startup budget for GORM initialization.
 func (d *dialector) SetStartupContext(ctx context.Context) { d.startup = ctx }
 
 func (d *dialector) Initialize(db *gorm.DB) error {
@@ -69,7 +68,6 @@ func (d *dialector) Initialize(db *gorm.DB) error {
 	}
 	ctx, cancel := context.WithTimeout(parent, d.timeout)
 	defer cancel()
-	// The official dialect uses Background for its version probe.
 	d.Conn = initializationPool{DB: d.pool, ctx: ctx}
 	defer func() {
 		d.Conn = d.pool

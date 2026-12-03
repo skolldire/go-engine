@@ -32,8 +32,6 @@ func New(cfg Config) (*Mux, error) {
 	return &Mux{policy: p}, nil
 }
 
-// validateRoutes contains the sole recovery boundary for ServeMux registration:
-// it is a throwaway mux, never the live request dispatcher.
 func validateRoutes(routes []route) (err error) {
 	defer func() {
 		if recover() != nil {
