@@ -45,15 +45,27 @@ func (cfg Config) Validate() error {
 	return nil
 }
 
+// Dependencies supplies optional message context propagation.
+type Dependencies struct {
+	InjectHeaders  func(context.Context, map[string]string) map[string]string
+	ExtractHeaders func(context.Context, map[string]string) context.Context
+}
+
 // Client uses the caller's AWS session for one named stream.
 type Client struct {
 	session *core.Session
 	native  *sdk.Client
 	cfg     Config
+	deps    Dependencies
 }
 
 // New configures a stream without making network requests.
 func New(session *core.Session, cfg Config) (*Client, error) {
+	return NewWithDependencies(session, cfg, Dependencies{})
+}
+
+// NewWithDependencies configures a stream with optional propagation hooks.
+func NewWithDependencies(session *core.Session, cfg Config, deps Dependencies) (*Client, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
@@ -63,7 +75,7 @@ func New(session *core.Session, cfg Config) (*Client, error) {
 	if cfg.PollInterval == 0 {
 		cfg.PollInterval = DefaultConfig().PollInterval
 	}
-	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg}, nil
+	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg, deps: deps}, nil
 }
 
 // Raw exposes the SDK client for advanced operations, including provisioning.
@@ -77,6 +89,7 @@ type Record[T any] struct {
 	Key      string
 	Position Position
 	Value    T
+	Headers  map[string]string
 }
 
 // PublishJSON writes one record. Supply the previous position for the same key
@@ -89,8 +102,17 @@ func PublishJSON[T any](ctx context.Context, c *Client, key string, value T, aft
 		return Position{}, &ConfigError{Field: "after", Reason: "requires at most one previous record with a sequence"}
 	}
 	payload, err := json.Marshal(value)
-	if err != nil || bytes.Equal(payload, []byte("null")) || len(payload)+len(key) > 1<<20 {
+	if err != nil || bytes.Equal(payload, []byte("null")) {
 		return Position{}, &ConfigError{Field: "value", Reason: "must encode to non-null JSON and fit in 1 MiB with the key"}
+	}
+	if c.deps.InjectHeaders != nil && ctx != nil {
+		payload, err = encodeRecord(payload, c.deps.InjectHeaders(ctx, make(map[string]string)))
+		if err != nil {
+			return Position{}, err
+		}
+	}
+	if len(payload)+len(key) > 1<<20 {
+		return Position{}, &ConfigError{Field: "value", Reason: "record and partition key must fit in 1 MiB"}
 	}
 	input := &sdk.PutRecordInput{StreamName: aws.String(c.cfg.Name), PartitionKey: aws.String(key), Data: payload}
 	if len(after) == 1 {
@@ -155,7 +177,11 @@ func Consume[T any](ctx context.Context, c *Client, checkpoints CheckpointStore,
 				if err != nil {
 					return err
 				}
-				if err := handle(ctx, record); err != nil {
+				handlerCtx := ctx
+				if c.deps.ExtractHeaders != nil && len(record.Headers) > 0 {
+					handlerCtx = c.deps.ExtractHeaders(ctx, record.Headers)
+				}
+				if err := handle(handlerCtx, record); err != nil {
 					return err
 				}
 				if checkpoints != nil {
@@ -236,8 +262,10 @@ func (c *Client) openCursor(ctx context.Context, state *cursor) error {
 
 func decode[T any](payload []byte, key string, position Position) (Record[T], error) {
 	record := Record[T]{Key: key, Position: position}
-	if bytes.Equal(bytes.TrimSpace(payload), []byte("null")) || json.Unmarshal(payload, &record.Value) != nil {
+	body, headers, err := splitRecord(payload)
+	if err != nil || bytes.Equal(bytes.TrimSpace(body), []byte("null")) || json.Unmarshal(body, &record.Value) != nil {
 		return Record[T]{}, fmt.Errorf("%w at shard %s, sequence %s", ErrInvalidRecord, position.Shard, position.Sequence)
 	}
+	record.Headers = headers
 	return record, nil
 }

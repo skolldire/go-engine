@@ -57,3 +57,26 @@ func FuzzConfig(f *testing.F) {
 		}
 	})
 }
+
+func TestDetailPropagationValidation(t *testing.T) {
+	if _, err := injectDetail([]byte(`{"_go_engine_headers":"business data"}`), map[string]string{"traceparent": "parent"}); !errors.Is(err, core.ErrInvalidInput) {
+		t.Fatalf("reserved field error = %v", err)
+	}
+
+	type detail struct{ Quantity int }
+	_, value, err := DecodeDetail[detail](t.Context(), []byte(`{"quantity":3}`), nil)
+	if err != nil || value.Quantity != 3 {
+		t.Fatalf("plain detail = %+v, %v", value, err)
+	}
+	if _, _, err := DecodeDetail[detail](t.Context(), []byte(`{"_go_engine_headers":{"traceparent":42}}`), nil); !errors.Is(err, core.ErrInvalidInput) {
+		t.Fatalf("malformed carrier error = %v", err)
+	}
+}
+
+func FuzzDecodeDetail(f *testing.F) {
+	f.Add([]byte(`{"quantity":3}`))
+	f.Add([]byte(`{"quantity":3,"_go_engine_headers":{"traceparent":"parent"}}`))
+	f.Fuzz(func(t *testing.T, detail []byte) {
+		_, _, _ = DecodeDetail[struct{ Quantity int }](t.Context(), detail, nil)
+	})
+}

@@ -25,3 +25,5 @@ The identity needs `dynamodb:DescribeTable`, `dynamodb:DescribeStream`,
 `dynamodb:GetShardIterator` and `dynamodb:GetRecords`. See the
 [builder example](../../examples/assembled-app) for a persistent SQLite
 projection and checkpoints verified with AWS Emulator.
+
+For unit tests, use [`dynamodbstreamstest.Stream`](dynamodbstreamstest/fake.go) and supply callbacks for the operations under test.

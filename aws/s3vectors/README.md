@@ -19,3 +19,5 @@ The default is 10 hits and the adapter limit is 100.
 
 Filtering and returning metadata require GetVectors permission in addition to
 QueryVectors. Raw exposes the SDK for administration.
+
+For unit tests, use [`s3vectorstest.Index`](s3vectorstest/fake.go) and supply callbacks for the operations under test.

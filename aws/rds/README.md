@@ -21,3 +21,5 @@ the DB user.
 ## Behavior notes
 
 SigV4 signs an empty path as `/`. The generated token writes that path explicitly (`host:port/?...`), because some PostgreSQL servers require it in the token.
+
+For unit tests, use [`rdstest.Signer`](rdstest/fake.go) and supply callbacks for the operations under test.

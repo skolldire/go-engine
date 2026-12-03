@@ -83,7 +83,7 @@ engine/providers/aws/storage	github.com/skolldire/go-engine/engine/providers/aws
 engine/providers/aws/pubsub	github.com/skolldire/go-engine/engine/providers/aws/pubsub	composition	unreleased	-	production	aws/core,aws/pubsub,engine,config	-
 engine/providers/aws/secrets	github.com/skolldire/go-engine/engine/providers/aws/secrets	composition	unreleased	-	production	aws/core,aws/secrets,engine,config	-
 aws/appconfig	github.com/skolldire/go-engine/aws/appconfig	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/appconfigdata	-
-aws/kinesis	github.com/skolldire/go-engine/aws/kinesis	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kinesis	-
+aws/kinesis	github.com/skolldire/go-engine/aws/kinesis	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kinesis	aws
 aws/kms	github.com/skolldire/go-engine/aws/kms	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kms	-
 aws/textract	github.com/skolldire/go-engine/aws/textract	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/textract	-
 aws/rekognition	github.com/skolldire/go-engine/aws/rekognition	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/rekognition	-

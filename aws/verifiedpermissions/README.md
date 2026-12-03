@@ -16,3 +16,5 @@ Use IDs and attributes from verified identities and trusted application data.
 A Cedar denial returns `Deny, nil`. A service failure or policy evaluation
 error returns `Deny` and an error. The caller owns enforcement and provisioning
 of the policy store and policies. `Raw()` exposes the SDK for administrative use.
+
+For unit tests, use [`verifiedpermissionstest.Authorizer`](verifiedpermissionstest/fake.go) and supply callbacks for the operations under test.

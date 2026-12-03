@@ -17,3 +17,5 @@ Provision the domain and index separately. Use the domain's HTTPS data
 endpoint and a session with access to it. The client signs requests with SigV4
 and uses the session's credentials and timeout. Updating the same document ID
 replaces its source. Changes become searchable after the index refresh.
+
+For unit tests, use [`opensearchtest.Index`](opensearchtest/fake.go) and supply callbacks for the operations under test.

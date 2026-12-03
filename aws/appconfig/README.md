@@ -27,3 +27,5 @@ the repository root to exercise deployment and refresh with AWS Emulator.
 ## Behavior notes
 
 - A configuration token is used once. When `GetLatestConfiguration` fails, including a failure whose outcome is unknown, the token is discarded and the next refresh starts a new session.
+
+For unit tests, use [`appconfigtest.Config`](appconfigtest/fake.go) and supply callbacks for the operations under test.

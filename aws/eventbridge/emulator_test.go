@@ -16,6 +16,10 @@ import (
 	"github.com/skolldire/go-engine/aws/core"
 )
 
+type traceKey struct{}
+
+const testTraceparent = "00-12345678901234567890123456789012-1234567890123456-01"
+
 type orderCreated struct {
 	ID       string `json:"id"`
 	Quantity int    `json:"quantity"`
@@ -35,7 +39,10 @@ func TestEventBridgeToSQS(t *testing.T) {
 	name := fmt.Sprintf("go-engine-events-%d", time.Now().UnixNano())
 	cfg := DefaultConfig()
 	cfg.Bus, cfg.Source = name, "go-engine.orders"
-	client, err := New(session, cfg, Dependencies{})
+	client, err := New(session, cfg, Dependencies{InjectHeaders: func(_ context.Context, headers map[string]string) map[string]string {
+		headers["traceparent"] = testTraceparent
+		return headers
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,11 +120,17 @@ func TestEventBridgeToSQS(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, message := range out.Messages {
-			var received Envelope[orderCreated]
+			var received Envelope[json.RawMessage]
 			if err := json.Unmarshal([]byte(aws.ToString(message.Body)), &received); err != nil {
 				t.Fatal(err)
 			}
-			if received.ID != id || received.Source != cfg.Source || received.DetailType != detailType || received.Detail != want {
+			handlerCtx, detail, err := DecodeDetail[orderCreated](ctx, received.Detail, func(ctx context.Context, headers map[string]string) context.Context {
+				return context.WithValue(ctx, traceKey{}, headers["traceparent"])
+			})
+			if err != nil || detail != want || handlerCtx.Value(traceKey{}) != testTraceparent {
+				t.Fatalf("detail = %+v, err = %v", detail, err)
+			}
+			if received.ID != id || received.Source != cfg.Source || received.DetailType != detailType {
 				t.Fatalf("unexpected delivered event: %+v", received)
 			}
 			if _, err := queues.DeleteMessage(ctx, &sqs.DeleteMessageInput{QueueUrl: queue.QueueUrl, ReceiptHandle: message.ReceiptHandle}); err != nil {

@@ -17,3 +17,5 @@ Grant the application `sagemaker:InvokeEndpoint` for the configured endpoint.
 Endpoint deployment, model artifacts and execution roles are managed separately.
 The [builder example](../../examples/assembled-app) tests deployment and two
 predictions from a synthetic model in AWS Emulator.
+
+For unit tests, use [`sagemakertest.Predictor`](sagemakertest/fake.go) and supply callbacks for the operations under test.

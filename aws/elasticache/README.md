@@ -15,3 +15,5 @@ identity `elasticache:Connect` for both the cache and user.
 The [builder provider](../../engine/providers/aws/elasticache) signs on each
 Redis connection initialization. Tokens are credentials and must stay out of
 logs and static configuration.
+
+For unit tests, use [`elasticachetest.Signer`](elasticachetest/fake.go) and supply callbacks for the operations under test.

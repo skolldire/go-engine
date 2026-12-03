@@ -19,3 +19,5 @@ object. Use the source bucket's AWS region. The
 [builder example](../../examples/assembled-app) uploads and labels a PNG
 in AWS Emulator. The test verifies a composition label, rather than evaluating
 the accuracy of object detection in photographs.
+
+For unit tests, use [`rekognitiontest.Detector`](rekognitiontest/fake.go) and supply callbacks for the operations under test.

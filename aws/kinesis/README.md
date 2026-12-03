@@ -30,3 +30,10 @@ A deployment typically grants `kinesis:PutRecord`, `kinesis:ListShards`,
 See the [standalone examples](../../examples/standalone/aws/kinesis) and
 [builder example](../../examples/assembled-app). `make example-e2e` exercises
 typed publication, ordered consumption and replay with AWS Emulator.
+
+For unit tests, use [`kinesistest.Stream`](kinesistest/fake.go) and supply callbacks for the operations under test.
+
+Use `NewWithDependencies` with matching injection and extraction hooks to
+propagate trace context. `Consume` gives each handler the context and headers of
+its record. Only records with propagated headers use the reserved
+`_go_engine_kinesis_v1` JSON envelope. Plain JSON records are still readable.

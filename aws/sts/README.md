@@ -18,3 +18,5 @@ The default session name is `go-engine` and the default duration is one hour.
 Set `ExternalID` when the role trust policy requires it. The role and caller must
 have the applicable IAM permissions, and AWS enforces the session duration
 permitted by the role.
+
+For unit tests, use [`ststest.Assumer`](ststest/fake.go) and supply callbacks for the operations under test.
