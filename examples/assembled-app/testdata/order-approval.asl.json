@@ -1,0 +1,14 @@
+{
+  "StartAt": "ApproveOrder",
+  "States": {
+    "ApproveOrder": {
+      "Type": "Pass",
+      "Parameters": {
+        "sku.$": "$.sku",
+        "quantity.$": "$.quantity",
+        "approved": true
+      },
+      "End": true
+    }
+  }
+}

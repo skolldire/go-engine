@@ -1,0 +1,75 @@
+redis:
+  instances:
+    main:
+      keep: 'literal'
+memcached:
+  instances:
+    main:
+      keep: 'literal'
+mongodb:
+  instances:
+    main:
+      keep: 'literal'
+sql:
+  instances:
+    main:
+      keep: 'literal'
+gorm:
+  instances:
+    main:
+      keep: 'literal'
+kafka:
+  instances:
+    default:
+      brokers: [localhost]
+rabbitmq:
+  instances:
+    main:
+      keep: 'literal'
+grpc_client:
+  instances:
+    main:
+      keep: 'literal'
+grpc_server:
+  keep: 'literal'
+httpclient:
+  instances:
+    main:
+      keep: 'literal'
+aws:
+  session:
+    keep: 'literal'
+  storage:
+    instances:
+      main:
+        keep: 'literal'
+  queue:
+    instances:
+      main:
+        keep: 'literal'
+  pubsub:
+    instances:
+      main:
+        keep: 'literal'
+  mail:
+    instances:
+      main:
+        keep: 'literal'
+  secrets:
+    instances:
+      main:
+        keep: 'literal'
+  table:
+    instances:
+      main:
+        keep: 'literal'
+auth_jwt:
+  keep: 'literal'
+telemetry:
+  keep: 'literal'
+router:
+  keep: 'literal'
+logging:
+  keep: 'literal'
+health:
+  keep: 'literal'

@@ -18,8 +18,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          # Pin to the toolchain declared in go.mod for reproducible builds.
-          go-version-file: go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       # NOTE: no `go clean -modcache` here. It ran before actions/cache and
@@ -43,12 +42,14 @@ jobs:
           # non-reproducible gate.
           version: v2.14.0
           install-mode: binary
-          args: --timeout=10m ./...
+          # The root has only go.work, no module: linting runs per module below.
+          install-only: true
 
       - name: Lint every module
         run: |
-          for m in . aws messaging http database/sql database/sqlc database/redis database/mongodb database/memcached preset/full; do
+          modules=$(./scripts/modules.sh dirs)
+          for m in $modules; do
             echo "==> lint $m"
             # Tests are linted too; excluding them hid real findings in test code.
-            (cd "$m" && golangci-lint run --config "$GITHUB_WORKSPACE/.golangci.yml" --timeout=10m ./...)
+            (cd "$m" && go mod download && golangci-lint run --config "$GITHUB_WORKSPACE/.golangci.yml" --timeout=10m ./...)
           done

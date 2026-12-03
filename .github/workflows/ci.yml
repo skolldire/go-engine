@@ -24,18 +24,31 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          # Pin to the toolchain declared in go.mod for reproducible builds.
-          go-version-file: go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       # go.work binds the modules together, so a change to the core is compiled
       # against every family in the same run.
       - name: Build every module
         run: |
-          for m in . aws messaging http database/sql database/sqlc database/redis database/mongodb database/memcached preset/full; do (cd "$m" && go build ./...); done
+          modules=$(./scripts/modules.sh dirs)
+          for m in $modules; do (cd "$m" && go build ./...); done
+
+      # Offline checks run GOWORK=off and need each module's own build list cached.
+      - name: Download module dependencies
+        run: ./scripts/modules.sh download
+
+      # Fuzz targets are discovered, not listed (D41). On a pull request the
+      # base branch is the baseline, so removing a target fails here instead of
+      # silently shrinking the fuzz campaign.
+      - name: Fetch the base branch for the fuzz baseline
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
 
       - name: Check architectural constraints
-        run: make lint-arch && make lint-docs
+        env:
+          FUZZ_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: make catalog-check && make lint-arch && make lint-docs && make check-all-modules
 
       # Catches a submodule requiring a core version that was never published.
       # Nothing else can: go.work and the replace directives make it build fine
@@ -60,7 +73,7 @@ jobs:
 
       - name: Coverage (core module)
         run: |
-          go test -race -covermode=atomic -coverprofile=coverage.out ./...
+          go test -race -covermode=atomic -coverprofile=coverage.out ./engine/...
           go tool cover -func=coverage.out
 
       - name: Check Coverage File
@@ -89,12 +102,15 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       - name: Run govulncheck
+        env:
+          GOTOOLCHAIN: local
         run: |
-          for m in . aws messaging http database/sql database/sqlc database/redis database/mongodb database/memcached preset/full; do
+          modules=$(./scripts/modules.sh dirs)
+          for m in $modules; do
             echo "==> govulncheck $m"
             (cd "$m" && go run golang.org/x/vuln/cmd/govulncheck@${{ env.GOVULNCHECK_VERSION }} ./...)
           done

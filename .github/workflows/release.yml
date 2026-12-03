@@ -38,10 +38,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          # Follow the floor declared in go.mod rather than whatever "stable"
-          # happens to be: a release must be built with the version consumers
-          # are told they need.
-          go-version-file: go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       - name: Cache Go modules
@@ -53,6 +50,9 @@ jobs:
           key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
           restore-keys: |
             ${{ runner.os }}-go-
+
+      - name: Download module dependencies
+        run: ./scripts/modules.sh download
 
       - name: Run Tests
         run: make test
@@ -84,7 +84,7 @@ jobs:
             exit 1
           fi
 
-          echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "Creating release for tag: $TAG_NAME"
 
       # Tagging happens in version.yml, which pushes every module's tag

@@ -1,0 +1,14 @@
+module example.com/engine-minimal
+
+go 1.27.0
+
+require github.com/skolldire/go-engine/engine v0.0.0
+
+require (
+	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
+	github.com/skolldire/go-engine/config v0.0.0 // indirect
+)
+
+replace github.com/skolldire/go-engine/config => ../../../../config
+
+replace github.com/skolldire/go-engine/engine => ../../../../engine

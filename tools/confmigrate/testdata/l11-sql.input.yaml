@@ -1,0 +1,8 @@
+sqlc_clients:
+  main:
+    driver: mariadb
+    max_open_connections: 4
+    max_idle_connections: 2
+    conn_max_lifetime: 5m
+    conn_max_idle_time: 0s
+    timeout: 30s

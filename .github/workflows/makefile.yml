@@ -16,7 +16,8 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
-        go-version-file: go.mod
+        go-version: '1.27.x'
+        check-latest: true
 
     - name: Install dependencies
       run: |
@@ -24,9 +25,14 @@ jobs:
           sudo apt-get update && sudo apt-get install -y make
         fi
 
+    # Offline checks run GOWORK=off and need each module's own build list cached.
+    - name: Download module dependencies
+      run: ./scripts/modules.sh download
+
     - name: Run Makefile
       run: make all
 
     - name: Build every module
       run: |
-        for m in . aws messaging http database/sql database/sqlc database/redis database/mongodb database/memcached preset/full; do (cd "$m" && go build ./...); done
+        modules=$(./scripts/modules.sh dirs)
+        for m in $modules; do (cd "$m" && go mod download && go build ./...); done

@@ -8,6 +8,55 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Experimental (not released)
+
+- D59 / L11: explicit SQL pools and transactions, PostgreSQL/MySQL/MariaDB/SQLite adapters, injected pgx configuration, SQL configuration conversion and independent real-engine qualification.
+
+- D57 (L10/L10b/L10c): named configuration instances and Snapshot.Keys, structural confmigrate, identifier migration guides and evidence checker, public API documentation with scoped lint, and bounded JWT fuzz minimization.
+
+- L8 D58 version2 candidate: explicit httpapi assembly, separate operational server, single-use Run/RunListeners and memory HTTP example without engine. Router adds ServerConfig.Validate and drains admitted connections on Accept failure; not published.
+
+- L5 D54/D55 candidates, closing wave 2: `validation` for structs with injected rules, no global validator and errors without values; `config/yaml`, a strict YAML source for `config` with bounded alias expansion and exact numbers, independent of Viper; not released.
+
+- L4 D53 candidates: stdlib `httpclient` for a single origin with bounded transport, response size limit, whole-request timeout and explicit redirects, plus the optional `httpclient/resty` adapter with resty retry off; resilience and observability composed from outside, independent consumers; not released.
+
+- L3 D52 candidate: provider-neutral asymmetric auth/jwt verifier, explicit claims, bounded coalesced JWKS refresh and safe HTTP middleware with JSON claim copies (D52.3), independent consumers and validated error boundaries; not released.
+
+- L2 D51/D51.1/D51.2 candidates: stdlib neutral router with explicit host/proxy/CORS policy and server, optional chi adapter, and separate health/pprof/metrics operations handler; not released.
+
+- Independent router/errors candidate (D49): caller classification, safe Problem Details JSON, explicit request IDs and observable write failures; not released.
+
+- Independent health candidate (D47): frozen bounded registry, persistent execution slots, private diagnostic causes and local PanicError/Goexit recovery; endpoints and drivers remain outside the module.
+- Independent utilities candidate (D48): pure profile/text/collections/pointers, explicit scope input, rune-safe truncation and stdlib migration map; not released.
+- Independent client/otel candidate (D46): API-only logical spans, one duration histogram, explicit failure policy and SDK harness; generic composed-only external dependency declarations.
+- Independent telemetry/otel candidate (D45): native API providers, explicit sampling/limits, transferred lifecycle and revised native environment Resource merge; not released.
+- D43 approved corrections: consumer-side resilience interfaces and ErrRejected, additive circuitbreaker.Run, isolated integration/config comparison harnesses, restored master docs and a single logging clock.
+- D44 approved policy: slog is the library standard; logging/logrus leaves the plan and unreleased/independent Logrus declarations/graphs are rejected.
+
+- Independent client/logging candidate (D42): generic completion middleware, backend-neutral Logger, optional duration and independent consumers; not released.
+
+- Independent logging candidate: stdlib slog, explicit writer, structural redaction and D41 limits, offline consumers and reproducible verification; not released.
+
+- Add D40 module catalog, generic verification and catalog-derived CI/release planning. Unapproved tools remain unreleased; coordinated version stays v0.30.0.
+
+- Add independent resilience candidate, approved D39 and closed D32; see resilience/RELEASE_NOTES.md.
+
+- Add independent ratelimit candidate with approved D38; see ratelimit/RELEASE_NOTES.md.
+
+- Add independent circuitbreaker candidate with approved D37; see circuitbreaker/RELEASE_NOTES.md.
+
+- Add independent retry candidate with approved D36 semantics; see retry/RELEASE_NOTES.md.
+- Experimental standalone client candidate: generic I/O middleware composition, D35 validation, stdlib-only consumers and evidence; legacy BaseClient unchanged, no release.
+
+- D34 revised config candidate: strict mapstructure/v2 v2.5.0, env.Resolver, independent config/viper with Viper v1.21.0, accepted native limitations and comparative engine validation; not released.
+
+- Independent config candidate: JSON/env sources, bounded immutable snapshots, atomic strict decoding, injected reference resolution, standalone consumers and autocontained validation (D34); not released.
+
+- Complete the standalone concurrency candidate: fixed workers, atomic count/weight/key admission, Job/Future tracking, keyed FIFO with round-robin, explicit key failure policies, drain/cancel shutdown, weighted batches and FIFO weighted limiter. No external dependencies, including tests.
+- Break the unpublished streaming prototype signatures: StreamConfig/StreamResult, From returning an error, BatchConfig plus weight, and LimiterConfig/Acquire(ctx, weight).
+- Add unit/race/fuzz/lifecycle/composition tests and offline minimal/composed consumers. Freeze/deprecate task_executor without changing its runtime behavior; document removal in the migration release.
+- Proposed version: concurrency/v1.0.0. Stable acceptance remains pending E6 (manifest and authorization) and E7 (consumer against a real tag); no tag is created by this change.
+
 ### Removed
 - Removed duplicate files with ` 2` and ` 3` suffixes introduced during integration; duplicate Go declarations prevented compilation.
 - **`pkg/app` and `pkg/config/viper` (BREAKING)**: deleted outright, with no deprecation window. `app.NewAppBuilder()` and the 39 `Engine` getters are replaced by `engine.New(ctx, opts...)` and `engine.Get[T]` / the per-provider `From` helpers. `pkg/app/build` went with them (it was dead API).
@@ -28,6 +77,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - **GO-2026-6348** (heap exhaustion via HTTP/2 DATA frame fragmentation in gRPC): fixed by `google.golang.org/grpc` v1.84.0.
 
 ### Added
+- Independent `concurrency` module with no dependencies: bounded worker pools, composable channel pipelines, fan-out/fan-in, timed batches and a shared context-aware limiter. CI verifies an external consumer with the workspace and network disabled. Task cancellation is cooperative and never detaches running work.
 - **`database/sqlc` module**: a `database/sql` client for [sqlc](https://sqlc.dev)-generated code, for the projects where GORM is more machinery than the problem needs. `sqlcdb.Client` satisfies the `DBTX` interface sqlc emits, so the generated `New(db)` takes it directly and every query gets the framework's timeout, logging and health check. It resolves no external dependency beyond the core — it is its own module precisely so that choosing it does not link GORM anyway. `sqlcdb.InTx(ctx, client, queries.WithTx, fn)` runs generated queries in a transaction with rollback on error and on panic; `Tx`/`TxWithOptions` take the raw `*sql.Tx`.
 - **`sqlc` provider** (`database/sqlc/provider/sqlc`): reads `sqlc_clients`, registers as `sqlc:<instance>` and contributes a health check. Unlike the GORM provider nothing is injected in Go — the driver is a name in the YAML backed by a blank import (`_ "github.com/jackc/pgx/v5/stdlib"`), with `WithConnector` for credentials a DSN cannot carry. The two SQL providers use different sections and different component names, so an application chooses one when it assembles the engine, or registers both.
 - **Cognito group management** (`aws/pkg/clients/cognito`): `Service.AddUserToGroup(ctx, username, group)`, `RemoveUserFromGroup(ctx, username, group)` and `ListGroupsForUser(ctx, username)`. They map `AdminAddUserToGroup` / `AdminRemoveUserFromGroup` / `AdminListGroupsForUser` (paginated) and read `UserPoolID` from the client `Config`. Consumers no longer need a direct dependency on the AWS SDK to assign roles.

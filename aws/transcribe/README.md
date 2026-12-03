@@ -1,0 +1,18 @@
+# Amazon Transcribe
+
+Start a batch transcription from an existing S3 object and inspect its state.
+
+```go
+client, err := transcribe.New(session, transcribe.Config{InputBucket: input, OutputBucket: output}, transcribe.Dependencies{})
+if err != nil { return err }
+job, err := client.Start(ctx, transcribe.StartRequest{ID: "voice-1", InputKey: "audio/voice.wav", Format: transcribe.WAV})
+```
+
+Call `Status(ctx, job.ID)` to read the typed state. A completed job started
+with this configuration has its JSON at `transcripts/<id>.json` in
+`OutputBucket()`. Read it using your S3 client and pass the bytes to
+`DecodeTranscript` to obtain the job ID and text. The decoder accepts an
+explicit empty transcript and rejects a missing transcript field.
+
+Provision both buckets and configure permissions before use. The default
+language is `en-US`. The application controls storage and when to poll.

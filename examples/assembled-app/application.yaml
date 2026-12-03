@@ -1,0 +1,134 @@
+application:
+  sql: orders
+  redis: cache
+  queue: orders
+  inbox_queue: order-inbox
+  function: quote
+  appconfig: approval-policy
+  kinesis: order-changes
+  kms: order-notes
+  textract: invoices
+  rekognition: images
+  bedrock: support
+  # s3vectors: support-cases
+  # support_embeddings: support-embeddings
+  comprehend: support
+  sagemaker: escalation
+  firehose: order-archive
+  dynamodbstreams: orders
+  workflow: order-approval
+  eventbridge: order-events
+  scheduler: order-reminders
+  telemetry: api
+# support_grouping:
+#   max_distance: 0.7
+http:
+  router:
+    allowed_hosts: [localhost, 127.0.0.1]
+  operations_router:
+    allowed_hosts: [localhost, 127.0.0.1]
+  operations_server:
+    listen: "127.0.0.1:8081"
+  server:
+    listen: "127.0.0.1:8080"
+sql:
+  instances:
+    orders:
+      path: "orders.db"
+redis:
+  instances:
+    cache:
+      password: "${secret:assembled-app/redis-password}"
+      tls:
+        enabled: false
+aws:
+  session:
+    region: us-east-1
+    endpoint: "https://127.0.0.1:9297"
+  queue:
+    instances:
+      orders: {}
+      order-inbox: {}
+  function:
+    instances:
+      quote:
+        max_payload_bytes: 65536
+  dynamodbstreams:
+    instances:
+      orders:
+        table: assembled-app-orders
+  firehose:
+    instances:
+      order-archive:
+        stream_name: order-archive
+  sagemaker:
+    instances:
+      escalation:
+        endpoint_name: support-escalation
+  comprehend:
+    instances:
+      support:
+        language: en
+  bedrock:
+    instances:
+      support:
+        model_id: amazon.nova-lite-v1:0
+      support-embeddings:
+        model_id: amazon.titan-embed-text-v2:0
+        embedding_dimensions: 256
+  # s3vectors:
+  #   instances:
+  #     support-cases:
+  #       bucket: support-vectors
+  #       index: cases
+  #       dimension: 256
+  rekognition:
+    instances:
+      images:
+        bucket: assembled-app-images
+  textract:
+    instances:
+      invoices:
+        bucket: assembled-app-invoices
+  kms:
+    instances:
+      order-notes:
+        alias: alias/order-notes
+  kinesis:
+    instances:
+      order-changes:
+        name: order-changes
+  appconfig:
+    instances:
+      approval-policy:
+        application: orders
+        environment: local
+        profile: approval-policy
+  stepfunctions:
+    instances:
+      order-approval:
+        state_machine_arn: "arn:aws:states:us-east-1:123456789012:stateMachine:order-approval"
+  eventbridge:
+    instances:
+      order-events:
+        bus: orders
+        source: assembled-app.orders
+  scheduler:
+    instances:
+      order-reminders:
+        queue_arn: "arn:aws:sqs:us-east-1:123456789012:orders"
+        role_arn: "arn:aws:iam::123456789012:role/order-reminders"
+telemetry:
+  instances:
+    api:
+      service_name: assembled-app
+parameter_store:
+  queue: /assembled-app/queue-name
+  inbox_queue: /assembled-app/inbox-queue-name
+  redis_host: /assembled-app/redis-host
+  function: /assembled-app/quote-function
+# Order quota requires application.verified_permissions and order_authentication.
+# order_rate_limit:
+#   namespace: orders-api
+#   refill_interval: 1s
+#   burst: 10

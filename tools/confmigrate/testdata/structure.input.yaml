@@ -1,0 +1,9 @@
+# retained configuration
+redis_clients:
+  - cache: &cache
+      host: 'localhost'
+  - sessions:
+      host: cache.local
+log:
+  level: info
+unknown: *cache

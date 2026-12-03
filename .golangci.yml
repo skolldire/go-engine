@@ -11,20 +11,30 @@ linters:
     - staticcheck
     - ineffassign
     - unused
+    - revive
     # gosec and errorlint were enabled after the 2026-08 audit remediation
     # (docs/plan-auditoria-2026-08.md, phase B). Production code is clean; the
     # exclusions below cover patterns that are only ever findings in tests.
     - gosec
     - errorlint
 
-  # revive was evaluated and removed: golangci-lint v2.12.2 does not respect
-  # enable-all-rules: false — default rules (exported, package-comments,
-  # unused-parameter) trigger on ~50 pre-existing symbols making CI unusable.
-  # Revisit when the project adopts a godoc-first policy or upgrades the linter.
-  # Tracked as item D1 in docs/plan-auditoria-2026-08.md.
+  settings:
+    revive:
+      enable-default-rules: false
+      rules:
+        - name: exported
+          arguments: [disableStutteringCheck]
+        - name: package-comments
 
   exclusions:
     rules:
+      # Exclude the fixed legacy layout, rather than maintaining an allowlist
+      # of new modules: future catalog modules inherit these rules automatically.
+      # Nested modules are separate Go boundaries; no new module lives in pkg/.
+      - path: "^(pkg/|provider/|preset/|example/|scripts/|aws/(pkg|provider|preset|testutil)/|messaging/(pkg|provider|preset|testutil)/|http/(pkg|provider|preset|testutil)/|database/(sql|sqlc|redis|mongodb|memcached)/(pkg|provider|preset|testutil)/)"
+        linters: [revive]
+      - path: "(^harness/|^examples/standalone/|(^|/)integration/)"
+        linters: [revive]
       - path: "_test\\.go"
         linters:
           - errcheck

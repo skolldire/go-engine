@@ -1,0 +1,11 @@
+sql:
+  instances:
+    main:
+      flavor: mariadb
+      backend: mysql
+      pool:
+        max_open: 4
+        max_idle: 2
+        max_lifetime: 5m
+        max_idle_time: 0s
+        operation_timeout: 30s

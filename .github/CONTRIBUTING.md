@@ -69,7 +69,7 @@ cd database/redis && go test ./...
 |---|---|
 | `make lint-arch` | the core importing an adapter, which is what the whole split exists to prevent |
 | `make check-modules` | a module requiring a version a consumer cannot resolve — invisible locally, because `go.work` satisfies it |
-| `make smoke` | the published import graph failing outside the repo |
+| `make smoke` | the assembled consumer failing outside the workspace at the exact Go minimum |
 | `make example` | a change that compiles but makes an application awkward to build |
 | `make coverage-check` | critical packages dropping below 80% |
 
@@ -282,7 +282,7 @@ Add the constructor in `pkg/health/checkers.go` and tests in `health_test.go`.
 Only if it is absolutely necessary and has no alternative in the stdlib. Discuss it in the issue before adding it.
 
 **How do I test a client that requires real AWS?**
-Use local interfaces (see `redisPinger`, `sqlPinger`) so tests can use mocks. Integration tests against real AWS (LocalStack) can be added as tests with `//go:build integration`.
+Use local interfaces (see `redisPinger`, `sqlPinger`) so tests can use mocks. Integration tests against AWS Emulator can be added as tests with `//go:build integration`.
 
 **What if CI fails on the linter but the code works?**
 The linter is a requirement. Fix the warnings before requesting review — we do not use `//nolint` except in justified cases with a comment explaining why.
