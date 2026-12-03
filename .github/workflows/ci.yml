@@ -32,7 +32,11 @@ jobs:
       - name: Build every module
         run: |
           modules=$(./scripts/modules.sh dirs)
-          for m in $modules; do (cd "$m" && go mod download && go build ./...); done
+          for m in $modules; do (cd "$m" && go build ./...); done
+
+      # Offline checks run GOWORK=off and need each module's own build list cached.
+      - name: Download module dependencies
+        run: ./scripts/modules.sh download
 
       # Fuzz targets are discovered, not listed (D41). On a pull request the
       # base branch is the baseline, so removing a target fails here instead of

@@ -51,6 +51,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-go-
 
+      - name: Download module dependencies
+        run: ./scripts/modules.sh download
+
       - name: Run Tests
         run: make test
 

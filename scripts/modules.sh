@@ -129,11 +129,14 @@ case "$command" in
   [[ $# == 2 ]] || exit 2;schema;index=$(column "$2");records | awk -F '\t' -v d="$1" -v c="$index" '$1==d{print $c;found=1} END{exit !found}' ;;
  resolve)
   [[ $# == 1 ]] || exit 2;schema;records | awk -F '\t' -v n="$1" '{name=$1;gsub(/\//,"-",name);if(name==n){print $1;found=1}}END{exit !found}' ;;
+ download)
+  # Offline checks run GOWORK=off, whose build lists differ from go.work's: warm each tracked module's own.
+  git ls-files -- go.mod '*/go.mod' | grep -v '/testdata/' | while read -r mod;do (cd "$(dirname "$mod")" && GOWORK=off go mod download) || { echo "download failed: $mod" >&2;exit 1; };done ;;
  validate)validate ;;
  lint-lists)lint_lists ;;
  table)
   schema;records | awk -F '\t' 'BEGIN{print "| Directory | Module | Kind | Track | Version | Checks | Deps | Emulator |";print "|---|---|---|---|---|---|---|---|"}{printf "| %s | %s | %s | %s | %s | %s | %s | %s |\n",$1,$2,$3,$4,$5,$6,$7,$8}' ;;
  matrix)
   schema;records | awk -F '\t' 'BEGIN{printf "{\"include\":["}{name=$1;gsub(/\//,"-",name);printf "%s{\"dir\":\"%s\",\"name\":\"%s\"}",sep,$1,name;sep=","}END{print "]}"}' ;;
- *)echo 'usage: modules.sh dirs|get|override|consumer-deps|resolve|validate|table|matrix|lint-lists' >&2;exit 2 ;;
+ *)echo 'usage: modules.sh dirs|get|override|consumer-deps|resolve|download|validate|table|matrix|lint-lists' >&2;exit 2 ;;
 esac

@@ -25,6 +25,10 @@ jobs:
           sudo apt-get update && sudo apt-get install -y make
         fi
 
+    # Offline checks run GOWORK=off and need each module's own build list cached.
+    - name: Download module dependencies
+      run: ./scripts/modules.sh download
+
     - name: Run Makefile
       run: make all
 
