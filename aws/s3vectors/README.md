@@ -12,7 +12,9 @@ hits, err := cases.Query(ctx, s3vectors.Query{Values: queryVector, TopK: 5, Equa
 Provision the vector bucket and index before use. Keep `Dimension` equal to
 the index dimension. The application supplies the embeddings and defines a
 metadata struct or map with JSON field names. `Put` replaces a vector by key.
-`Query` returns the service's ranking, distances, and decoded metadata.
+`GetMetadata` reads metadata by vector key and returns `core.ErrNotFound`
+when the key is missing. `Query` returns the service's ranking, distances,
+and decoded metadata.
 The default is 10 hits and the adapter limit is 100.
 
 Filtering and returning metadata require GetVectors permission in addition to

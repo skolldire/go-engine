@@ -1,8 +1,13 @@
 package main
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"math"
 
+	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/aws/s3vectors"
 	"github.com/skolldire/go-engine/config"
 )
@@ -49,4 +54,25 @@ func groupSupportCases(hits []s3vectors.Hit[supportCaseMetadata], maxDistance fl
 		}
 	}
 	return group
+}
+
+func supportCaseGroupID(ctx context.Context, index *s3vectors.Client[supportCaseMetadata], vector s3vectors.Vector[supportCaseMetadata], maxDistance float64) (string, error) {
+	existing, err := index.GetMetadata(ctx, vector.Key)
+	if err != nil && !errors.Is(err, core.ErrNotFound) {
+		return "", err
+	}
+	if existing.GroupID != "" {
+		return existing.GroupID, nil
+	}
+	hits, err := index.Query(ctx, s3vectors.Query{Values: vector.Values, TopK: 100})
+	if err != nil {
+		return "", err
+	}
+	for _, hit := range hits {
+		if hit.Metadata.GroupID != "" && float64(hit.Distance) <= maxDistance {
+			return hit.Metadata.GroupID, nil
+		}
+	}
+	seed := sha256.Sum256([]byte(vector.Key))
+	return "group-" + hex.EncodeToString(seed[:]), nil
 }

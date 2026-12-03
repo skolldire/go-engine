@@ -17,6 +17,7 @@ import (
 
 type supportCaseMetadata struct {
 	Category string `json:"category" validate:"required,max=80"`
+	GroupID  string `json:"group_id,omitempty"`
 	Title    string `json:"title" validate:"required,max=200"`
 }
 
@@ -66,17 +67,30 @@ func supportVectorRoutes(client *s3vectors.Client[supportCaseMetadata], embed fu
 	routes := []httpapi.Route{
 		{Method: http.MethodPut, Pattern: "/support/cases/{id}/vector", Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var input supportVectorInput
-			if err := decodeRequest(w, r, validator, &input); err != nil {
+			if err := decodeRequest(w, r, validator, &input); err != nil || input.Metadata.GroupID != "" {
 				http.Error(w, "invalid support vector", http.StatusBadRequest)
 				return
 			}
 			values, err := supportVectorValues(r.Context(), input.Values, input.Text, embed)
-			if err == nil {
-				err = client.Put(r.Context(), s3vectors.Vector[supportCaseMetadata]{Key: r.PathValue("id"), Values: values, Metadata: input.Metadata})
-			}
 			if err != nil {
 				writeSupportVectorError(w, err)
 				return
+			}
+			vector := s3vectors.Vector[supportCaseMetadata]{Key: r.PathValue("id"), Values: values, Metadata: input.Metadata}
+			if maxDistance != nil {
+				groupID, err := supportCaseGroupID(r.Context(), client, vector, *maxDistance)
+				if err != nil {
+					writeSupportVectorError(w, err)
+					return
+				}
+				vector.Metadata.GroupID = groupID
+			}
+			if err := client.Put(r.Context(), vector); err != nil {
+				writeSupportVectorError(w, err)
+				return
+			}
+			if vector.Metadata.GroupID != "" {
+				w.Header().Set("X-Support-Group-ID", vector.Metadata.GroupID)
 			}
 			w.WriteHeader(http.StatusNoContent)
 		})},

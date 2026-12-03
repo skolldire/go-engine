@@ -113,10 +113,17 @@ func (c *Client[M]) vector(values []float32) (types.VectorData, error) {
 	return &types.VectorDataMemberFloat32{Value: values}, nil
 }
 
+func validateVectorKey(key string) error {
+	if key == "" || len(key) > 1024 || !utf8.ValidString(key) {
+		return &ConfigError{Field: "key", Reason: "must contain 1 to 1024 bytes of valid UTF-8"}
+	}
+	return nil
+}
+
 // Put inserts or replaces a vector by key.
 func (c *Client[M]) Put(ctx context.Context, vector Vector[M]) error {
-	if vector.Key == "" || len(vector.Key) > 1024 || !utf8.ValidString(vector.Key) {
-		return &ConfigError{Field: "key", Reason: "must contain 1 to 1024 bytes of valid UTF-8"}
+	if err := validateVectorKey(vector.Key); err != nil {
+		return err
 	}
 	values, err := c.vector(vector.Values)
 	if err != nil {
@@ -133,6 +140,44 @@ func (c *Client[M]) Put(ctx context.Context, vector Vector[M]) error {
 		})
 	})
 	return err
+}
+
+// GetMetadata reads a vector's metadata by key or returns core.ErrNotFound.
+func (c *Client[M]) GetMetadata(ctx context.Context, key string) (M, error) {
+	var zero M
+	if err := validateVectorKey(key); err != nil {
+		return zero, err
+	}
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "get vector metadata", c.cfg.Index, func(ctx context.Context) (M, error) {
+		out, err := c.native.GetVectors(ctx, &sdk.GetVectorsInput{
+			VectorBucketName: aws.String(c.cfg.Bucket), IndexName: aws.String(c.cfg.Index),
+			Keys: []string{key}, ReturnMetadata: true,
+		})
+		if err != nil {
+			return zero, err
+		}
+		for _, item := range out.Vectors {
+			if aws.ToString(item.Key) == key {
+				return decodeMetadata[M](item.Metadata)
+			}
+		}
+		return zero, core.ErrNotFound
+	})
+}
+
+func decodeMetadata[M any](data document.Interface) (M, error) {
+	var metadata M
+	if data == nil {
+		return metadata, nil
+	}
+	raw, err := data.MarshalSmithyDocument()
+	if err != nil {
+		return metadata, fmt.Errorf("read vector metadata: %w", err)
+	}
+	if err := json.Unmarshal(raw, &metadata); err != nil {
+		return metadata, fmt.Errorf("decode vector metadata: %w", err)
+	}
+	return metadata, nil
 }
 
 func encodeMetadata(value any) (document.Interface, error) {
@@ -221,17 +266,11 @@ func (c *Client[M]) hits(ctx context.Context, input sdk.QueryVectorsInput, limit
 			if key == "" || item.Distance == nil || !finite(*item.Distance) {
 				return nil, errors.New("S3 Vectors hit is missing its key or distance")
 			}
-			hit := Hit[M]{Key: key, Distance: *item.Distance}
-			if item.Metadata != nil {
-				raw, err := item.Metadata.MarshalSmithyDocument()
-				if err != nil {
-					return nil, fmt.Errorf("read vector metadata: %w", err)
-				}
-				if err := json.Unmarshal(raw, &hit.Metadata); err != nil {
-					return nil, fmt.Errorf("decode vector metadata: %w", err)
-				}
+			metadata, err := decodeMetadata[M](item.Metadata)
+			if err != nil {
+				return nil, err
 			}
-			hits = append(hits, hit)
+			hits = append(hits, Hit[M]{Key: key, Distance: *item.Distance, Metadata: metadata})
 			if len(hits) == limit {
 				return hits, nil
 			}

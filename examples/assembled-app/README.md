@@ -491,13 +491,18 @@ support_grouping:
   max_distance: 0.7
 ```
 
-Send `POST /support/cases/group` with
-`{"text":"duplicate payment","top_k":10}`. The handler embeds the text,
-retrieves its nearest candidates, and returns them in two lists. `similar`
-contains cases at or below the threshold; `separate` contains candidates above
-it. The threshold uses the index's distance metric. Results are relative to
-the query and limited by `top_k`; the endpoint assigns no persistent group IDs.
-An optional `category` filters candidates before grouping.
+When a case is indexed, the application keeps its saved `group_id`, reuses the
+group of the closest candidate within the threshold, or creates an ID from
+the case key. The ID is stored in the vector metadata and returned in
+`X-Support-Group-ID`. Reindexing the same key preserves its group even when
+its text changes. Group selection and indexing are separate S3 operations,
+so concurrent first writes for related cases can start separate groups.
+
+`POST /support/cases/group` with `{"text":"duplicate payment","top_k":10}`
+returns `similar` candidates at or below the threshold and `separate`
+candidates above it. This view is relative to the query, independent of
+the saved group IDs. The threshold uses the index's distance metric, and
+`category` can filter the candidates.
 
 ### Order updates over AppSync Events
 

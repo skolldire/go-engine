@@ -121,15 +121,22 @@ aws:
 		app.Handler().ServeHTTP(response, req)
 		return response
 	}
-	for _, item := range []struct{ key, text, category string }{
-		{"duplicate", "Duplicate payment", "billing"},
-		{"charged", "Charged twice", "billing"},
-		{"delivery", "Delayed delivery", "shipping"},
-	} {
-		body := fmt.Sprintf(`{"text":%q,"metadata":{"title":%q,"category":%q}}`, item.text, item.text, item.category)
-		if res := request(http.MethodPut, "/support/cases/"+item.key+"/vector", body); res.Code != http.StatusNoContent {
-			t.Fatalf("index %s: HTTP %d %s", item.key, res.Code, res.Body)
+	put := func(key, text, category string) string {
+		t.Helper()
+		body := fmt.Sprintf(`{"text":%q,"metadata":{"title":%q,"category":%q}}`, text, text, category)
+		res := request(http.MethodPut, "/support/cases/"+key+"/vector", body)
+		if res.Code != http.StatusNoContent {
+			t.Fatalf("index %s: HTTP %d %s", key, res.Code, res.Body)
 		}
+		return res.Header().Get("X-Support-Group-ID")
+	}
+	billing := put("duplicate", "Duplicate payment", "billing")
+	if got := put("charged", "Charged twice", "billing"); billing == "" || got != billing {
+		t.Fatalf("related cases got groups %q and %q", billing, got)
+	}
+	shipping := put("delivery", "Delayed delivery", "shipping")
+	if shipping == "" || shipping == billing {
+		t.Fatalf("distinct cases got groups %q and %q", billing, shipping)
 	}
 	search := func(body string) []s3vectors.Hit[supportCaseMetadata] {
 		t.Helper()
@@ -179,6 +186,21 @@ aws:
 		if !slices.Equal(keys(result.Similar), grouping.similar) || !slices.Equal(keys(result.Separate), grouping.separate) {
 			t.Fatalf("grouping for %q: similar=%v separate=%v", grouping.text, keys(result.Similar), keys(result.Separate))
 		}
+	}
+
+	if got := put("charged", "Delayed delivery", "billing"); got != billing {
+		t.Fatalf("reindex changed the group from %q to %q", billing, got)
+	}
+	if got := put("delivery", "Delayed delivery", "shipping"); got != shipping {
+		t.Fatalf("reindex changed the group from %q to %q", shipping, got)
+	}
+	hits = search(`{"text":"Delayed delivery","top_k":10}`)
+	stored := make(map[string]string, len(hits))
+	for _, hit := range hits {
+		stored[hit.Key] = hit.Metadata.GroupID
+	}
+	if len(hits) != 3 || stored["duplicate"] != billing || stored["charged"] != billing || stored["delivery"] != shipping {
+		t.Fatalf("unexpected stored groups after reindexing: %+v", hits)
 	}
 
 }
