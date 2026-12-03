@@ -131,7 +131,8 @@ case "$command" in
   [[ $# == 1 ]] || exit 2;schema;records | awk -F '\t' -v n="$1" '{name=$1;gsub(/\//,"-",name);if(name==n){print $1;found=1}}END{exit !found}' ;;
  download)
   # Offline checks run GOWORK=off, whose build lists differ from go.work's: warm each tracked module's own.
-  git ls-files -- go.mod '*/go.mod' | grep -v '/testdata/' | while read -r mod;do (cd "$(dirname "$mod")" && GOWORK=off go mod download) || { echo "download failed: $mod" >&2;exit 1; };done ;;
+  # go mod download fetches only what builds; list -m all also caches the whole graph the boundary check walks.
+  git ls-files -- go.mod '*/go.mod' | grep -v '/testdata/' | while read -r mod;do (cd "$(dirname "$mod")" && GOWORK=off go mod download && GOWORK=off go list -m all >/dev/null) || { echo "download failed: $mod" >&2;exit 1; };done ;;
  validate)validate ;;
  lint-lists)lint_lists ;;
  table)
