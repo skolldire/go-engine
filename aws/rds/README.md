@@ -17,3 +17,7 @@ It plugs the signer into the connection pool and requires full TLS
 verification. Enable IAM database authentication, grant the PostgreSQL role
 `rds_iam`, and grant the application's AWS identity `rds-db:connect` for
 the DB user.
+
+## Behavior notes
+
+SigV4 signs an empty path as `/`. The generated token writes that path explicitly (`host:port/?...`), because some PostgreSQL servers require it in the token.

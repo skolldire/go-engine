@@ -44,3 +44,7 @@ serve again. Enable reflection explicitly in registration if appropriate.
 
 Standalone minimal and composed examples are under
 `examples/standalone/rpc/grpc` in the repository.
+
+## Behavior notes
+
+Native server options can make `Stop` wait for user handlers. The caller's shutdown deadline is applied independently of the native drain. Concurrent callers share one drain, and each of them observes its own deadline.

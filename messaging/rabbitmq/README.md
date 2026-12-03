@@ -30,9 +30,13 @@ cancellation before settlement the broker can redeliver an outstanding record.
 policy in the application composition. `Dependencies.TLS` customizes an
 `amqps` connection.
 
-Run the real broker test with `L15_RABBITMQ_URL=... go test -race ./...`.
+Run the real broker test with `GO_ENGINE_TEST_RABBITMQ_URL=... go test -race ./...`.
 The test creates temporary queues and exercises mandatory routing and DLQ.
 
 ## Trace propagation
 
 Set `Dependencies.InjectHeaders` and `ExtractHeaders` to propagate context through AMQP headers.
+
+## Behavior notes
+
+A synchronous AMQP request can still receive its response after the caller cancels. When the context is cancelled mid-request, the connection is closed and the next operation dials a new one instead of reusing that protocol stream.

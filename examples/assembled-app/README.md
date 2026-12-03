@@ -622,3 +622,9 @@ Use the same namespace, quota and Redis instance on every replica. The
 verified JWT's `organization` claim selects the bucket. Each request uses one
 token. The API returns `429` with `Retry-After` in whole seconds when a tenant
 runs out of tokens, or `503` if Redis cannot check the quota.
+
+## Behavior notes
+
+- An order that already exists without an ownership row is denied to every caller. Give it an owner through an explicit backfill.
+- The search projection always writes the current canonical order, so retrying an older event cannot regress it. The DynamoDB stream projection assigns the same value when the last uncheckpointed record is delivered again.
+- The application runs HTTP and the background event workers within one lifetime.

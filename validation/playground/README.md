@@ -113,4 +113,18 @@ func classify(err error) routererrors.Problem {
 
 The response body then carries `"detail": "email: email; password: min"`. `router/errors` bounds the detail with `MaxDetailsBytes`; a request with very many failures is truncated there.
 
+## Implementation notes
+
+- The validator is built with `WithRequiredStructEnabled`. Without it, `required` on a nested struct value is silently ignored.
+- Custom rules are registered in sorted name order, so the reported rule is the same on every run.
+- A rule name uses a conservative alphabet, a subset of what the library allows, so it can never contain a character the tag syntax gives meaning to.
+- The library cannot tell whether it already knows a name, and registering over a built-in replaces it without notice. `New` therefore tries each name on a throwaway value and accepts it only when the library answers "undefined".
+- A panic raised by a custom rule belongs to the application and propagates unchanged. A panic raised by the library on a tag misuse becomes an error. Two known messages, built only from the tag and the field name, are passed on because they say what to fix; any other message is replaced, since it cannot be shown to be free of field values.
+- Slices, arrays and maps passed to `Struct` are validated element by element.
+
+## Examples
+
+- `examples/standalone/validation/playground/minimal`: rules are injected into the instance. There is no global validator and no built-in `not_empty`, so the application registers the rule it wants. A rule receives the context given to `Struct`, a built-in name is refused at construction, a failed field is named without its value, and API misuse is a different error from a failed rule.
+- `examples/standalone/validation/playground/composed`: `validation.Errors` becomes a 422 whose detail lists paths and rules. `ErrInvalidCall` and anything else is a server-side mistake. `validation` knows nothing about HTTP, and the response cannot contain a value because the error never had one.
+
 See [MIGRATION](MIGRATION.md), [RELEASE_NOTES](RELEASE_NOTES.md) and the independent consumers under `examples/standalone/validation`. The proposed v0.1.0 is unapproved and unreleased; this is not published stability.

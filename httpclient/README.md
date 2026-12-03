@@ -131,4 +131,19 @@ Known limitation: a classifier can read `Retry-After` from `StatusError.Response
 
 For per-request spans or metrics at the HTTP layer, inject an instrumenting transport through `WrapTransport`.
 
+## Implementation notes
+
+- The guarding `RoundTripper` is the outermost layer, so neither `WrapTransport` nor code holding only `HTTPClient()` can bypass the origin rule, the size limit or the deadline.
+- `http.Client.Timeout` is not used. It keeps its timer until `Close` even after EOF and needs a goroutine per request for a transport it does not recognize. The module's own request context is released as soon as the body ends.
+- The first hop fixes the deadline and the request context carries it through the redirect chain, so following redirects never extends the budget.
+- The size limit asks for one byte past `MaxResponseBytes`, which tells a body of exactly the limit from a longer one without a second read. Once returned, `ErrResponseTooLarge` is sticky: later reads never turn it into EOF.
+- Closing a body closes first and releases the request context second, so a connection that `Close` could return to the pool is not discarded.
+- `101 Switching Protocols` and `CONNECT` bodies are exempt from the limit: they are also the write side of the connection.
+- Origins are compared without IDNA or trailing-dot folding, and path containment is checked on the decoded path, so `%2e%2e` is refused like `..`.
+
+## Examples
+
+- `examples/standalone/httpclient/minimal` states the two limits that have no safe default, sends a replayable body under `BaseURL`, turns a non-2xx into a `StatusError` that names only the code, shows an oversized body failing instead of being cut short, and shows another origin refused before any connection.
+- `examples/standalone/httpclient/composed` logs one logical call once outside and retries it inside. Each attempt builds its request, so it gets a fresh body and context, and closes the body on every path. The client holds a single connection, so a leaked body would time the next attempt out. The classifier retries a `GET` after a 503 and a `PUT` with its whole body again. It does not replay a `POST` without an `Idempotency-Key`, replays one that carries a key, and hands a `POST` that got a 500 back for reconciliation.
+
 See [MIGRATION](MIGRATION.md), [RELEASE_NOTES](RELEASE_NOTES.md) and the independent consumers under `examples/standalone/httpclient`. The proposed v0.1.0 is unapproved and unreleased; this is not published stability.

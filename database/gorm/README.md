@@ -29,3 +29,7 @@ A caller-supplied dialect controls any additional initialization I/O.
 Dialects for [PostgreSQL](postgres/README.md), [MySQL and MariaDB](mysql/README.md)
 and [SQLite](sqlite/README.md) live in independent modules. See the
 [standalone SQLite example](../../examples/standalone/database/gorm/composed).
+
+## Behavior notes
+
+The official MySQL and SQLite dialects run their version probe with `context.Background`. These adapters pass the caller's startup context instead, so initialization stays within the startup budget, and dialects with their own setup queries can use the same deadline.

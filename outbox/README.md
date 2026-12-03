@@ -52,3 +52,7 @@ acknowledges in SQL, so consumers must tolerate re-delivery.
 ## Trace propagation
 
 Inject the trace context into `Event.Headers` before appending the event. SQL stores persist these headers with the body. The publisher extracts the stored context and forwards the carrier using the destination transport.
+
+## Behavior notes
+
+The worker computes each claim's lease end from local monotonic time, which gives a conservative request budget. The store independently fences every write against database time, so clock skew between the worker and the database cannot extend a lease.

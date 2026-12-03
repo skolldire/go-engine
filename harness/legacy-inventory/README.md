@@ -33,3 +33,12 @@ Run `GOWORK=off go run . aws-api ../..` from this module to check the
 compiler's exported types of the new AWS modules. The checker permits SDK
 types through a Raw method and checks aliases, type arguments and nested
 exported members.
+
+## How the inventory is built
+
+- "Legacy" is derived from the catalog, not kept by hand: the modules on the coordinated track plus the example application. Nested modules are separate boundaries and are never descended into, which keeps the new standalone modules out of the inventory.
+- Each row is one exported identifier: constants, variables, types, functions, and methods of exported types (named `Type.Method`). An identifier declared in two files under different build tags is listed once.
+- The documentation column is the first sentence of the declaration's comment (a spec's own comment before its group's), kept on one line and bounded in length. Tabs and pipes are replaced because the output is both TSV and a Markdown table cell.
+- A failed write is reported, so a closed pipe cannot produce a silently truncated inventory.
+- The check compares the matrix with the inventory in both directions and counts rows per status. A matrix row starts with the identifier in backticks and carries its status in the fourth cell. Rows whose identifier starts with `cap:` are capabilities and have no declaration to compare against.
+- The catalog and the matrix are read through filesystems rooted at the repository and at the matrix directory, so no path built from their data can escape them.

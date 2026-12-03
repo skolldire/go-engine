@@ -113,4 +113,21 @@ Both read YAML into `config`. Choose by what you need:
 
 Use `config/yaml` for new configuration: it is strict, keeps keys as written and adds one small dependency. Use `config/viper` when you need TOML, or compatibility with files and key-casing behavior that already depend on Viper.
 
+## Implementation notes
+
+- Input must be UTF-8. The parser could read UTF-16, but a configuration file in another encoding is far more likely a mistake than a choice, so it is refused.
+- The YAML parser processes untrusted input. A panic inside it is recovered and returned as an error, so loading configuration cannot take the process down.
+- A document that holds only null (`---`, `~`, or comments around nothing) carries no settings, like an empty file.
+- A syntax error keeps the line the parser reports and drops the parser's message, which can quote the offending text.
+- The size limit is enforced while reading, so an endless reader is cut off instead of being measured afterwards.
+- An alias that points back into its own anchor is refused. `<<` in value position is ordinary text.
+- Explicit keys are applied first and merge keys after, so an explicit key wins wherever `<<` appears in the map. In a list of merged maps, the earlier map wins.
+- Plain scalars that the parser would read as timestamps stay text; the target type interprets them when a section is decoded.
+- Integers written in hexadecimal, octal, binary, with signs or digit separators are written back in decimal. Floats keep their digits and only change syntax: `.5` becomes `0.5`, `1.` becomes `1`, `+1e3` becomes `1e3` and `007.5` becomes `7.5`. An integer beyond 64 bits keeps its digits.
+
+## Examples
+
+- `examples/standalone/config/yaml/minimal`: a block reached through an anchor is declared like any other setting, because unknown keys are rejected. Only the first file must exist. A duplicate key is an error that names the position and the key path, never the value, and a quoted number stays text.
+- `examples/standalone/config/yaml/composed`: `config` never validates business rules; the application does. Well-formed YAML with values that break those rules fails with an error naming the setting by its path.
+
 See [MIGRATION](MIGRATION.md), [RELEASE_NOTES](RELEASE_NOTES.md) and the independent consumers under `examples/standalone/config/yaml`. The proposed v0.1.0 is unapproved and unreleased; this is not published stability.
