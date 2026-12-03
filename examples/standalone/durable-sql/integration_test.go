@@ -44,7 +44,7 @@ type dialect struct {
 func TestDurableSQL(t *testing.T) {
 	for _, d := range []dialect{
 		{
-			name: "postgres", driver: "pgx", dsnEnv: "L13_POSTGRES_DSN",
+			name: "postgres", driver: "pgx", dsnEnv: "GO_ENGINE_TEST_POSTGRES_DSN",
 			idem: func(tx atomic.DBTX) (idemStore, error) {
 				cfg := idempg.DefaultConfig()
 				cfg.Retention = time.Hour
@@ -68,7 +68,7 @@ func TestDurableSQL(t *testing.T) {
 			},
 		},
 		{
-			name: "mysql", driver: "mysql", dsnEnv: "L13_MYSQL_DSN",
+			name: "mysql", driver: "mysql", dsnEnv: "GO_ENGINE_TEST_MYSQL_DSN",
 			idem: func(tx atomic.DBTX) (idemStore, error) {
 				cfg := idemmysql.DefaultConfig()
 				cfg.Retention = time.Hour
@@ -95,7 +95,7 @@ func TestDurableSQL(t *testing.T) {
 		t.Run(d.name, func(t *testing.T) {
 			dsn := os.Getenv(d.dsnEnv)
 			if dsn == "" {
-				t.Skip("requires explicit disposable SQL test database")
+				t.Skipf("set %s to connect to a disposable SQL test database", d.dsnEnv)
 			}
 			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 			defer cancel()

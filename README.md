@@ -146,6 +146,9 @@ Import paths below are relative to `github.com/skolldire/go-engine/`.
 | AWS services | `aws/core` for the shared session, then the service module, such as `aws/storage`, `aws/table` or `aws/secrets` |
 | Assembling everything from YAML | `engine`, `engine/providers/*`, and `presets/aws` or `presets/full` |
 
+For typed AI responses, use the [LLM port](llm/README.md) and select the
+[OpenAI-compatible provider](llm/openai/README.md) or [Bedrock provider](llm/bedrock/README.md) at assembly.
+
 ## Composing modules
 
 Base modules know nothing about each other. Cross-cutting behavior is added by

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/skolldire/go-engine/aws/appconfig"
-	"github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/aws/firehose"
 	"github.com/skolldire/go-engine/aws/function"
 	"github.com/skolldire/go-engine/aws/opensearch"
@@ -27,7 +26,6 @@ import (
 	redis "github.com/skolldire/go-engine/database/redis/native"
 	"github.com/skolldire/go-engine/engine"
 	policyprovider "github.com/skolldire/go-engine/engine/providers/aws/appconfig"
-	supportprovider "github.com/skolldire/go-engine/engine/providers/aws/bedrock"
 	sentimentprovider "github.com/skolldire/go-engine/engine/providers/aws/comprehend"
 	changeprovider "github.com/skolldire/go-engine/engine/providers/aws/dynamodbstreams"
 	cacheprovider "github.com/skolldire/go-engine/engine/providers/aws/elasticache"
@@ -156,15 +154,10 @@ func open(ctx context.Context, local config.Source, stack *engine.Stack, telemet
 	predictions := predictionRoute(validator, func(ctx context.Context, input predictionInput) (predictionResult, error) {
 		return sagemaker.InvokeJSON[predictionInput, predictionResult](ctx, modelEndpoint, input)
 	})
-	supportModel, err := supportprovider.Open(ctx, settings, session, supportprovider.Config{Instance: cfg.Bedrock})
+	support, err := openSupportRoute(ctx, settings, session, cfg.SupportLLM, validator)
 	if err != nil {
 		return nil, err
 	}
-	support := supportRoute(validator, func(ctx context.Context, message string) (supportClassification, error) {
-		return bedrock.ConverseJSON(ctx, supportModel, bedrock.Request[supportClassification]{
-			System: supportInstructions, Prompt: message, Schema: []byte(supportSchema), Validate: validateSupportClassification,
-		})
-	})
 	orderArchive, err := archiveprovider.Open(ctx, settings, session, archiveprovider.Config{Instance: cfg.Firehose})
 	if err != nil {
 		return nil, err
@@ -300,7 +293,7 @@ type applicationSettings struct {
 	SageMaker           string `mapstructure:"sagemaker" validate:"required"`
 	Comprehend          string `mapstructure:"comprehend" validate:"required"`
 	Rekognition         string `mapstructure:"rekognition" validate:"required"`
-	Bedrock             string `mapstructure:"bedrock" validate:"required"`
+	Bedrock             string `mapstructure:"bedrock"`
 	Textract            string `mapstructure:"textract" validate:"required"`
 	KMS                 string `mapstructure:"kms" validate:"required"`
 	Kinesis             string `mapstructure:"kinesis" validate:"required"`
@@ -314,6 +307,8 @@ type applicationSettings struct {
 	EventBridge         string `json:"eventbridge" mapstructure:"eventbridge" validate:"required"`
 	Scheduler           string `json:"scheduler" mapstructure:"scheduler" validate:"required"`
 	Telemetry           string `json:"telemetry" mapstructure:"telemetry" validate:"required"`
+
+	SupportLLM supportLLMSelection `mapstructure:"support_llm"`
 }
 
 type appConfig struct {
@@ -331,9 +326,10 @@ type appConfig struct {
 	SageMaker           string
 	Comprehend          string
 	full.Config
-	Function, Workflow, EventBridge, Scheduler             string
-	InboxQueue, AppConfig, Kinesis, KMS, Textract, Bedrock string
-	Rekognition                                            string
+	Function, Workflow, EventBridge, Scheduler    string
+	InboxQueue, AppConfig, Kinesis, KMS, Textract string
+	SupportLLM                                    supportLLMSelection
+	Rekognition                                   string
 }
 
 var functionName = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
@@ -361,7 +357,12 @@ func applicationConfig(ctx context.Context, snapshot *config.Snapshot, validator
 	cfg.Function, cfg.Workflow = selected.Function, selected.Workflow
 	cfg.EventBridge, cfg.Scheduler = selected.EventBridge, selected.Scheduler
 	cfg.InboxQueue, cfg.AppConfig, cfg.Kinesis = selected.InboxQueue, selected.AppConfig, selected.Kinesis
-	cfg.KMS, cfg.Textract, cfg.Bedrock = selected.KMS, selected.Textract, selected.Bedrock
+	cfg.KMS, cfg.Textract = selected.KMS, selected.Textract
+	supportLLM, err := selectSupportLLM(selected.SupportLLM, selected.Bedrock)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.SupportLLM = supportLLM
 	cfg.Rekognition, cfg.Comprehend = selected.Rekognition, selected.Comprehend
 	cfg.SageMaker, cfg.Firehose = selected.SageMaker, selected.Firehose
 	cfg.DynamoDBStreams = selected.DynamoDBStreams

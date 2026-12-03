@@ -141,7 +141,9 @@ application:
   kms: notes
   textract: invoices
   rekognition: images
-  bedrock: support
+  support_llm:
+    provider: bedrock
+    instance: support
   comprehend: support
   sagemaker: escalation
   firehose: archive
@@ -308,6 +310,15 @@ parameter_store:
   function: %q
 `, workflowName, eventsInstance, remindersInstance, testOrderIssuer, testOrderAudience, jwksURL, roleBucket, dbPath, port, "${secret:"+secretName+"}", voiceBucket, transcriptBucket, "http://"+orderEventAPI.httpHost, supportBucket, storeID, searchEndpoint, uploadRole, endpoint, dynamoTable, archiveName, endpointName, imageBucket, invoiceBucket, noteAlias, streamName, aws.ToString(policy.application), aws.ToString(policy.environment), aws.ToString(policy.profile), workflowName, workflowARN,
 		eventsInstance, bus, remindersInstance, queueARN, roleARN, queueParameter, inboxParameter, redisParameter, functionParameter)
+	if ollama := os.Getenv("GO_ENGINE_TEST_OLLAMA_ENDPOINT"); ollama != "" {
+		t.Log("using Ollama for support classification")
+		model := os.Getenv("GO_ENGINE_TEST_OLLAMA_MODEL")
+		if model == "" {
+			t.Fatal("set GO_ENGINE_TEST_OLLAMA_MODEL to the installed model")
+		}
+		text = strings.Replace(text, "    provider: bedrock", "    provider: openai", 1)
+		text += fmt.Sprintf("\nllm:\n  openai:\n    instances:\n      support:\n        endpoint: %q\n        model: %q\n", ollama, model)
+	}
 	file := viper.DefaultConfig()
 	file.Files = []string{"application.yaml"}
 	source, err := viper.New(file, viper.Dependencies{FS: fstest.MapFS{"application.yaml": {Data: []byte(text)}}})
@@ -826,7 +837,7 @@ func TestShippedApplicationSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, field := range []string{"sql.instances.orders.path", "http.server.listen", "telemetry.instances.api.service_name", "parameter_store.queue", "parameter_store.redis_host", "parameter_store.function", "application.workflow", "application.appconfig", "application.kinesis", "application.kms", "application.textract", "application.rekognition", "aws.rekognition.instances.images.bucket", "application.bedrock", "application.comprehend", "application.sagemaker", "application.firehose", "application.dynamodbstreams", "aws.dynamodbstreams.instances.orders.table", "aws.firehose.instances.order-archive.stream_name", "aws.sagemaker.instances.escalation.endpoint_name", "aws.comprehend.instances.support.language", "aws.bedrock.instances.support.model_id", "aws.textract.instances.invoices.bucket", "aws.kms.instances.order-notes.alias", "aws.kinesis.instances.order-changes.name", "aws.appconfig.instances.approval-policy.profile", "aws.stepfunctions.instances.order-approval.state_machine_arn",
+	for _, field := range []string{"sql.instances.orders.path", "http.server.listen", "telemetry.instances.api.service_name", "parameter_store.queue", "parameter_store.redis_host", "parameter_store.function", "application.workflow", "application.appconfig", "application.kinesis", "application.kms", "application.textract", "application.rekognition", "aws.rekognition.instances.images.bucket", "application.support_llm.provider", "application.support_llm.instance", "application.comprehend", "application.sagemaker", "application.firehose", "application.dynamodbstreams", "aws.dynamodbstreams.instances.orders.table", "aws.firehose.instances.order-archive.stream_name", "aws.sagemaker.instances.escalation.endpoint_name", "aws.comprehend.instances.support.language", "aws.bedrock.instances.support.model_id", "aws.textract.instances.invoices.bucket", "aws.kms.instances.order-notes.alias", "aws.kinesis.instances.order-changes.name", "aws.appconfig.instances.approval-policy.profile", "aws.stepfunctions.instances.order-approval.state_machine_arn",
 		"application.eventbridge", "aws.eventbridge.instances.order-events.bus", "application.scheduler", "aws.scheduler.instances.order-reminders.queue_arn",
 		"application.inbox_queue", "parameter_store.inbox_queue"} {
 		if !snapshot.Has(field) {

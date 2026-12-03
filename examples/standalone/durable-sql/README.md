@@ -10,14 +10,14 @@ The suite needs disposable databases. **It drops and recreates the `idempotency_
 
 | Dialect | Driver | Variable |
 |---|---|---|
-| PostgreSQL | `pgx` | `L13_POSTGRES_DSN` |
-| MySQL | `go-sql-driver/mysql` | `L13_MYSQL_DSN` |
+| PostgreSQL | `pgx` | `GO_ENGINE_TEST_POSTGRES_DSN` |
+| MySQL | `go-sql-driver/mysql` | `GO_ENGINE_TEST_MYSQL_DSN` |
 
 ```bash
 cd examples/standalone/durable-sql
-L13_POSTGRES_DSN='postgres://user:pass@127.0.0.1:5432/scratch' \
-L13_MYSQL_DSN='user:pass@tcp(127.0.0.1:3306)/scratch' \
-go test -count=1 ./...
+GO_ENGINE_TEST_POSTGRES_DSN='postgres://user:pass@127.0.0.1:5432/scratch' \
+GO_ENGINE_TEST_MYSQL_DSN='user:pass@tcp(127.0.0.1:3306)/scratch' \
+GOWORK=off go test -race -count=1 ./...
 ```
 
 The schemas are read from the modules themselves (`idempotency/<dialect>/schema.sql`, `inbox/<dialect>/schema.sql` and `outbox/<dialect>/schema.sql`), so the test always applies the DDL that ships with them. Every dialect gets a 30-second budget.

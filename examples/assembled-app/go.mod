@@ -213,6 +213,9 @@ require (
 	github.com/skolldire/go-engine/idempotency/sqlite v0.0.0
 	github.com/skolldire/go-engine/inbox v0.0.0
 	github.com/skolldire/go-engine/inbox/sqlite v0.0.0
+	github.com/skolldire/go-engine/llm v0.0.0
+	github.com/skolldire/go-engine/llm/bedrock v0.0.0
+	github.com/skolldire/go-engine/llm/openai v0.0.0
 	github.com/skolldire/go-engine/outbox v0.0.0
 	github.com/skolldire/go-engine/outbox/sqlite v0.0.0
 	github.com/skolldire/go-engine/presets/aws v0.0.0
@@ -344,3 +347,9 @@ replace github.com/skolldire/go-engine/engine/providers/aws/location/routes => .
 require github.com/skolldire/go-engine/ratelimit/redis v0.0.0
 
 replace github.com/skolldire/go-engine/ratelimit/redis => ../../ratelimit/redis
+
+replace github.com/skolldire/go-engine/llm => ../../llm
+
+replace github.com/skolldire/go-engine/llm/bedrock => ../../llm/bedrock
+
+replace github.com/skolldire/go-engine/llm/openai => ../../llm/openai
