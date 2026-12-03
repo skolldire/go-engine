@@ -208,7 +208,7 @@ func open(ctx context.Context, local config.Source, stack *engine.Stack, telemet
 	if err != nil {
 		return nil, err
 	}
-	supportVectors, err := openSupportVectorRoutes(ctx, settings, session, cfg.SupportVectors, validator)
+	supportVectors, err := openSupportVectorRoutes(ctx, settings, session, session, cfg.SupportVectors, cfg.SupportEmbeddings, validator)
 	if err != nil {
 		return nil, err
 	}
@@ -291,6 +291,7 @@ type applicationSettings struct {
 	Transcribe          string `mapstructure:"transcribe"`
 	OrderUpdates        string `mapstructure:"order_updates"`
 	SupportVectors      string `mapstructure:"s3vectors"`
+	SupportEmbeddings   string `mapstructure:"support_embeddings"`
 	VerifiedPermissions string `mapstructure:"verified_permissions"`
 	OpenSearch          string `mapstructure:"opensearch"`
 	RedisIAM            bool   `mapstructure:"redis_iam"`
@@ -321,6 +322,7 @@ type appConfig struct {
 	Transcribe          string
 	OrderUpdates        string
 	SupportVectors      string
+	SupportEmbeddings   string
 	VerifiedPermissions string
 	OpenSearch          string
 	RedisIAM            bool
@@ -365,7 +367,7 @@ func applicationConfig(ctx context.Context, snapshot *config.Snapshot, validator
 	cfg.DynamoDBStreams = selected.DynamoDBStreams
 	cfg.RedisIAM = selected.RedisIAM
 	cfg.OpenSearch = selected.OpenSearch
-	cfg.SupportVectors = selected.SupportVectors
+	cfg.SupportVectors, cfg.SupportEmbeddings = selected.SupportVectors, selected.SupportEmbeddings
 	cfg.Transcribe = selected.Transcribe
 	cfg.Places = selected.Places
 	cfg.DeliveryRoutes = selected.DeliveryRoutes

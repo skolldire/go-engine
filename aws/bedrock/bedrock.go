@@ -24,14 +24,15 @@ var ErrInvalidResponse = errors.New("aws/bedrock: model returned an invalid stru
 // ConfigError describes invalid client settings or request input.
 type ConfigError = core.ConfigError
 
-// Config selects a model or inference profile that supports Converse and tool use.
+// Config selects a Bedrock model or inference profile.
 type Config struct {
-	ModelID   string `mapstructure:"model_id"`
-	MaxTokens int32  `mapstructure:"max_tokens"`
+	ModelID             string `mapstructure:"model_id"`
+	MaxTokens           int32  `mapstructure:"max_tokens"`
+	EmbeddingDimensions int    `mapstructure:"embedding_dimensions"`
 }
 
-// DefaultConfig sets the maximum output to 256 tokens.
-func DefaultConfig() Config { return Config{MaxTokens: 256} }
+// DefaultConfig sets a 256-token output budget and 1024 embedding dimensions.
+func DefaultConfig() Config { return Config{MaxTokens: 256, EmbeddingDimensions: 1024} }
 
 // Validate checks the model identifier and output budget.
 func (cfg Config) Validate() error {
@@ -40,6 +41,11 @@ func (cfg Config) Validate() error {
 	}
 	if cfg.MaxTokens < 0 {
 		return &ConfigError{Field: "max_tokens", Reason: "must be nonnegative"}
+	}
+	switch cfg.EmbeddingDimensions {
+	case 0, 256, 512, 1024:
+	default:
+		return &ConfigError{Field: "embedding_dimensions", Reason: "must be 256, 512, or 1024 (default)"}
 	}
 	return nil
 }
@@ -61,6 +67,9 @@ func New(session *core.Session, cfg Config) (*Client, error) {
 	}
 	if cfg.MaxTokens == 0 {
 		cfg.MaxTokens = DefaultConfig().MaxTokens
+	}
+	if cfg.EmbeddingDimensions == 0 {
+		cfg.EmbeddingDimensions = DefaultConfig().EmbeddingDimensions
 	}
 	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg}, nil
 }

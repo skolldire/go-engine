@@ -16,7 +16,7 @@ import (
 
 const supportVectorIndex = "cases"
 
-func provisionSupportVectors(t *testing.T, ctx context.Context, session *core.Session, bucket string) {
+func provisionSupportVectors(t *testing.T, ctx context.Context, session *core.Session, bucket string, dimensions int32) {
 	t.Helper()
 	client := sdk.NewFromConfig(session.Raw())
 	if _, err := client.CreateVectorBucket(ctx, &sdk.CreateVectorBucketInput{VectorBucketName: aws.String(bucket)}); err != nil {
@@ -28,7 +28,7 @@ func provisionSupportVectors(t *testing.T, ctx context.Context, session *core.Se
 	})
 	if _, err := client.CreateIndex(ctx, &sdk.CreateIndexInput{
 		VectorBucketName: aws.String(bucket), IndexName: aws.String(supportVectorIndex),
-		DataType: types.DataTypeFloat32, Dimension: aws.Int32(3), DistanceMetric: types.DistanceMetricEuclidean,
+		DataType: types.DataTypeFloat32, Dimension: aws.Int32(dimensions), DistanceMetric: types.DistanceMetricEuclidean,
 	}); err != nil {
 		t.Fatal(err)
 	}

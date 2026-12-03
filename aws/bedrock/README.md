@@ -24,3 +24,22 @@ The [builder example](../../examples/assembled-app) classifies a support ticket
 into a category and priority. AWS Emulator generates synthetic tool arguments
 from the schema, so the integration test exercises the HTTP and typed response
 contract. Model quality requires evaluation with a deployed model.
+
+## Text embeddings
+
+```go
+client, err := bedrock.New(session, bedrock.Config{
+    ModelID: bedrock.TitanTextEmbeddingsV2, EmbeddingDimensions: 256,
+})
+// Check err before using the client.
+vector, err := client.Embed(ctx, "I was charged twice")
+```
+
+`Embed` calls `InvokeModel` once and returns a normalized `[]float32`.
+Choose 256, 512, or 1024 dimensions, with 1024 by default. Use the same
+model and dimension for indexing and searching. The Bedrock service also
+enforces the model's token limit.
+
+AWS Emulator currently accepts `InvokeModel` but returns a model error for
+Titan embeddings. Tests use a deterministic HTTP fixture for the inference
+response and AWS Emulator for S3 Vectors.

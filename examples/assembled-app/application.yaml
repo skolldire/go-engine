@@ -10,6 +10,8 @@ application:
   textract: invoices
   rekognition: images
   bedrock: support
+  # s3vectors: support-cases
+  # support_embeddings: support-embeddings
   comprehend: support
   sagemaker: escalation
   firehose: order-archive
@@ -18,6 +20,8 @@ application:
   eventbridge: order-events
   scheduler: order-reminders
   telemetry: api
+# support_grouping:
+#   max_distance: 0.7
 http:
   router:
     allowed_hosts: [localhost, 127.0.0.1]
@@ -69,6 +73,15 @@ aws:
     instances:
       support:
         model_id: amazon.nova-lite-v1:0
+      support-embeddings:
+        model_id: amazon.titan-embed-text-v2:0
+        embedding_dimensions: 256
+  # s3vectors:
+  #   instances:
+  #     support-cases:
+  #       bucket: support-vectors
+  #       index: cases
+  #       dimension: 256
   rekognition:
     instances:
       images:

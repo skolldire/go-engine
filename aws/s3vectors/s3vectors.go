@@ -70,6 +70,9 @@ func New[M any](session *core.Session, cfg Config, deps Dependencies) (*Client[M
 	return &Client[M]{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg, deps: deps}, nil
 }
 
+// Dimension returns the configured index dimension.
+func (c *Client[M]) Dimension() int { return c.cfg.Dimension }
+
 // Raw exposes the SDK client for administrative operations.
 func (c *Client[M]) Raw() *sdk.Client { return c.native }
 

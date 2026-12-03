@@ -453,24 +453,51 @@ and index with the configured dimension.
 ```yaml
 application:
   s3vectors: support-cases
+  support_embeddings: support-embeddings
 aws:
+  bedrock:
+    instances:
+      support-embeddings:
+        model_id: amazon.titan-embed-text-v2:0
+        embedding_dimensions: 256
   s3vectors:
     instances:
       support-cases:
         bucket: support-vectors
         index: cases
-        dimension: 3
+        dimension: 256
 ```
 
-- Send `PUT /support/cases/{id}/vector` with
-  `{"values":[1,0,0],"metadata":{"title":"Duplicate charge","category":"billing"}}`.
-- Send `POST /support/cases/search` with
-  `{"values":[0.9,0,0],"top_k":2,"category":"billing"}` for the two nearest
-  billing cases. Omit `category` to search all cases in the index.
+Provision the vector index with the configured dimension. Each request takes
+one text or one vector as input.
 
-These endpoints accept embeddings supplied by the caller. The example test
-provisions a Euclidean index in AWS Emulator and uses fixed vectors to assert
-the returned distances, their order, and the exact category filter.
+- Send `PUT /support/cases/{id}/vector` with
+  `{"text":"I was charged twice","metadata":{"title":"Duplicate charge","category":"billing"}}`.
+- Send `POST /support/cases/search` with
+  `{"text":"duplicate payment","top_k":2,"category":"billing"}`. Omit
+  `category` to search the entire index.
+
+Use the same embedding model and dimensions for index writes and queries.
+The integration test uses a Titan HTTP fixture for deterministic embeddings
+and AWS Emulator for S3 Vectors storage, ranking and category filters.
+
+### Group nearby support cases
+
+Enable grouping by adding a maximum distance for the configured embedding
+model and vector index.
+
+```yaml
+support_grouping:
+  max_distance: 0.7
+```
+
+Send `POST /support/cases/group` with
+`{"text":"duplicate payment","top_k":10}`. The handler embeds the text,
+retrieves its nearest candidates, and returns them in two lists. `similar`
+contains cases at or below the threshold; `separate` contains candidates above
+it. The threshold uses the index's distance metric. Results are relative to
+the query and limited by `top_k`; the endpoint assigns no persistent group IDs.
+An optional `category` filters candidates before grouping.
 
 ### Order updates over AppSync Events
 

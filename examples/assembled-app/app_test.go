@@ -123,7 +123,7 @@ func TestAssembledOrders(t *testing.T) {
 	storeID := provisionOrderPermissions(t, ctx, session)
 	jwksURL, ownerToken, externalToken, nonOwnerToken := orderJWTFixture(t)
 	supportBucket := name + "-vectors"
-	provisionSupportVectors(t, ctx, session, supportBucket)
+	provisionSupportVectors(t, ctx, session, supportBucket, 3)
 	orderEventAPI := provisionOrderEventAPI(t, ctx, session, name)
 	voiceBucket, transcriptBucket := name+"-voice", name+"-text"
 	voiceAudio := provisionUploadBucket(t, ctx, session, voiceBucket, "")
