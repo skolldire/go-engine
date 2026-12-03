@@ -12,6 +12,11 @@ if [[ "$mode" == published ]]; then
   *file:*|off) echo 'published validation requires a remote module source' >&2; exit 2 ;;
  esac
 fi
+manifest=${CONCURRENCY_RELEASE_MANIFEST:-"$repo/../go-engine-qualification/docs/modules/concurrency-candidate.sha256"}
+if [[ ! -f "$manifest" ]]; then
+ echo 'Set CONCURRENCY_RELEASE_MANIFEST to the approved source manifest.' >&2
+ exit 2
+fi
 results=${CONCURRENCY_RELEASE_RESULTS_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/concurrency-release-results.XXXXXX")}
 mkdir -p "$results"
 results=$(cd "$results" && pwd)
@@ -59,7 +64,7 @@ for name in minimal composed; do
  go get "$module@$version" >> "$results/$name.log" 2>&1
  go mod download -json "$module@$version" > "$results/$name-download.json"
  downloaded=$(go list -m -f '{{.Dir}}' "$module")
- sed 's|  concurrency/|  |' "$repo/docs/modules/concurrency-candidate.sha256" > "$work/expected.sha256"
+ sed 's|  concurrency/|  |' "$manifest" > "$work/expected.sha256"
  (
   cd "$downloaded"
   if command -v sha256sum >/dev/null; then sha256sum -c "$work/expected.sha256"; else shasum -a 256 -c "$work/expected.sha256"; fi

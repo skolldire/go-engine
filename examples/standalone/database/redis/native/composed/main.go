@@ -15,7 +15,7 @@ import (
 func main() {
 	ctx := context.Background()
 	cfg := redis.DefaultConfig()
-	live := os.Getenv("L14_REDIS_ADDR")
+	live := os.Getenv("GO_ENGINE_TEST_REDIS_ADDR")
 	if live != "" {
 		host, port, err := net.SplitHostPort(live)
 		if err != nil {

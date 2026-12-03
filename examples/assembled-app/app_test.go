@@ -39,7 +39,7 @@ import (
 )
 
 func TestAssembledOrders(t *testing.T) {
-	endpoint, redisAddr := os.Getenv("GO_ENGINE_AWS_EMULATOR_ENDPOINT"), os.Getenv("L14_REDIS_ADDR")
+	endpoint, redisAddr := os.Getenv("GO_ENGINE_AWS_EMULATOR_ENDPOINT"), os.Getenv("GO_ENGINE_TEST_REDIS_ADDR")
 	if endpoint == "" || redisAddr == "" {
 		t.Skip("requires AWS Emulator and Redis")
 	}

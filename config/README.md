@@ -155,8 +155,7 @@ CONFIG_BENCH_TIME (default 500ms, three repetitions) select campaign lengths.
 Unit/composition tests require no external service. config/viper has its own tests/benchmarks via check-config-viper-* targets;
 YAML direct, SSM, reload and engine migration are separate tasks.
 check-config-engine runs tagged comparisons against the real legacy decoder,
-without changing engine production code or module requirements. See
-[implementation evidence](../docs/modules/config.md).
+without changing engine production code or module requirements.
 
 
 ## D57 — Secciones e instancias con nombre

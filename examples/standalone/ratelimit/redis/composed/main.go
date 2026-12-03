@@ -27,7 +27,7 @@ func exportReport(ctx context.Context, limiter admission, tenant string) error {
 }
 
 func main() {
-	addr := os.Getenv("L14_REDIS_ADDR")
+	addr := os.Getenv("GO_ENGINE_TEST_REDIS_ADDR")
 	client := redis.NewClient(&redis.Options{Addr: addr, MaxRetries: -1})
 	defer func() { _ = client.Close() }()
 
@@ -37,7 +37,7 @@ func main() {
 		panic(err)
 	}
 	if addr == "" {
-		fmt.Println("Set L14_REDIS_ADDR to try the export policy")
+		fmt.Println("Set GO_ENGINE_TEST_REDIS_ADDR to try the export policy")
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)

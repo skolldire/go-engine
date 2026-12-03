@@ -20,7 +20,7 @@ import (
 )
 
 func TestKafkaTrace(t *testing.T) {
-	broker := os.Getenv("L15_KAFKA_ADDR")
+	broker := os.Getenv("GO_ENGINE_TEST_KAFKA_ADDR")
 	if broker == "" {
 		t.Skip("requires Kafka")
 	}
@@ -82,7 +82,7 @@ func TestKafkaTrace(t *testing.T) {
 }
 
 func TestRabbitMQTrace(t *testing.T) {
-	address := os.Getenv("L15_RABBITMQ_URL")
+	address := os.Getenv("GO_ENGINE_TEST_RABBITMQ_URL")
 	if address == "" {
 		t.Skip("requires RabbitMQ")
 	}

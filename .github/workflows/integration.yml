@@ -32,13 +32,13 @@ jobs:
 
       - name: Run Redis integration tests
         env:
-          L14_REDIS_ADDR: 127.0.0.1:6379
+          GO_ENGINE_TEST_REDIS_ADDR: 127.0.0.1:6379
         working-directory: database/redis/native
         run: go test -race -count=1 -v ./...
 
       - name: Verify shared Redis rate limits
         env:
-          L14_REDIS_ADDR: 127.0.0.1:6379
+          GO_ENGINE_TEST_REDIS_ADDR: 127.0.0.1:6379
         working-directory: ratelimit/redis
         run: go test -race -count=1 -v ./...
 

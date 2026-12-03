@@ -10,9 +10,9 @@ import (
 )
 
 func TestMemcachedService(t *testing.T) {
-	addr := os.Getenv("L14_MEMCACHED_ADDR")
+	addr := os.Getenv("GO_ENGINE_TEST_MEMCACHED_ADDR")
 	if addr == "" {
-		t.Skip("L14_MEMCACHED_ADDR is unset")
+		t.Skip("GO_ENGINE_TEST_MEMCACHED_ADDR is unset")
 	}
 	cfg := DefaultConfig()
 	cfg.Servers = []string{addr}

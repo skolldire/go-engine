@@ -31,7 +31,7 @@ its final error. Use `client.Ping` as a health check function. `Dependencies`
 accepts optional TLS and SASL settings, and `Timeout` bounds network operations.
 Cancel subscription contexts and wait for them before closing the publisher.
 
-Run the broker tests with `L15_KAFKA_ADDR=localhost:9092 go test -race ./...`.
+Run the broker tests with `GO_ENGINE_TEST_KAFKA_ADDR=localhost:9092 go test -race ./...`.
 The test provisions and deletes temporary topics using the configured test broker.
 
 ## Trace propagation

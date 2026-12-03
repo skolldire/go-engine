@@ -8,7 +8,7 @@ precise, with the approved Decoder/UseNumber/token replacement for jsontext.
 Viper is only in the independent config/viper module. Engine is unchanged.
 Experimental config tags are retired before release; see MIGRATION.md.
 E6 manifest/authorization and E7 tag consumers are deferred; no stable release
-or tag is created. Evidence for this revision: docs/modules/config-revised-validation.md.
+or tag is created. Qualification evidence is kept in the local archive described in [RELEASING.md](../RELEASING.md).
 
 
 ## D57 — L10/L10b/L10c, aceptación local

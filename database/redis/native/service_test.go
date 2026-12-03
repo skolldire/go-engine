@@ -10,9 +10,9 @@ import (
 )
 
 func TestRedisService(t *testing.T) {
-	addr := os.Getenv("L14_REDIS_ADDR")
+	addr := os.Getenv("GO_ENGINE_TEST_REDIS_ADDR")
 	if addr == "" {
-		t.Skip("L14_REDIS_ADDR is unset")
+		t.Skip("GO_ENGINE_TEST_REDIS_ADDR is unset")
 	}
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {

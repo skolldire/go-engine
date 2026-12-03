@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,17 +23,22 @@ with tempfile.TemporaryDirectory(prefix="concurrency-release-proxy-") as tempora
     (versions / (version + ".info")).write_text(json.dumps({"Version": version, "Time": "2026-11-12T00:00:00Z"}))
     archive_path = versions / (version + ".zip")
     entries = {}
-    for line in (repo / "docs/modules/concurrency-candidate.sha256").read_text().splitlines():
-        _, relative = line.split("  ", 1)
-        source = repo / relative
-        entries[module + "@" + version + "/" + str(source.relative_to(repo / "concurrency"))] = source.read_bytes()
+    hashes = []
+    for source in sorted((repo / "concurrency").iterdir()):
+        if not source.is_file() or (source.suffix not in {".go", ".md"} and source.name != "go.mod"):
+            continue
+        content = source.read_bytes()
+        entries[module + "@" + version + "/" + source.name] = content
+        hashes.append(f"{hashlib.sha256(content).hexdigest()}  concurrency/{source.name}\n")
+    manifest = proxy / "fixture.sha256"
+    manifest.write_text("".join(hashes))
 
     def write_archive():
         with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
             for name, data in entries.items():
                 archive.writestr(name, data)
 
-    environment = dict(os.environ, GOPROXY=proxy.as_uri(), GOSUMDB="off")
+    environment = dict(os.environ, GOPROXY=proxy.as_uri(), GOSUMDB="off", CONCURRENCY_RELEASE_MANIFEST=str(manifest))
 
     def run(name, arguments, expected):
         output = results / name

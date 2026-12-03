@@ -27,7 +27,7 @@ func publish(ctx context.Context, address string) (err error) {
 }
 
 func main() {
-	if err := publish(context.Background(), os.Getenv("L15_RABBITMQ_URL")); err != nil {
+	if err := publish(context.Background(), os.Getenv("GO_ENGINE_TEST_RABBITMQ_URL")); err != nil {
 		slog.Error("publish order", "error", err)
 		os.Exit(1)
 	}

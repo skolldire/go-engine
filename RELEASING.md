@@ -27,10 +27,9 @@ for modules tested against AWS Emulator and `make example-e2e` for the assembled
 application, which also uses Redis. CI and local verification derive module
 lists from the catalog.
 
-Build and qualification logs live under the ignored `release-evidence/`
-directory. References to evidence manifests in historical release notes refer
-to the qualification revision or the local archive in
-`release-evidence/manifests/`.
+Qualification evidence is kept outside the checkout in
+`../go-engine-qualification/`. The concurrency release verifier uses the
+archived manifest or an explicit `CONCURRENCY_RELEASE_MANIFEST`.
 
 ## Tracks, approval and release planning
 

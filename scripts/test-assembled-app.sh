@@ -2,12 +2,17 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-example}
-case "$mode" in example|aws) ;; *) exit 2 ;; esac
-module_dirs=$("$repo/scripts/modules.sh" dirs --emulator "$mode")
-if [[ -z "$module_dirs" ]]; then
-  echo "No modules registered for AWS Emulator suite $mode" >&2
-  exit 1
-fi
+case "$mode" in
+  quickstart) ;;
+  example|aws)
+    module_dirs=$("$repo/scripts/modules.sh" dirs --emulator "$mode")
+    if [[ -z "$module_dirs" ]]; then
+      echo "No modules registered for AWS Emulator suite $mode" >&2
+      exit 1
+    fi
+    ;;
+  *) exit 2 ;;
+esac
 network="go-engine-emulator-$$"
 image=${GO_ENGINE_AWS_EMULATOR_IMAGE:-go-engine-aws-emulator}
 redis=
@@ -24,13 +29,20 @@ cleanup() {
 }
 docker network create "$network" >/dev/null
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -t "$image" -f "$repo/scripts/aws-emulator.Dockerfile" "$scratch"
 fi
 if [[ "$mode" == example ]]; then
   redis=$(docker run -d --network "$network" --network-alias redis redis:7-alpine redis-server --requirepass "$redis_password")
 fi
-emulator=$(docker run -d --network "$network" "$image" --telemetry off)
+if [[ "$mode" == quickstart ]]; then
+  port=${GO_ENGINE_QUICKSTART_PORT:-8080}
+  emulator=$(docker run -d --network "$network" -p "127.0.0.1:$port:8080" "$image" --telemetry off)
+else
+  emulator=$(docker run -d --network "$network" "$image" --telemetry off)
+fi
 emulator_dir=/home/emulator/.aws/emulator/9297
 ready=false
 for _ in {1..30}; do
@@ -47,18 +59,31 @@ if [[ "$ready" != true ]]; then
   echo 'AWS Emulator or Redis did not become ready' >&2
   exit 1
 fi
-command=(go test -race -count=1 -v)
-while IFS= read -r dir; do
-  command+=("./$dir/...")
-done <<< "$module_dirs"
+if [[ "$mode" == quickstart ]]; then
+  command=(bash -ec 'go build -o /tmp/go-engine-quickstart ./examples/assembled-app/quickstart; cd /tmp; exec ./go-engine-quickstart -seed')
+else
+  command=(go test -race -count=1 -v)
+  while IFS= read -r dir; do
+    command+=("./$dir/...")
+  done <<< "$module_dirs"
+fi
 runner=$(docker create --network "container:$emulator" \
   --mount "type=bind,src=$repo,dst=/src,readonly" -w /src \
   -e AWS_CA_BUNDLE=/tmp/emulator-ca.pem -e AWS_SHARED_CREDENTIALS_FILE=/tmp/emulator_credentials \
   -e AWS_EC2_METADATA_DISABLED=true -e GO_ENGINE_AWS_EMULATOR_ENDPOINT=https://127.0.0.1:9297 \
-  -e L14_REDIS_ADDR=redis:6379 -e GO_ENGINE_TEST_REDIS_PASSWORD="$redis_password" golang:1.27.4 "${command[@]}")
+  -e GO_ENGINE_TEST_REDIS_ADDR=redis:6379 -e GO_ENGINE_TEST_REDIS_PASSWORD="$redis_password" golang:1.27.4 "${command[@]}")
 for file in ca.pem emulator_credentials; do
   docker cp "$emulator:$emulator_dir/$file" "$scratch/$file"
 done
 docker cp "$scratch/ca.pem" "$runner:/tmp/emulator-ca.pem"
 docker cp "$scratch/emulator_credentials" "$runner:/tmp/emulator_credentials"
+if [[ "$mode" == quickstart ]]; then
+  docker cp "$repo/examples/assembled-app/quickstart/quickstart.emulator.yaml" "$runner:/tmp/quickstart.yaml"
+  printf 'Once the server is listening, try curl http://127.0.0.1:%s/objects/hello.txt\n' "$port"
+  docker start "$runner" >/dev/null
+  docker logs -f "$runner" &
+  docker wait "$runner" > "$scratch/exit-code" &
+  wait "$!"
+  exit "$(cat "$scratch/exit-code")"
+fi
 docker start -a "$runner"

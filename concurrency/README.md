@@ -6,9 +6,7 @@ retry SDK or database. Proposed version `concurrency/v1.0.0`; stable acceptance
 still requires E6 (version manifest and user authorization) and E7 (consumer
 against the real published tag). No tag is created by this work.
 
-See [candidate evidence](../docs/modules/concurrency.md),
-[API contract](../docs/modularization/concurrency-api.md) and
-[migration](../MIGRATION.md#experimental-concurrency-candidate-not-released).
+See the [migration guide](MIGRATION.md) and [release notes](RELEASE_NOTES.md).
 
 ## Managed jobs
 
@@ -122,8 +120,6 @@ retention checks, goroutineleak profiles, two 60-second fuzz campaigns and repea
 benchmarks. `CONCURRENCY_FUZZ_TIME` and `CONCURRENCY_BENCH_TIME` adjust campaign
 length; record overrides with the results. No network or services are required.
 
-See [production qualification evidence](../docs/modules/concurrency-production.md)
-for configurations, measured results, platform coverage and remaining release gates.
 Benchmark figures describe synthetic workloads and hardware, not a production SLA.
 
 ## Tuning

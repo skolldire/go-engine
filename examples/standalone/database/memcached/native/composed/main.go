@@ -13,7 +13,7 @@ import (
 func main() {
 	ctx := context.Background()
 	cfg := memcached.DefaultConfig()
-	live := os.Getenv("L14_MEMCACHED_ADDR")
+	live := os.Getenv("GO_ENGINE_TEST_MEMCACHED_ADDR")
 	if live != "" {
 		cfg.Servers = []string{live}
 	}

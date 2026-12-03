@@ -15,7 +15,7 @@ Redis dials lazily. TLS verifies the server by default. Use `cfg.TLS.Enabled = f
 
 Use `c.Native().Set(ctx, "orders:42", "ready", time.Minute).Err()` to store an expiring value. Pass an SDK client through `Dependencies{Client: client}` to borrow it. The caller owns borrowed clients. Health and retry composition belong to the caller.
 
-Run `GOWORK=off go test -race ./...`. Set `L14_REDIS_ADDR` to qualify a local test service. The versioned examples are under `examples/standalone/database/redis/native`.
+Run `GOWORK=off go test -race ./...`. Set `GO_ENGINE_TEST_REDIS_ADDR` to qualify a local test service. The versioned examples are under `examples/standalone/database/redis/native`.
 
 See the [SDK documentation](https://github.com/redis/go-redis/blob/v9.23.0/options.go).
 
