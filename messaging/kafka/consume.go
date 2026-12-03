@@ -83,6 +83,12 @@ func (c *Client) runPartition(ctx context.Context, gen *wire.Generation, assignm
 	if c.cfg.DLQTopic != "" {
 		park = c.park
 	}
+	if c.deps.ExtractHeaders != nil {
+		next := handler
+		handler = func(ctx context.Context, msg Message) error {
+			return next(c.deps.ExtractHeaders(ctx, msg.Headers), msg)
+		}
+	}
 	return consumePartition(ctx, reader.FetchMessage, handler, park, func(ctx context.Context, msg wire.Message) error {
 		request := &wire.OffsetCommitRequest{
 			GroupID: gen.GroupID, GenerationID: int(gen.ID), MemberID: gen.MemberID,

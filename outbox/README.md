@@ -48,3 +48,7 @@ In this example `events` is an EventBridge publisher bound to the application's
 bus. Select a payload that includes a stable business event ID if the
 consumer uses it for deduplication. Publish can succeed before the worker
 acknowledges in SQL, so consumers must tolerate re-delivery.
+
+## Trace propagation
+
+Inject the trace context into `Event.Headers` before appending the event. SQL stores persist these headers with the body. The publisher extracts the stored context and forwards the carrier using the destination transport.

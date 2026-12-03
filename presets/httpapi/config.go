@@ -75,6 +75,8 @@ type Config struct {
 	RequestID RequestIDConfig `mapstructure:"request_id" json:"request_id"`
 	// EnableRecovery requires an explicit panic callback when enabled.
 	EnableRecovery bool `mapstructure:"enable_recovery" json:"enable_recovery"`
+	// MaxBodyBytes bounds API request bodies. Zero disables the limit.
+	MaxBodyBytes int64 `mapstructure:"max_body_bytes" json:"max_body_bytes"`
 	// RequestTimeout bounds the API context cooperatively and never writes a timeout response.
 	RequestTimeout time.Duration `mapstructure:"request_timeout" json:"request_timeout"`
 }
@@ -101,7 +103,7 @@ type Dependencies struct {
 func DefaultConfig() Config {
 	opsServer := router.DefaultServerConfig()
 	opsServer.WriteTimeout = 45 * time.Second
-	return Config{Server: router.DefaultServerConfig(), EnableOperations: true, OperationsServer: opsServer, Operations: operations.DefaultConfig(), RequestID: RequestIDConfig{Enabled: true, Header: "X-Request-ID"}, EnableRecovery: true}
+	return Config{MaxBodyBytes: 16 << 20, Server: router.DefaultServerConfig(), EnableOperations: true, OperationsServer: opsServer, Operations: operations.DefaultConfig(), RequestID: RequestIDConfig{Enabled: true, Header: "X-Request-ID"}, EnableRecovery: true}
 }
 func delegated(field string, err error) error {
 	if err == nil {
@@ -133,6 +135,9 @@ func (c Config) Validate() error {
 		if _, e := middleware.RequestID(middleware.RequestIDConfig{Header: c.RequestID.Header}); e != nil {
 			return delegated("RequestID", e)
 		}
+	}
+	if c.MaxBodyBytes < 0 {
+		return &ConfigError{"MaxBodyBytes", "must be nonnegative"}
 	}
 	if c.RequestTimeout < 0 {
 		return &ConfigError{"RequestTimeout", "must be nonnegative"}

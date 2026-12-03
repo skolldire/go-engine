@@ -32,3 +32,7 @@ policy in the application composition. `Dependencies.TLS` customizes an
 
 Run the real broker test with `L15_RABBITMQ_URL=... go test -race ./...`.
 The test creates temporary queues and exercises mandatory routing and DLQ.
+
+## Trace propagation
+
+Set `Dependencies.InjectHeaders` and `ExtractHeaders` to propagate context through AMQP headers.

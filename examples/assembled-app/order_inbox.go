@@ -14,15 +14,19 @@ import (
 	"github.com/skolldire/go-engine/inbox"
 	inboxsqlite "github.com/skolldire/go-engine/inbox/sqlite"
 	"github.com/skolldire/go-engine/validation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const orderProjectionConsumer = "order-projection"
 
-func orderConsumer(pool *atomic.Pool, inbound queue.Queue, validator validation.Validator) func(context.Context) error {
+func orderConsumer(pool *atomic.Pool, inbound queue.Queue, validator validation.Validator, tracer trace.Tracer) func(context.Context) error {
 	return func(ctx context.Context) error {
 		options := queue.DefaultConsumeOptions()
 		options.Poll = time.Second
 		return queue.ConsumeJSON(ctx, inbound, func(ctx context.Context, message queue.Message[eventbridge.Envelope[orderSaved]]) error {
+			ctx = orderTrace.Extract(ctx, message.Body.Detail.Trace)
+			ctx, span := tracer.Start(ctx, "order.projection", trace.WithSpanKind(trace.SpanKindConsumer))
+			defer span.End()
 			if message.Body.DetailType != orderSavedType || message.Body.Detail.ID == "" {
 				return inbox.ErrInvalidEvent
 			}
@@ -35,6 +39,7 @@ func orderConsumer(pool *atomic.Pool, inbound queue.Queue, validator validation.
 }
 
 func applySavedOrder(ctx context.Context, pool *atomic.Pool, event orderSaved) error {
+	event.Trace = nil
 	encoded, err := json.Marshal(event)
 	if err != nil {
 		return err

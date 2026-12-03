@@ -31,3 +31,6 @@ apply a rotated value.
 Run `make aws-emulator-test` from the repository root for the integration
 suite. The builder example also verifies authentication with a resolved
 Redis password.
+
+Inject `secretsmanagertest.New` in tests that consume the `Get` contract.
+The fake copies the supplied secrets and performs no AWS calls.

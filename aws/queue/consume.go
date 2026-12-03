@@ -146,8 +146,13 @@ func (c *Client) handle(ctx context.Context, url string, msg types.Message, hand
 		visibilityErr = <-heartbeat
 	}()
 	count, _ := strconv.Atoi(msg.Attributes[string(types.MessageSystemAttributeNameApproximateReceiveCount)])
-	err = handler(ctx, Message[[]byte]{ID: aws.ToString(msg.MessageId), Body: []byte(aws.ToString(msg.Body)),
-		ReceiveCount: count, Attributes: stringAttributes(msg.MessageAttributes)})
+	attrs := stringAttributes(msg.MessageAttributes)
+	handlerCtx := ctx
+	if c.deps.ExtractHeaders != nil {
+		handlerCtx = c.deps.ExtractHeaders(ctx, attrs)
+	}
+	err = handler(handlerCtx, Message[[]byte]{ID: aws.ToString(msg.MessageId), Body: []byte(aws.ToString(msg.Body)),
+		ReceiveCount: count, Attributes: attrs})
 	return
 }
 

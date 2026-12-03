@@ -53,7 +53,10 @@ type Admission interface {
 
 // Dependencies contains optional admission and middleware supplied by the application.
 type Dependencies struct {
-	Admission Admission
+	Admission      Admission
+	InjectHeaders  func(context.Context, map[string]string) map[string]string
+	ExtractHeaders func(context.Context, map[string]string) context.Context
+
 	// Wrap may call the operation more than once only when safe for the named operation.
 	Wrap func(operation string, call func(context.Context) error) func(context.Context) error
 }
@@ -153,6 +156,9 @@ func (c *Client) Send(ctx context.Context, body []byte, attributes map[string]st
 	}
 	if strings.HasSuffix(c.cfg.Name, ".fifo") {
 		return "", &ConfigError{"Name", "Send requires a standard queue"}
+	}
+	if c.deps.InjectHeaders != nil {
+		attributes = c.deps.InjectHeaders(ctx, attributes)
 	}
 	values, _, err := c.messageAttributes(body, attributes)
 	if err != nil {

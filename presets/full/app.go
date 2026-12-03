@@ -47,9 +47,10 @@ func (c Config) Validate() error {
 
 // Resources contains the typed resources passed to the application's route factory.
 type Resources struct {
-	SQL   *atomic.Pool
-	Redis *redis.Client
-	Queue queue.Queue
+	SQL       *atomic.Pool
+	Redis     *redis.Client
+	Queue     queue.Queue
+	Telemetry *otel.Provider
 }
 
 // Dependencies supplies the application SQL provider, route factory and optional telemetry settings.
@@ -130,7 +131,7 @@ func Open(ctx context.Context, snapshot *config.Snapshot, stack *engine.Stack, c
 	if err = registry.Register("redis", health.CheckerFunc(cache.Ping)); err != nil {
 		return nil, err
 	}
-	routes, err := deps.Routes(ctx, Resources{db, cache, events})
+	routes, err := deps.Routes(ctx, Resources{SQL: db, Redis: cache, Queue: events, Telemetry: signals})
 	if err != nil {
 		return nil, err
 	}

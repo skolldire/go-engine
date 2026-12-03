@@ -47,16 +47,20 @@ type Publisher interface {
 }
 
 // Dependencies contains optional operation middleware.
-type Dependencies struct{ Wrap core.Middleware }
+type Dependencies struct {
+	Wrap          core.Middleware
+	InjectHeaders func(context.Context, map[string]string) map[string]string
+}
 
 // Client publishes notifications through SNS.
 type Client struct {
-	session *core.Session
-	native  *sns.Client
-	wrap    core.Middleware
-	cfg     Config
-	mu      sync.Mutex
-	topics  map[string]string
+	session       *core.Session
+	native        *sns.Client
+	wrap          core.Middleware
+	injectHeaders func(context.Context, map[string]string) map[string]string
+	cfg           Config
+	mu            sync.Mutex
+	topics        map[string]string
 }
 
 // New constructs an SNS publisher without making a request.
@@ -73,7 +77,7 @@ func New(session *core.Session, cfg Config, deps Dependencies) (*Client, error) 
 	if cfg.MaxCachedTopics == 0 {
 		cfg.MaxCachedTopics = DefaultConfig().MaxCachedTopics
 	}
-	return &Client{session: session, native: sns.NewFromConfig(session.Raw()), wrap: deps.Wrap, cfg: cfg, topics: make(map[string]string)}, nil
+	return &Client{session: session, native: sns.NewFromConfig(session.Raw()), wrap: deps.Wrap, injectHeaders: deps.InjectHeaders, cfg: cfg, topics: make(map[string]string)}, nil
 }
 
 // Raw returns the native client.
@@ -127,6 +131,9 @@ func (c *Client) Publish(ctx context.Context, name string, value any, attrs map[
 	body, err := json.Marshal(value)
 	if err != nil {
 		return "", errors.Join(core.ErrInvalidInput, err)
+	}
+	if c.injectHeaders != nil && ctx != nil {
+		attrs = c.injectHeaders(ctx, attrs)
 	}
 	size := len(body)
 	if size > c.cfg.MaxMessageBytes || len(attrs) > 10 {

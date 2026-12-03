@@ -20,3 +20,7 @@ for the next invocation. It does not emulate timing or a DLQ.
 
 Set GO_ENGINE_AWS_EMULATOR_ENDPOINT and test credentials in the environment to
 run the AWS Emulator integration.
+
+## Trace propagation
+
+Set `Dependencies.InjectHeaders` and `ExtractHeaders` to propagate context through message attributes. Both sends and batch sends use the same injector.

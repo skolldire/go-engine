@@ -30,7 +30,20 @@ func TestAWSEmulator(t *testing.T) {
 		t.Fatal(err)
 	}
 	name := fmt.Sprintf("l17-orders-%d", time.Now().UnixNano())
-	q, err := New(session, Config{Name: name}, Dependencies{})
+	type traceKey struct{}
+	const traceParent = "00-00000000000000000000000000000001-0000000000000002-01"
+	sentCtx := context.WithValue(ctx, traceKey{}, traceParent)
+	q, err := New(session, Config{Name: name}, Dependencies{
+		InjectHeaders: func(ctx context.Context, attrs map[string]string) map[string]string {
+			if trace, ok := ctx.Value(traceKey{}).(string); ok {
+				attrs["traceparent"] = trace
+			}
+			return attrs
+		},
+		ExtractHeaders: func(ctx context.Context, attrs map[string]string) context.Context {
+			return context.WithValue(ctx, traceKey{}, attrs["traceparent"])
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +56,7 @@ func TestAWSEmulator(t *testing.T) {
 			t.Error(err)
 		}
 	}()
-	if _, err := SendJSON(ctx, q, 21, map[string]string{"kind": "order"}); err != nil {
+	if _, err := SendJSON(sentCtx, q, 21, map[string]string{"kind": "order"}); err != nil {
 		t.Fatal(err)
 	}
 	consumeCtx, cancel := context.WithCancel(ctx)
@@ -53,7 +66,7 @@ func TestAWSEmulator(t *testing.T) {
 	opts.Poll = time.Second
 	opts.Visibility = 2 * time.Second
 	if err := ConsumeJSON(consumeCtx, q, func(ctx context.Context, m Message[int]) error {
-		if got := received.Add(1); m.Body != 21 || m.Attributes["kind"] != "order" || int64(m.ReceiveCount) != got {
+		if got := received.Add(1); m.Body != 21 || m.Attributes["kind"] != "order" || ctx.Value(traceKey{}) != traceParent || int64(m.ReceiveCount) != got {
 			t.Errorf("wrong delivery: %+v", m)
 			cancel()
 			return nil

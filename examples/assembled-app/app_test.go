@@ -35,6 +35,7 @@ import (
 	"github.com/skolldire/go-engine/engine"
 	"github.com/skolldire/go-engine/telemetry/otel"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func TestAssembledOrders(t *testing.T) {
@@ -630,6 +631,26 @@ parameter_store:
 		}
 	}
 	waitForEmptyInbox(t, ctx, inbound.Raw(), inboxQueue.QueueUrl)
+	parent := trace.SpanContextFromContext(orderTrace.Extract(ctx, saved.Trace))
+	if !parent.IsValid() {
+		t.Fatal("published order has no valid trace context")
+	}
+	var httpSpan, consumerSpan bool
+	for _, span := range spans.Ended() {
+		if span.SpanContext().TraceID() != parent.TraceID() {
+			continue
+		}
+		if span.SpanKind() == trace.SpanKindServer && span.SpanContext().SpanID() == parent.SpanID() {
+			httpSpan = true
+		}
+		if span.Name() == "order.projection" && span.Parent().SpanID() == parent.SpanID() {
+			consumerSpan = true
+		}
+	}
+	if !httpSpan || !consumerSpan {
+		t.Fatalf("trace continuity: HTTP parent=%v inbox child=%v", httpSpan, consumerSpan)
+	}
+
 	assertProjection(t, ctx, db, saved)
 	publishedOrder.ID = "fixture-redelivery"
 	if id, err := queue.SendJSON(ctx, inbound, publishedOrder, nil); err != nil || id == "" {

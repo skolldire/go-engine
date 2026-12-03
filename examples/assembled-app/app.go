@@ -254,7 +254,7 @@ func open(ctx context.Context, local config.Source, stack *engine.Stack, telemet
 			if err != nil {
 				return nil, err
 			}
-			workers = []func(context.Context) error{policy.Run, stream.run, dispatch, orderConsumer(resources.SQL, inbound, validator), projection.run}
+			workers = []func(context.Context) error{policy.Run, stream.run, dispatch, orderConsumer(resources.SQL, inbound, validator, resources.Telemetry.TracerProvider().Tracer("assembled-app/orders")), projection.run}
 			routes = append(routes, projection.routes()...)
 			routes = append(routes, approvalRoutes(workflow, validator, policy.Current)...)
 			routes = append(routes, stream.routes()...)
@@ -387,12 +387,14 @@ func decodeHTTP(settings *config.Snapshot, cfg *httpapi.Config) error {
 		Server           router.ServerConfig `mapstructure:"server"`
 		OperationsServer router.ServerConfig `mapstructure:"operations_server"`
 		EnableOperations bool                `mapstructure:"enable_operations"`
-	}{Server: cfg.Server, OperationsServer: cfg.OperationsServer, EnableOperations: cfg.EnableOperations}
+		MaxBodyBytes     int64               `mapstructure:"max_body_bytes"`
+	}{Server: cfg.Server, OperationsServer: cfg.OperationsServer, EnableOperations: cfg.EnableOperations, MaxBodyBytes: cfg.MaxBodyBytes}
 	if err := settings.Decode("http", &view); err != nil {
 		return err
 	}
 	cfg.Router.AllowedHosts, cfg.OperationsRouter.AllowedHosts = view.Router.AllowedHosts, view.OperationsRouter.AllowedHosts
 	cfg.Server, cfg.OperationsServer, cfg.EnableOperations = view.Server, view.OperationsServer, view.EnableOperations
+	cfg.MaxBodyBytes = view.MaxBodyBytes
 	return nil
 }
 

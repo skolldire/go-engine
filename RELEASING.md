@@ -27,6 +27,11 @@ for modules tested against AWS Emulator and `make example-e2e` for the assembled
 application, which also uses Redis. CI and local verification derive module
 lists from the catalog.
 
+Build and qualification logs live under the ignored `release-evidence/`
+directory. References to evidence manifests in historical release notes refer
+to the qualification revision or the local archive in
+`release-evidence/manifests/`.
+
 ## Tracks, approval and release planning
 
 - coordinated: approved shared version from the catalog; sibling requirements must match the

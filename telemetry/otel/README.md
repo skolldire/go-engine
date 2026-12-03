@@ -76,3 +76,15 @@ Here `otel` is go.opentelemetry.io/otel. Stop using instrumentation before Shutd
 ## Verification
 
 From the repository root: `scripts/check-module.sh telemetry/otel deps`, `consumers`, `quick`, `stress`, `fuzz`, `bench`. Prefix TELEMETRYOTEL controls campaign time/output overrides. Fixtures use captured spans, ManualReader and stdlib gates; no sockets/collector/export transport. See RELEASE_NOTES.md for executed commands, platform scope and pending distribution evidence.
+
+## Trace context in messages
+
+Create `MessagePropagation{Propagator: propagation.TraceContext{}}` and pass
+its `Inject` and `Extract` methods to queue or Kafka dependencies. For SNS,
+supply `Inject`; for RabbitMQ use `InjectAMQP` and `ExtractAMQP`. If the
+propagator is omitted, the helper uses the OpenTelemetry global propagator.
+
+For durable delivery, inject before writing the outbox entry. Extract before
+starting a consumer span, then pass that context into the inbox transaction.
+The orders example carries the persisted headers through the EventBridge
+detail so the SQS consumer keeps the original HTTP trace.

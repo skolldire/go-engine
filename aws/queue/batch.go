@@ -39,6 +39,9 @@ func (c *Client) SendBatch(ctx context.Context, messages []Outgoing) ([]BatchRes
 		if fifo != (msg.Group != "") || !fifo && msg.Deduplication != "" || len(msg.Group) > 128 || len(msg.Deduplication) > 128 {
 			return nil, &ConfigError{"MessageGroup", "FIFO requires a group and standard queues omit FIFO settings"}
 		}
+		if c.deps.InjectHeaders != nil {
+			msg.Attributes = c.deps.InjectHeaders(ctx, msg.Attributes)
+		}
 		attrs, size, err := c.messageAttributes(msg.Body, msg.Attributes)
 		if err != nil {
 			return nil, err

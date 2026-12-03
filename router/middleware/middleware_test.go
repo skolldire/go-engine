@@ -2,8 +2,11 @@ package middleware
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -104,4 +107,38 @@ func TestTimeout(t *testing.T) {
 			t.Fatal("middleware replaced response")
 		}
 	})
+}
+
+func TestLimitBody(t *testing.T) {
+	limit, err := LimitBody(3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, body := range []struct {
+		length int64
+		data   string
+		status int
+		called bool
+	}{{4, "abcd", 413, false}, {-1, "abcd", 413, true}, {3, "abc", 204, true}} {
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body.data))
+		req.ContentLength = body.length
+		rec := httptest.NewRecorder()
+		called := false
+		limit(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			called = true
+			_, err := io.ReadAll(r.Body)
+			var overflow *http.MaxBytesError
+			if errors.As(err, &overflow) {
+				w.WriteHeader(413)
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.WriteHeader(204)
+		})).ServeHTTP(rec, req)
+		if rec.Code != body.status || called != body.called {
+			t.Fatalf("length %d: HTTP %d, handler reached=%v", body.length, rec.Code, called)
+		}
+	}
 }

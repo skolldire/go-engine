@@ -43,3 +43,9 @@ enforces the model's token limit.
 AWS Emulator currently accepts `InvokeModel` but returns a model error for
 Titan embeddings. Tests use a deterministic HTTP fixture for the inference
 response and AWS Emulator for S3 Vectors.
+
+## Test doubles
+
+Use `bedrocktest.Embeddings` as a deterministic text-to-vector map or inject
+a `bedrocktest.Reply` in place of a typed Converse function. Both run without
+credentials or a model endpoint.

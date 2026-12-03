@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
@@ -100,7 +101,7 @@ func checkArchivedOrder(t *testing.T, ctx context.Context, archive *storage.Clie
 				t.Fatalf("expected one NDJSON order record, got %d", len(lines))
 			}
 			var got orderSavedEnvelope
-			if err := json.Unmarshal(lines[0], &got); err != nil || got != (orderSavedEnvelope{Type: orderSavedType, Detail: want}) {
+			if err := json.Unmarshal(lines[0], &got); err != nil || !reflect.DeepEqual(got, orderSavedEnvelope{Type: orderSavedType, Detail: want}) {
 				t.Fatalf("archived order: %+v, expected %+v, error %v", got, want, err)
 			}
 			return

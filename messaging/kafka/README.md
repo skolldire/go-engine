@@ -33,3 +33,7 @@ Cancel subscription contexts and wait for them before closing the publisher.
 
 Run the broker tests with `L15_KAFKA_ADDR=localhost:9092 go test -race ./...`.
 The test provisions and deletes temporary topics using the configured test broker.
+
+## Trace propagation
+
+Set `Dependencies.InjectHeaders` and `ExtractHeaders` to propagate context through record headers.

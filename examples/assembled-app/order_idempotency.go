@@ -75,20 +75,21 @@ func writeOrder(ctx context.Context, tx *sql.Tx, id string, order orderInput, bo
 	}
 	eventID := rand.Text()
 	event := orderSaved{EventID: eventID, ID: id, Order: order}
-	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID, Topic: orderSavedType, Key: id}, event); err != nil {
+	headers := orderTrace.Inject(ctx, nil)
+	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID, Topic: orderSavedType, Key: id, Headers: headers}, event); err != nil {
 		return err
 	}
-	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-archive", Topic: orderArchiveTopic, Key: id},
+	if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-archive", Topic: orderArchiveTopic, Key: id, Headers: headers},
 		orderSavedEnvelope{Type: orderSavedType, Detail: event}); err != nil {
 		return err
 	}
 	if destinations.search {
-		if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-index", Topic: orderIndexTopic, Key: id}, event); err != nil {
+		if err := outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-index", Topic: orderIndexTopic, Key: id, Headers: headers}, event); err != nil {
 			return err
 		}
 	}
 	if destinations.realtime {
-		return outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-realtime", Topic: orderRealtimeTopic, Key: id},
+		return outbox.AppendJSON(ctx, writer, outbox.Event{ID: eventID + "-realtime", Topic: orderRealtimeTopic, Key: id, Headers: headers},
 			orderSavedEnvelope{Type: orderSavedType, Detail: event})
 	}
 	return nil

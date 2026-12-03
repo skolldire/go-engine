@@ -88,8 +88,10 @@ func validTopic(name string) bool {
 
 // Dependencies provides optional native TLS and SASL settings.
 type Dependencies struct {
-	TLS  *tls.Config
-	SASL sasl.Mechanism
+	TLS            *tls.Config
+	SASL           sasl.Mechanism
+	InjectHeaders  func(context.Context, map[string]string) map[string]string
+	ExtractHeaders func(context.Context, map[string]string) context.Context
 }
 
 // Message is a publishable or consumed Kafka record.
@@ -118,6 +120,7 @@ type Consumer interface {
 // Client owns a lazy producer. Each subscription owns its own group membership.
 type Client struct {
 	cfg       Config
+	deps      Dependencies
 	writer    *wire.Writer
 	transport *wire.Transport
 	dialer    *wire.Dialer
@@ -132,7 +135,7 @@ func New(cfg Config, deps Dependencies) (*Client, error) {
 	tlsConfig := deps.TLS.Clone()
 	transport := &wire.Transport{TLS: tlsConfig, SASL: deps.SASL, DialTimeout: cfg.Timeout}
 	return &Client{
-		cfg: cfg,
+		cfg: cfg, deps: deps,
 		writer: &wire.Writer{
 			Addr: wire.TCP(cfg.Brokers...), Balancer: &wire.Hash{},
 			RequiredAcks: wire.RequireAll, MaxAttempts: 1, BatchTimeout: 10 * time.Millisecond,
@@ -158,6 +161,9 @@ func (c *Client) Publish(ctx context.Context, messages ...Message) error {
 		}
 		if !validTopic(m.Topic) {
 			return fmt.Errorf("message topic: %w", ErrInvalidInput)
+		}
+		if c.deps.InjectHeaders != nil {
+			m.Headers = c.deps.InjectHeaders(ctx, m.Headers)
 		}
 		headers := make([]wire.Header, 0, len(m.Headers))
 		for key, value := range m.Headers {

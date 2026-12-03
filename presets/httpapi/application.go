@@ -64,6 +64,13 @@ func New(c Config, d Dependencies) (*Application, error) {
 			return nil, &ConfigError{"Middleware", "nil factory"}
 		}
 	}
+	if c.MaxBodyBytes > 0 {
+		limit, err := middleware.LimitBody(c.MaxBodyBytes)
+		if err != nil {
+			return nil, delegated("MaxBodyBytes", err)
+		}
+		chain = append(chain, limit)
+	}
 	var ops http.Handler
 	var opPolicy *router.Policy
 	if c.EnableOperations {

@@ -31,3 +31,11 @@ return router.ServeListener(ctx, app.ServerConfig(), ln, app.Handler())
 This single-server recipe leaves coordination of multiple servers to the caller;
 use Run or RunListeners for the preset's two-server coordination. Build the
 application before opening listeners so construction failures own no I/O.
+
+### Request body limit
+
+`DefaultConfig` caps API request bodies at 16 MiB. Set `MaxBodyBytes` to the
+application limit or zero to disable it. A declared oversized body receives
+HTTP 413 before the handler runs. For streamed bodies, handle
+`*http.MaxBytesError` from the reader as HTTP 413 before writing a response.
+The separately configured operations handler does not use this limit.

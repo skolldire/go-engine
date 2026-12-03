@@ -66,7 +66,11 @@ func (cfg Config) Validate() error {
 }
 
 // Dependencies provides optional TLS settings for amqps connections.
-type Dependencies struct{ TLS *tls.Config }
+type Dependencies struct {
+	TLS            *tls.Config
+	InjectHeaders  func(context.Context, map[string]any) map[string]any
+	ExtractHeaders func(context.Context, map[string]any) context.Context
+}
 
 // Message is published to an exchange and routing key. The empty exchange selects RabbitMQ's default exchange.
 type Message struct {
@@ -79,6 +83,7 @@ type Message struct {
 // Client owns a lazy publisher connection. Each Consume call owns a separate connection.
 type Client struct {
 	config  Config
+	deps    Dependencies
 	tls     *tls.Config
 	gate    chan struct{}
 	done    chan struct{}
@@ -101,7 +106,7 @@ func New(cfg Config, deps Dependencies) (*Client, error) {
 			return nil, &ConfigError{"TLS", "requires an amqps URL"}
 		}
 	}
-	return &Client{config: cfg, tls: deps.TLS.Clone(), gate: make(chan struct{}, 1), done: make(chan struct{})}, nil
+	return &Client{config: cfg, deps: deps, tls: deps.TLS.Clone(), gate: make(chan struct{}, 1), done: make(chan struct{})}, nil
 }
 
 func (c *Client) dial(ctx context.Context) (*session, error) {
@@ -253,6 +258,9 @@ func (c *Client) withChannel(ctx context.Context, operation func(context.Context
 // publisher confirm. A timeout may leave the publish outcome ambiguous.
 func (c *Client) Publish(ctx context.Context, msg Message) error {
 	err := c.withChannel(ctx, func(ctx context.Context, ch *amqp.Channel) error {
+		if c.deps.InjectHeaders != nil {
+			msg.Headers = c.deps.InjectHeaders(ctx, msg.Headers)
+		}
 		if err := ch.Confirm(false); err != nil {
 			return err
 		}

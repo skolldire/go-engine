@@ -46,6 +46,12 @@ func (c *Client) Consume(ctx context.Context, queue string, policy FailurePolicy
 	default:
 	}
 
+	if c.deps.ExtractHeaders != nil {
+		next := handler
+		handler = func(ctx context.Context, delivery Delivery) error {
+			return next(c.deps.ExtractHeaders(ctx, delivery.Headers), delivery)
+		}
+	}
 	setup, cancel := context.WithTimeout(ctx, c.config.Timeout)
 	s, err := c.dial(setup)
 	if err != nil {

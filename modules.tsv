@@ -1,6 +1,7 @@
 # dir	path	kind	track	version	checks	deps	emulator
 concurrency	github.com/skolldire/go-engine/concurrency	tool	unreleased	-	production	stdlib	-
 config	github.com/skolldire/go-engine/config	tool	unreleased	-	production	github.com/go-viper/mapstructure/v2	-
+cache	github.com/skolldire/go-engine/cache	tool	unreleased	-	production	golang.org/x/sync	-
 client	github.com/skolldire/go-engine/client	tool	unreleased	-	production	stdlib	-
 retry	github.com/skolldire/go-engine/retry	tool	unreleased	-	production	stdlib	-
 circuitbreaker	github.com/skolldire/go-engine/circuitbreaker	tool	unreleased	-	production	stdlib	-

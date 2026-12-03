@@ -14,6 +14,8 @@ import (
 	"github.com/skolldire/go-engine/outbox"
 	outboxsqlite "github.com/skolldire/go-engine/outbox/sqlite"
 	"github.com/skolldire/go-engine/presets/httpapi"
+	"github.com/skolldire/go-engine/telemetry/otel"
+	"go.opentelemetry.io/otel/propagation"
 )
 
 const orderSavedType = "order.saved"
@@ -25,10 +27,13 @@ type orderDestinations struct {
 	search, realtime bool
 }
 
+var orderTrace = otel.MessagePropagation{Propagator: propagation.TraceContext{}}
+
 type orderSaved struct {
-	EventID string     `json:"event_id"`
-	ID      string     `json:"id"`
-	Order   orderInput `json:"order"`
+	Trace   map[string]string `json:"trace,omitempty"`
+	EventID string            `json:"event_id"`
+	ID      string            `json:"id"`
+	Order   orderInput        `json:"order"`
 }
 
 type orderSavedEnvelope struct {
@@ -49,6 +54,7 @@ func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher, archive fu
 	deps := outbox.Dependencies{
 		Store: store,
 		Publisher: outbox.PublisherFunc(func(ctx context.Context, event outbox.Event) error {
+			ctx = orderTrace.Extract(ctx, event.Headers)
 			if event.Topic == orderIndexTopic {
 				if index == nil {
 					return errors.Join(core.ErrInvalidInput, errors.New("order search is disabled"))
@@ -60,6 +66,7 @@ func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher, archive fu
 				if err := json.Unmarshal(event.Body, &record); err != nil {
 					return errors.Join(core.ErrInvalidInput, err)
 				}
+				record.Detail.Trace = event.Headers
 				if event.Topic == orderArchiveTopic {
 					return archive(ctx, record)
 				}
@@ -68,7 +75,12 @@ func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher, archive fu
 				}
 				return notify(ctx, record)
 			}
-			_, err := events.Publish(ctx, event.Topic, json.RawMessage(event.Body))
+			var saved orderSaved
+			if err := json.Unmarshal(event.Body, &saved); err != nil {
+				return errors.Join(core.ErrInvalidInput, err)
+			}
+			saved.Trace = event.Headers
+			_, err := events.Publish(ctx, event.Topic, saved)
 			return err
 		}),
 		NextAttempt: func(attempt int, err error) (time.Time, bool) {

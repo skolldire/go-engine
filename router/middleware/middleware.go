@@ -113,3 +113,22 @@ func Timeout(d time.Duration) (router.Middleware, error) {
 		})
 	}, nil
 }
+
+// LimitBody rejects oversized declared bodies and bounds streamed body reads.
+func LimitBody(maxBytes int64) (router.Middleware, error) {
+	if maxBytes <= 0 {
+		return nil, &router.ConfigError{Field: "MaxBodyBytes", Reason: "must be positive"}
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.ContentLength > maxBytes {
+				http.Error(w, http.StatusText(http.StatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
+				return
+			}
+			if r.Body != nil && r.Body != http.NoBody {
+				r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+			}
+			next.ServeHTTP(w, r)
+		})
+	}, nil
+}

@@ -17,6 +17,7 @@ use (
 	./router/operations
 	./router/errors
 	./client
+	./cache
 	./client/logging
 	./client/otel
 	./client/otel/integration
