@@ -93,8 +93,8 @@ func TestDecodeEmbedding(t *testing.T) {
 			t.Fatalf("accepted %s: %v", body, err)
 		}
 	}
-	vector, err := decodeEmbedding([]byte(`{"embedding":[0.5,-0.25],"inputTextTokenCount":3}`), 2)
-	if err != nil || !slices.Equal(vector, []float32{0.5, -0.25}) {
-		t.Fatalf("embedding = %v, %v", vector, err)
+	result, err := decodeEmbedding([]byte(`{"embedding":[0.5,-0.25],"inputTextTokenCount":3}`), 2)
+	if err != nil || !slices.Equal(result.Vector, []float32{0.5, -0.25}) || result.InputTokens == nil || *result.InputTokens != 3 {
+		t.Fatalf("embedding = %v, %v", result, err)
 	}
 }

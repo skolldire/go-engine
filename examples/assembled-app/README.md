@@ -304,6 +304,52 @@ To run the assembled integration test with real Ollama, set
 and Redis test settings. Run `go test -race -run '^TestAssembledOrders$' .`
 from this directory.
 
+For Azure OpenAI, set the instance `endpoint` to the deployment resource’s
+complete Chat Completions URL and use the deployment name as `model`.
+
+```yaml
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: https://my-resource.openai.azure.com/openai/v1/chat/completions
+        model: my-support-deployment
+        api_key_header: true
+        token: "${secret:assembled-app/azure-openai-key}"
+```
+
+For Entra ID, replace the key settings with an identity profile.
+
+```yaml
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: https://my-resource.openai.azure.com/openai/v1/chat/completions
+        model: my-support-deployment
+        identity: production
+azure:
+  identity:
+    instances:
+      production:
+        mode: managed_identity
+        # client_id: "<user-assigned identity client ID>"
+```
+
+Use `mode: default` for the Azure Identity credential chain. The builder binds
+the identity to the Azure OpenAI scope and uses a bearer token. Choose either
+the identity profile or the key settings for a given instance.
+See [azure/core](../../azure/core/README.md).
+
+To run the full integration test against Azure, set
+`GO_ENGINE_TEST_AZURE_OPENAI_ENDPOINT`, `GO_ENGINE_TEST_AZURE_OPENAI_DEPLOYMENT`
+and `GO_ENGINE_TEST_AZURE_OPENAI_API_KEY` in the test process alongside the AWS
+Emulator and Redis settings. The fixture creates a temporary Secrets Manager
+entry and injects only its reference into YAML. The builder resolves the secret
+and uses the `api-key` header. The test exercises the same HTTP request and Go
+response type used for Bedrock and Ollama. Run
+`go test -race -run '^TestAssembledOrders$' .` from this directory.
+
 `application.rekognition` selects the bucket under
 `aws.rekognition.instances`. Submit a PNG or JPEG to archive the original
 image and detect its labels:

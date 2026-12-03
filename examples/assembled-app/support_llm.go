@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/skolldire/go-engine/aws/core"
+	azure "github.com/skolldire/go-engine/azure/core"
 	"github.com/skolldire/go-engine/config"
 	"github.com/skolldire/go-engine/engine"
 	bedrockprovider "github.com/skolldire/go-engine/engine/providers/aws/bedrock"
@@ -61,16 +62,38 @@ func openSupportLLM(ctx context.Context, settings *config.Snapshot, session *cor
 		instance := struct {
 			openai.Config `mapstructure:",squash"`
 			Token         string `mapstructure:"token"`
+			Identity      string `mapstructure:"identity"`
 		}{Config: openai.DefaultConfig()}
 		if err := engine.DecodeInstance(settings, "llm.openai", selected.Instance, &instance); err != nil {
 			return nil, err
 		}
 		var deps openai.Dependencies
-		if token := instance.Token; token != "" {
+		if instance.Identity != "" {
+			if instance.Token != "" || instance.APIKeyHeader {
+				return nil, &config.ConfigError{Field: "llm.openai.identity", Reason: "cannot be combined with token or api_key_header"}
+			}
+			tokens, err := openEntraTokens(settings, instance.Identity)
+			if err != nil {
+				return nil, err
+			}
+			deps.Credentials = tokens
+		} else if token := instance.Token; token != "" {
 			deps.Credentials = func(context.Context) (string, error) { return token, nil }
 		}
 		return openai.New(instance.Config, deps)
 	default:
 		return nil, &config.ConfigError{Field: "application.support_llm.provider", Reason: "must be bedrock or openai"}
 	}
+}
+
+func openEntraTokens(settings *config.Snapshot, instance string) (func(context.Context) (string, error), error) {
+	cfg := azure.DefaultConfig()
+	if err := engine.DecodeInstance(settings, "azure.identity", instance, &cfg); err != nil {
+		return nil, err
+	}
+	session, err := azure.New(cfg, azure.Dependencies{})
+	if err != nil {
+		return nil, err
+	}
+	return session.TokenSource(azure.CognitiveServicesScope)
 }

@@ -150,4 +150,5 @@ use (
 	./llm
 	./llm/openai
 	./llm/bedrock
+	./azure/core
 )

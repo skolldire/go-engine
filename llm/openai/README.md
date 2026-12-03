@@ -37,3 +37,17 @@ See the [minimal](../../examples/standalone/llm/openai/minimal) and
 [OpenAI Chat Completions](https://developers.openai.com/api/reference/resources/chat) ·
 [Azure OpenAI Chat](https://learn.microsoft.com/en-us/azure/foundry/openai/latest) ·
 [Ollama compatibility](https://docs.ollama.com/api/openai-compatibility).
+
+`Chat` accepts a message history and optional temperature and completion-token
+limit. `Stream` uses SSE and requests the provider's final usage chunk.
+When the provider sends a 429, `llm.ThrottleError` retains the HTTP status error
+and parses `Retry-After` or Azure's `retry-after-ms`.
+
+To use `llm.Embedder`, configure `EmbeddingEndpoint` with the full embeddings
+URL and `EmbeddingModel` with the embedding model or deployment. For example,
+Azure OpenAI v1 uses `https://RESOURCE.openai.azure.com/openai/v1/embeddings`.
+The adapter sends one batch and reorders the returned vectors by input index.
+
+For keyless Azure authentication, pass the scoped token callback from
+[azure/core](../../azure/core/README.md) to `Dependencies.Credentials` and leave
+`APIKeyHeader` false. Azure Identity manages the token cache and renewal.

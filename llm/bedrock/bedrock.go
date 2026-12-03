@@ -4,7 +4,6 @@ package bedrock
 import (
 	"context"
 	"encoding/json"
-	"errors"
 
 	awsbedrock "github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/llm"
@@ -35,8 +34,5 @@ func (c *Client) Converse(ctx context.Context, in llm.Input) (json.RawMessage, e
 		System: in.System, Prompt: in.Prompt, Schema: in.Schema,
 		Validate: func(json.RawMessage) error { return nil },
 	})
-	if errors.Is(err, awsbedrock.ErrInvalidResponse) {
-		return nil, errors.Join(llm.ErrInvalidResponse, err)
-	}
-	return body, err
+	return body, conversationError(err)
 }

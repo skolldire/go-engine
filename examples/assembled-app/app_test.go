@@ -310,15 +310,7 @@ parameter_store:
   function: %q
 `, workflowName, eventsInstance, remindersInstance, testOrderIssuer, testOrderAudience, jwksURL, roleBucket, dbPath, port, "${secret:"+secretName+"}", voiceBucket, transcriptBucket, "http://"+orderEventAPI.httpHost, supportBucket, storeID, searchEndpoint, uploadRole, endpoint, dynamoTable, archiveName, endpointName, imageBucket, invoiceBucket, noteAlias, streamName, aws.ToString(policy.application), aws.ToString(policy.environment), aws.ToString(policy.profile), workflowName, workflowARN,
 		eventsInstance, bus, remindersInstance, queueARN, roleARN, queueParameter, inboxParameter, redisParameter, functionParameter)
-	if ollama := os.Getenv("GO_ENGINE_TEST_OLLAMA_ENDPOINT"); ollama != "" {
-		t.Log("using Ollama for support classification")
-		model := os.Getenv("GO_ENGINE_TEST_OLLAMA_MODEL")
-		if model == "" {
-			t.Fatal("set GO_ENGINE_TEST_OLLAMA_MODEL to the installed model")
-		}
-		text = strings.Replace(text, "    provider: bedrock", "    provider: openai", 1)
-		text += fmt.Sprintf("\nllm:\n  openai:\n    instances:\n      support:\n        endpoint: %q\n        model: %q\n", ollama, model)
-	}
+	text = supportTestYAML(t, ctx, session, name, text)
 	file := viper.DefaultConfig()
 	file.Files = []string{"application.yaml"}
 	source, err := viper.New(file, viper.Dependencies{FS: fstest.MapFS{"application.yaml": {Data: []byte(text)}}})

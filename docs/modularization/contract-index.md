@@ -16,6 +16,7 @@ or run `./scripts/modules.sh table` from the repository root.
 | Broker messaging | [Kafka](../../messaging/kafka/README.md), [RabbitMQ](../../messaging/rabbitmq/README.md), [SQS](../../aws/queue/README.md) |
 | Transactional messaging and request replay | [Outbox](../../outbox/README.md), [inbox](../../inbox/README.md), [idempotency](../../idempotency/README.md) |
 | AWS sessions, secrets and storage | [AWS core](../../aws/core/README.md), [AWS preset](../../presets/aws/README.md), [Parameter Store](../../aws/parameterstore/README.md), [Secrets Manager](../../aws/secretsmanager/README.md), [S3](../../aws/storage/README.md) |
+| Azure identity | [Azure core](../../azure/core/README.md) |
 | Typed LLM responses | [LLM port](../../llm/README.md), [OpenAI-compatible](../../llm/openai/README.md), [Bedrock provider](../../llm/bedrock/README.md) |
 | Logging, metrics and distributed traces | [Logging](../../logging/README.md), [OpenTelemetry](../../telemetry/otel/README.md), [router tracing](../../router/otel/README.md), [OTLP gRPC](../../telemetry/otlpgrpc/README.md), [OTLP HTTP](../../telemetry/otlphttp/README.md) |
 

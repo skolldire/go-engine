@@ -1,12 +1,22 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
+	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/secretsmanager"
+	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/config"
+	"github.com/skolldire/go-engine/config/viper"
+	"github.com/skolldire/go-engine/engine"
 )
 
 func checkSupportClassification(t *testing.T, request func(method, path, payload string) (int, http.Header, string)) {
@@ -51,6 +61,109 @@ func TestSelectSupportLLM(t *testing.T) {
 			}
 			if err != nil || got != tt.want {
 				t.Fatalf("selection = %+v, err = %v", got, err)
+			}
+		})
+	}
+}
+
+func supportTestYAML(t *testing.T, ctx context.Context, session *core.Session, name, text string) string {
+	t.Helper()
+	azure := os.Getenv("GO_ENGINE_TEST_AZURE_OPENAI_ENDPOINT")
+	ollama := os.Getenv("GO_ENGINE_TEST_OLLAMA_ENDPOINT")
+	if azure != "" && ollama != "" {
+		t.Fatal("select one support provider per integration run")
+	}
+	switch {
+	case azure != "":
+		t.Log("using the Azure OpenAI endpoint for support classification")
+		deployment := os.Getenv("GO_ENGINE_TEST_AZURE_OPENAI_DEPLOYMENT")
+		key := os.Getenv("GO_ENGINE_TEST_AZURE_OPENAI_API_KEY")
+		if deployment == "" || key == "" {
+			t.Fatal("set GO_ENGINE_TEST_AZURE_OPENAI_DEPLOYMENT and GO_ENGINE_TEST_AZURE_OPENAI_API_KEY")
+		}
+		secret := name + "/azure-openai-key"
+		service := secretsmanager.NewFromConfig(session.Raw())
+		if _, err := service.CreateSecret(ctx, &secretsmanager.CreateSecretInput{
+			Name: aws.String(secret), SecretString: aws.String(key),
+		}); err != nil {
+			t.Fatal(err)
+		}
+		deliveryCleanup(t, func(ctx context.Context) error {
+			_, err := service.DeleteSecret(ctx, &secretsmanager.DeleteSecretInput{
+				SecretId: aws.String(secret), ForceDeleteWithoutRecovery: aws.Bool(true),
+			})
+			return err
+		})
+		return useOpenAITestInstance(text, azure, deployment) +
+			fmt.Sprintf("        api_key_header: true\n        token: %q\n", "${secret:"+secret+"}")
+	case ollama != "":
+		t.Log("using Ollama for support classification")
+		model := os.Getenv("GO_ENGINE_TEST_OLLAMA_MODEL")
+		if model == "" {
+			t.Fatal("set GO_ENGINE_TEST_OLLAMA_MODEL to the installed model")
+		}
+		return useOpenAITestInstance(text, ollama, model)
+	default:
+		return text
+	}
+}
+
+func useOpenAITestInstance(text, endpoint, model string) string {
+	text = strings.Replace(text, "    provider: bedrock", "    provider: openai", 1)
+	return text + fmt.Sprintf("\nllm:\n  openai:\n    instances:\n      support:\n        endpoint: %q\n        model: %q\n", endpoint, model)
+}
+
+func TestSupportLLMEntraProfile(t *testing.T) {
+	for _, tc := range []struct {
+		name, fields, invalidField string
+		missing                    bool
+	}{
+		{"managed identity", "        identity: production\n", "", false},
+		{"unknown profile", "        identity: missing\n", "", true},
+		{"conflicting API key", "        identity: production\n        api_key_header: true\n", "llm.openai.identity", false},
+		{"conflicting token", "        identity: production\n        token: fixture-only\n", "llm.openai.identity", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			yaml := `azure:
+  identity:
+    instances:
+      production:
+        mode: managed_identity
+        client_id: 00000000-0000-0000-0000-000000000001
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: https://fixture.invalid/openai/v1/chat/completions
+        model: support-deployment
+` + tc.fields
+			file := viper.DefaultConfig()
+			file.Files = []string{"azure.yaml"}
+			source, err := viper.New(file, viper.Dependencies{FS: fstest.MapFS{"azure.yaml": {Data: []byte(yaml)}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := t.Context()
+			settings, err := engine.Load(ctx, engine.DefaultConfig(), engine.Dependencies{Sources: []config.Source{source}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			provider, err := openSupportLLM(ctx, settings, nil, supportLLMSelection{Provider: "openai", Instance: "support"})
+			if tc.missing {
+				if !errors.Is(err, config.ErrSectionMissing) {
+					t.Fatalf("expected missing identity profile, got %v", err)
+				}
+				return
+			}
+			if tc.invalidField == "" {
+				if err != nil || provider == nil {
+					t.Fatalf("opening profile: %v", err)
+				}
+				return
+			}
+			var invalid *config.ConfigError
+			if !errors.As(err, &invalid) || invalid.Field != tc.invalidField {
+				t.Fatalf("expected field %q, got %v", tc.invalidField, err)
 			}
 		})
 	}

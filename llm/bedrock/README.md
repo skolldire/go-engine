@@ -16,3 +16,9 @@ validator. Use a model with Converse tool support.
 See the [minimal](../../examples/standalone/llm/bedrock/minimal) and
 [composed](../../examples/standalone/llm/bedrock/composed) examples. The
 integration test requires `GO_ENGINE_AWS_EMULATOR_ENDPOINT` and test credentials.
+
+`Chat` and `Stream` use Bedrock Converse and ConverseStream. Select a model
+with support for both operations when streaming is needed. Text and provider
+metadata are returned through the neutral port, including final token usage if
+reported. Use a Titan Text Embeddings V2 client for `llm.Embedder`. The adapter
+invokes Titan once per input in order and aggregates reported token counts.
