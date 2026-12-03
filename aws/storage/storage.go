@@ -56,8 +56,8 @@ type Storage interface {
 	Delete(context.Context, string) error
 	Exists(context.Context, string) (bool, error)
 	List(context.Context, string) iter.Seq2[Object, error]
-	URLDescarga(context.Context, string, time.Duration) (string, error)
-	URLSubida(context.Context, string, time.Duration) (string, error)
+	PresignGetURL(context.Context, string, time.Duration) (string, error)
+	PresignPutURL(context.Context, string, time.Duration) (string, error)
 }
 
 // Dependencies contains optional operation middleware.
@@ -198,13 +198,6 @@ func validateSign(key string, ttl time.Duration) error {
 	return nil
 }
 
-// URLDescarga signs a temporary download URL.
-//
-// Deprecated: use PresignGetURL.
-func (c *Client) URLDescarga(ctx context.Context, key string, ttl time.Duration) (string, error) {
-	return c.PresignGetURL(ctx, key, ttl)
-}
-
 // PresignGetURL signs a temporary download URL.
 func (c *Client) PresignGetURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	if err := validateSign(key, ttl); err != nil {
@@ -217,13 +210,6 @@ func (c *Client) PresignGetURL(ctx context.Context, key string, ttl time.Duratio
 		}
 		return out.URL, nil
 	})
-}
-
-// URLSubida signs a temporary upload URL.
-//
-// Deprecated: use PresignPutURL.
-func (c *Client) URLSubida(ctx context.Context, key string, ttl time.Duration) (string, error) {
-	return c.PresignPutURL(ctx, key, ttl)
 }
 
 // PresignPutURL signs a temporary upload URL.

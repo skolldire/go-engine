@@ -34,3 +34,5 @@
 | `aws/pkg/testutil.NewMockS3Client` | Use `storagetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 
 Multipart sessions from older builds must be restarted to enable SHA-256 per part. Save each successful PUT receipt for completion.
+
+Replace `URLDescarga` with `PresignGetURL` and `URLSubida` with `PresignPutURL` in calls and custom implementations of `Storage`.

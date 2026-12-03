@@ -2,6 +2,8 @@
 
 Local token bucket, standard library only, including tests. D38 and D38.1–D38.4 approved. No background workers, maintenance timers, retries, SDK classifiers, distributed state or global registry. Do not copy a Limiter after New. Each instance owns an independent budget.
 
+For a budget shared by multiple processes, see [ratelimit/redis](redis/README.md).
+
 ## API
 
 ```go

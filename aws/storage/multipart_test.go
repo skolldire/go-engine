@@ -38,7 +38,7 @@ func testMultipart(t *testing.T, client *Client) {
 			t.Error(err)
 		}
 	})
-	pending, err := client.PendingParts(ctx, session)
+	pending, err := client.PendingParts(ctx, session, nil)
 	if err != nil || len(pending) != 3 {
 		t.Fatalf("initial parts = %+v, %v", pending, err)
 	}
@@ -68,7 +68,7 @@ func testMultipart(t *testing.T, client *Client) {
 		}
 		return resp
 	}
-	send := func(client *Client, session MultipartUpload, part UploadPart) {
+	send := func(client *Client, session MultipartUpload, part UploadPart) UploadedPart {
 		t.Helper()
 		resp := put(client, session, part, false)
 		body, err := io.ReadAll(io.LimitReader(resp.Body, 8192))
@@ -80,7 +80,7 @@ func testMultipart(t *testing.T, client *Client) {
 		}
 		uploaded = append(uploaded, part.Number)
 		digest := sha256.Sum256(payload[part.Offset : part.Offset+part.Size])
-		receipts = append(receipts, UploadedPart{Number: part.Number, ETag: resp.Header.Get("ETag"), SHA256: base64.StdEncoding.EncodeToString(digest[:])})
+		return UploadedPart{Number: part.Number, ETag: resp.Header.Get("ETag"), SHA256: base64.StdEncoding.EncodeToString(digest[:])}
 	}
 	bad := put(client, session, pending[0], true)
 	if err := bad.Body.Close(); err != nil {
@@ -89,7 +89,8 @@ func testMultipart(t *testing.T, client *Client) {
 	if bad.StatusCode != http.StatusBadRequest {
 		t.Fatalf("corrupt PUT returned %d", bad.StatusCode)
 	}
-	send(client, session, pending[0])
+	receipts = append(receipts, send(client, session, pending[0]))
+	send(client, session, pending[1]) // The PUT succeeded before its receipt was saved.
 	if err := client.CompleteMultipartUpload(ctx, session, receipts); !errors.Is(err, ErrMissingUploadParts) {
 		t.Fatalf("premature complete: %v", err)
 	}
@@ -111,19 +112,25 @@ func testMultipart(t *testing.T, client *Client) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pending, err = resumed.PendingParts(ctx, restored)
+	pending, err = resumed.PendingParts(ctx, restored, receipts)
 	want := []UploadPart{{Number: 2, Offset: partSize, Size: partSize}, {Number: 3, Offset: 2 * partSize, Size: 73}}
 	if err != nil || !slices.Equal(pending, want) {
 		t.Fatalf("resumed parts = %+v, %v", pending, err)
 	}
 	for _, part := range pending {
-		send(resumed, restored, part)
+		receipts = append(receipts, send(resumed, restored, part))
 	}
-	if !slices.Equal(uploaded, []int32{1, 2, 3}) {
+	if !slices.Equal(uploaded, []int32{1, 2, 2, 3}) {
 		t.Fatalf("uploaded = %v", uploaded)
 	}
 	badReceipts := slices.Clone(receipts)
 	badReceipts[0].ETag = `"invalid-etag"`
+	if pending, err := resumed.PendingParts(ctx, restored, badReceipts); err != nil || !slices.Equal(pending, []UploadPart{{Number: 1, Size: partSize}}) {
+		t.Fatalf("parts needing a new receipt = %+v, %v", pending, err)
+	}
+	if pending, err := resumed.PendingParts(ctx, restored, receipts); err != nil || len(pending) != 0 {
+		t.Fatalf("parts after restoring receipts = %+v, %v", pending, err)
+	}
 	if err := resumed.CompleteMultipartUpload(ctx, restored, badReceipts); err == nil {
 		t.Fatal("completion accepted an invalid PUT receipt")
 	}
@@ -170,7 +177,7 @@ func testMultipart(t *testing.T, client *Client) {
 	if err := client.AbortMultipartUpload(ctx, canceled); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := client.PendingParts(ctx, canceled); !errors.Is(err, ErrMultipartUploadNotFound) {
+	if _, err := client.PendingParts(ctx, canceled, nil); !errors.Is(err, ErrMultipartUploadNotFound) {
 		t.Fatalf("canceled session still listable: %v", err)
 	}
 	if exists, err := client.Exists(ctx, canceledKey); err != nil || exists {

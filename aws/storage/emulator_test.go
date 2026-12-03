@@ -64,9 +64,10 @@ func TestAWSEmulator(t *testing.T) {
 	if seen != 1 {
 		t.Fatal(seen)
 	}
+	var port Storage = client
 	for _, sign := range []func() (string, error){
-		func() (string, error) { return client.PresignGetURL(ctx, "order/42", time.Minute) },
-		func() (string, error) { return client.PresignPutURL(ctx, "order/42", time.Minute) },
+		func() (string, error) { return port.PresignGetURL(ctx, "order/42", time.Minute) },
+		func() (string, error) { return port.PresignPutURL(ctx, "order/42", time.Minute) },
 	} {
 		if url, err := sign(); url == "" || err != nil {
 			t.Fatal(err)

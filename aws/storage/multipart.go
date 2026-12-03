@@ -148,31 +148,37 @@ func (c *Client) PresignPart(ctx context.Context, upload MultipartUpload, number
 	})
 }
 
-// PendingParts returns the planned parts missing from S3 or stored with the
-// wrong size, in ascending part number order. Wait for in-flight PUTs first.
-func (c *Client) PendingParts(ctx context.Context, upload MultipartUpload) ([]UploadPart, error) {
+// PendingParts returns parts that need a PUT or a new receipt, in part number
+// order. Pass nil when no receipts have been saved. Wait for in-flight PUTs first.
+func (c *Client) PendingParts(ctx context.Context, upload MultipartUpload, receipts []UploadedPart) ([]UploadPart, error) {
 	if err := c.validateMultipart(upload); err != nil {
 		return nil, err
 	}
-	uploaded, err := c.uploadedPartNumbers(ctx, upload)
+	uploaded, err := c.uploadedPartETags(ctx, upload)
 	if err != nil {
 		return nil, err
 	}
+	saved := make(map[int32]string, len(receipts))
+	for _, receipt := range receipts {
+		if validSHA256(receipt.SHA256) {
+			saved[receipt.Number] = receipt.ETag
+		}
+	}
 	var pending []UploadPart
 	for number := int32(1); int64(number) <= upload.partCount(); number++ {
-		if _, ok := uploaded[number]; !ok {
+		if uploaded[number] == "" || uploaded[number] != saved[number] {
 			pending = append(pending, upload.part(number))
 		}
 	}
 	return pending, nil
 }
 
-func (c *Client) uploadedPartNumbers(ctx context.Context, upload MultipartUpload) (map[int32]struct{}, error) {
-	return core.CallRead(ctx, c.session, c.deps.Wrap, "list multipart upload parts", upload.Key, func(ctx context.Context) (map[int32]struct{}, error) {
+func (c *Client) uploadedPartETags(ctx context.Context, upload MultipartUpload) (map[int32]string, error) {
+	return core.CallRead(ctx, c.session, c.deps.Wrap, "list multipart upload parts", upload.Key, func(ctx context.Context) (map[int32]string, error) {
 		pages := s3.NewListPartsPaginator(c.native, &s3.ListPartsInput{
 			Bucket: &upload.Bucket, Key: &upload.Key, UploadId: &upload.ID,
 		})
-		parts := make(map[int32]struct{})
+		parts := make(map[int32]string)
 		for pages.HasMorePages() {
 			page, err := pages.NextPage(ctx)
 			if err != nil {
@@ -180,8 +186,8 @@ func (c *Client) uploadedPartNumbers(ctx context.Context, upload MultipartUpload
 			}
 			for _, part := range page.Parts {
 				number := aws.ToInt32(part.PartNumber)
-				if number >= 1 && int64(number) <= upload.partCount() && aws.ToInt64(part.Size) == upload.part(number).Size && aws.ToString(part.ETag) != "" {
-					parts[number] = struct{}{}
+				if number >= 1 && int64(number) <= upload.partCount() && aws.ToInt64(part.Size) == upload.part(number).Size {
+					parts[number] = aws.ToString(part.ETag)
 				}
 			}
 		}

@@ -86,7 +86,7 @@ logging, métricas y breaker con client.Middleware.
 | Fase | Módulo | API objetivo |
 |---|---|---|
 | 17.2 | queue | SendBatch con resultados por entrada y soporte FIFO con grupo y deduplicación |
-| 17.2 | storage | Storage vinculado a bucket. Put, Get, Delete, Exists, List, URLDescarga y URLSubida. PutJSON y GetJSON como funciones genéricas |
+| 17.2 | storage | Storage vinculado a bucket. Put, Get, Delete, Exists, List, PresignGetURL y PresignPutURL. PutJSON y GetJSON como funciones genéricas |
 | 17.2 | pubsub | Publisher por nombre con Publish y atributos string, más SMS |
 | 17.2 | secrets | Secrets.Get y GetJSON genérico con TTL configurable, SSM como primera fuente |
 | 17.3 | table | Table[T] con claves por tags, CRUD, Update parcial, Query iterado y Transaction |

@@ -38,7 +38,8 @@ size, SHA-256, ETag and version ID when available. Compare errors with
 `ErrUploadChecksumUnavailable`. The last error covers absent or composite
 checksums. The size must fit the client's configured `MaxObjectBytes`.
 
-Use `PresignGetURL` to sign a GET. Confirmation applies to the object returned
+The `Storage` port exposes `PresignGetURL` for downloads and `PresignPutURL`
+for basic uploads. Confirmation applies to the object returned
 by HEAD. Use a unique key per authorized upload if later requests must refer
 to the same object.
 
@@ -76,11 +77,10 @@ and at most 10,000 parts. The final part can be shorter.
    signed headers and save an `UploadedPart` with the part number, digest
    and ETag from the response. Browser uploads require the bucket CORS
    configuration to expose `ETag`.
-2. To resume, restore the session and receipts. Call `PendingParts` for parts
-   missing from S3 or stored at the wrong size. Also resend any planned number
-   absent from your receipts, even when S3 has that part. Its byte offset is
-   `(number - 1) * partSize`; its length is the smaller of `partSize` and the
-   remaining file size.
+2. To resume, restore the session and call
+   `PendingParts(ctx, upload, receipts)`. It returns parts missing from S3,
+   stored at the wrong size, or lacking a receipt that matches the stored part.
+   Resend only those byte ranges and replace any previous receipt for each part.
 3. Wait for active PUTs to finish before calling
    `CompleteMultipartUpload(ctx, upload, receipts)`. If the response is lost,
    retry with the same receipts. To cancel, stop the PUTs and call

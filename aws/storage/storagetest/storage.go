@@ -120,23 +120,9 @@ func (s *Store) List(ctx context.Context, prefix string) iter.Seq2[storage.Objec
 	}
 }
 
-// URLDescarga signs a temporary download URL.
-//
-// Deprecated: use PresignGetURL.
-func (s *Store) URLDescarga(ctx context.Context, key string, ttl time.Duration) (string, error) {
-	return s.PresignGetURL(ctx, key, ttl)
-}
-
 // PresignGetURL signs a temporary download URL.
 func (s *Store) PresignGetURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	return fakeURL(ctx, "get", key, ttl)
-}
-
-// URLSubida signs a temporary upload URL.
-//
-// Deprecated: use PresignPutURL.
-func (s *Store) URLSubida(ctx context.Context, key string, ttl time.Duration) (string, error) {
-	return s.PresignPutURL(ctx, key, ttl)
 }
 
 // PresignPutURL signs a temporary upload URL.

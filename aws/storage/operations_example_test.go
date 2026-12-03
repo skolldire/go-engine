@@ -90,7 +90,7 @@ func ExampleClient_List() {
 
 func ExampleClient_PresignGetURL() {
 	ctx := context.Background()
-	s := seeded(ctx)
+	var s storage.Storage = seeded(ctx)
 	url, err := s.PresignGetURL(ctx, "order", time.Minute)
 	checkExample(err)
 	fmt.Println(url)
@@ -99,7 +99,7 @@ func ExampleClient_PresignGetURL() {
 
 func ExampleClient_PresignPutURL() {
 	ctx := context.Background()
-	s := seeded(ctx)
+	var s storage.Storage = seeded(ctx)
 	url, err := s.PresignPutURL(ctx, "order", time.Minute)
 	checkExample(err)
 	fmt.Println(url)
