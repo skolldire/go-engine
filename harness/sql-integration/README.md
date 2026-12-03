@@ -1,4 +1,4 @@
-# L11 real SQL qualification harness
+# SQL integration tests
 
 Go 1.27.0+, kind harness/track none. Public modules only; no access to private helpers.
 SDK dependencies stay here, not in atomic. Generated sqlc1.30.0 fixtures live in
@@ -11,7 +11,7 @@ docker run --rm -v "$PWD/fixtures:/src" -w /src sqlc/sqlc:1.30.0 generate
 Servers actually qualified: PostgreSQL17.6, MySQL8.4.6, MariaDB11.8.3, Linux ARM64
 containers; Go tests run on macOS ARM64, not Linux. All servers are isolated,
 loopback ephemeral ports, database/user l11 and disposable password l11test.
-Example setup (only these test containers are owned by this lot):
+Start disposable databases with the same credentials used by the standalone SQL examples:
 
 ```sh
 docker run -d --name l11-postgres -e POSTGRES_PASSWORD=l11test -e POSTGRES_USER=l11 -e POSTGRES_DB=l11 -p 127.0.0.1::5432 postgres:17.6
@@ -22,9 +22,9 @@ docker run -d --name l11-mariadb -e MARIADB_ROOT_PASSWORD=l11test -e MARIADB_DAT
 Wait for native readiness, then use explicit addresses:
 
 ```sh
-export L11_POSTGRES_ADDR=$(docker port l11-postgres 5432/tcp)
-export L11_MYSQL_ADDR=$(docker port l11-mysql 3306/tcp)
-export L11_MARIADB_ADDR=$(docker port l11-mariadb 3306/tcp)
+export GO_ENGINE_TEST_POSTGRES_ADDR=$(docker port l11-postgres 5432/tcp)
+export GO_ENGINE_TEST_MYSQL_ADDR=$(docker port l11-mysql 3306/tcp)
+export GO_ENGINE_TEST_MARIADB_ADDR=$(docker port l11-mariadb 3306/tcp)
 GOWORK=off GOTOOLCHAIN=local GOPROXY=off go test -race -count=10 -v ./...
 GOWORK=off GOTOOLCHAIN=local GOPROXY=off GOMAXPROCS=1 go test -race -count=10 ./...
 HARNESSSQLINTEGRATION_STRESS=1 GOWORK=off go test -race -count=10 ./...

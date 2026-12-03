@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	if addr := os.Getenv("L11_MYSQL_ADDR"); addr != "" {
+	if addr := os.Getenv("GO_ENGINE_TEST_MYSQL_ADDR"); addr != "" {
 		runReal(addr)
 		return
 	}

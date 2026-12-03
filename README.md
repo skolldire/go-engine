@@ -206,6 +206,8 @@ OpenTelemetry and AWS Emulator integration.
 
 ## Module index
 
+See the [module architecture guide](docs/modularization.md) for shared contracts and architecture decisions.
+
 Every module has a README with its API, configuration table, errors and
 behavior. [`modules.tsv`](modules.tsv) is the catalog of import paths, kinds and
 release tracks; `./scripts/modules.sh table` prints it.

@@ -47,10 +47,6 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if client == nil {
-		fmt.Println("Set the L11 service address to run the database example")
-		return nil
-	}
 	defer func() { _ = client.Close() }()
 	h, err := health.New(health.DefaultConfig())
 	if err != nil {
