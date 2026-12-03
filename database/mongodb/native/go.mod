@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/database/mongodb/native
 
-go 1.27.4
+go 1.27.0
 
 require go.mongodb.org/mongo-driver v1.17.10
 

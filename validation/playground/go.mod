@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/validation/playground
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect

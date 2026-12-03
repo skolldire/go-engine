@@ -102,9 +102,9 @@ func Load(ctx context.Context, c Config) (*Session, error) {
 // WithMiddleware returns a session copy with default middleware for adapters
 // that do not supply their own operation decorator.
 func (s *Session) WithMiddleware(wrap Middleware) *Session {
-	copy := *s
-	copy.wrap = wrap
-	return &copy
+	clone := *s
+	clone.wrap = wrap
+	return &clone
 }
 
 // Raw returns the SDK configuration for advanced callers. Copy the value before modifying its settings.

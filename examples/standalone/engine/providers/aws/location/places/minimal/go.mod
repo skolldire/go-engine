@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/examples/standalone/engine/providers/aws/location/places/minimal
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/engine/providers/aws/location/places => ../../../../../../../../engine/providers/aws/location/places
 

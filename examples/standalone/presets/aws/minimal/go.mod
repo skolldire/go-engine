@@ -1,6 +1,6 @@
 module example.com/preset-aws-minimal
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect

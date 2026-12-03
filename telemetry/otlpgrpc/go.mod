@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/telemetry/otlpgrpc
 
-go 1.27.4
+go 1.27.0
 
 require (
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc v1.47.0

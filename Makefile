@@ -101,10 +101,9 @@ lint-docs:
 check-modules:
 	@./scripts/check-module-versions.sh
 
-## smoke: tests the assembled consumer with GOWORK=off
-## Published-tag checks run from the corresponding release checkout.
+## smoke: tests an external copy of the assembled consumer at the exact Go minimum
 smoke:
-	@./scripts/smoke-external-consumer.sh $(VERSION)
+	@./scripts/smoke-external-consumer.sh
 
 ## example: builds and tests the example service, the check that the library
 ## is still usable when someone actually implements it

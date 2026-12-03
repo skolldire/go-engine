@@ -1,6 +1,6 @@
 # database/sqlite — D59 candidate
 
-Approved D59, not published. Go1.27.4. No engine, logging, telemetry, retries,
+Approved D59, not published. Go 1.27.0+. No engine, logging, telemetry, retries,
 providers or legacy imports. Configuration literals are validated without filling
 zeros. Defaults and public signatures are in go doc and the approved design at
 ../../proposals/L11-D59-SQL.md in the repository.

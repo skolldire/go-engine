@@ -3,6 +3,11 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-example}
 case "$mode" in example|aws) ;; *) exit 2 ;; esac
+module_dirs=$("$repo/scripts/modules.sh" dirs --emulator "$mode")
+if [[ -z "$module_dirs" ]]; then
+  echo "No modules registered for AWS Emulator suite $mode" >&2
+  exit 1
+fi
 network="go-engine-emulator-$$"
 image=${GO_ENGINE_AWS_EMULATOR_IMAGE:-go-engine-aws-emulator}
 redis=
@@ -40,15 +45,6 @@ done
 if [[ "$ready" != true ]]; then
   docker logs "$emulator" >&2
   echo 'AWS Emulator or Redis did not become ready' >&2
-  exit 1
-fi
-suite=aws
-if [[ "$mode" == example ]]; then
-  suite=redis
-fi
-module_dirs=$("$repo/scripts/modules.sh" dirs --emulator "$suite")
-if [[ -z "$module_dirs" ]]; then
-  echo "No modules registered for AWS Emulator suite $suite" >&2
   exit 1
 fi
 command=(go test -race -count=1 -v)

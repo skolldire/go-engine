@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/database/gorm/sqlite
 
-go 1.27.4
+go 1.27.0
 
 require (
 	gorm.io/driver/sqlite v1.6.0

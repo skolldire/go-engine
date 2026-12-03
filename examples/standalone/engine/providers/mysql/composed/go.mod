@@ -1,6 +1,6 @@
 module example.com/provider-mysql-composed
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/engine/providers/mysql => ../../../../../../engine/providers/mysql
 

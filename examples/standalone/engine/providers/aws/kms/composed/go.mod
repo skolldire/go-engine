@@ -1,6 +1,6 @@
 module example.com/provider-kms-composed
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/engine/providers/aws/kms => ../../../../../../../engine/providers/aws/kms
 

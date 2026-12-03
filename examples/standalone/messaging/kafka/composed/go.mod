@@ -1,6 +1,6 @@
 module example.com/kafka-composed
 
-go 1.27.4
+go 1.27.0
 
 require github.com/skolldire/go-engine/messaging/kafka v0.0.0
 

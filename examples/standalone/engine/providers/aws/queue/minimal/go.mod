@@ -1,6 +1,6 @@
 module example.com/engine-providers-aws-queue-minimal
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/engine/providers/aws/queue => ../../../../../../../engine/providers/aws/queue
 

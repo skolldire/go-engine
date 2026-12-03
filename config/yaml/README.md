@@ -1,6 +1,6 @@
 # config/yaml
 
-Experimental D55 candidate, not released. Go 1.27.4; depends on `config` and the repository's existing `go.yaml.in/yaml/v3` v3.0.6. A separate module, so `config` itself gains no dependency.
+Experimental D55 candidate, not released. Go 1.27.0+; depends on `config` and the repository's existing `go.yaml.in/yaml/v3` v3.0.6. A separate module, so `config` itself gains no dependency.
 
 A strict YAML source for [`config`](../README.md). It reads one YAML document into the same values `config/json` produces, and treats everything YAML permits beyond that as an error that names the line, the column and the key path, never the value.
 

@@ -1,6 +1,6 @@
 module example.com/l14-memcached-composed
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/database/memcached/native => ../../../../../../database/memcached/native
 

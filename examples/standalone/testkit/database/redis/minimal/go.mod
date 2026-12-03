@@ -1,6 +1,6 @@
 module example.com/redis-testkit-minimal
 
-go 1.27.4
+go 1.27.0
 
 require github.com/skolldire/go-engine/testkit/database/redis v0.0.0
 

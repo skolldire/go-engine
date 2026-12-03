@@ -154,20 +154,20 @@ func (c *Client) PendingParts(ctx context.Context, upload MultipartUpload) ([]Up
 	if err := c.validateMultipart(upload); err != nil {
 		return nil, err
 	}
-	parts, err := c.uploadedParts(ctx, upload)
+	uploaded, err := c.uploadedPartNumbers(ctx, upload)
 	if err != nil {
 		return nil, err
 	}
 	var pending []UploadPart
 	for number := int32(1); int64(number) <= upload.partCount(); number++ {
-		if _, ok := parts[number]; !ok {
+		if _, ok := uploaded[number]; !ok {
 			pending = append(pending, upload.part(number))
 		}
 	}
 	return pending, nil
 }
 
-func (c *Client) uploadedParts(ctx context.Context, upload MultipartUpload) (map[int32]struct{}, error) {
+func (c *Client) uploadedPartNumbers(ctx context.Context, upload MultipartUpload) (map[int32]struct{}, error) {
 	return core.CallRead(ctx, c.session, c.deps.Wrap, "list multipart upload parts", upload.Key, func(ctx context.Context) (map[int32]struct{}, error) {
 		pages := s3.NewListPartsPaginator(c.native, &s3.ListPartsInput{
 			Bucket: &upload.Bucket, Key: &upload.Key, UploadId: &upload.ID,

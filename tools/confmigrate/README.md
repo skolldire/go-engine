@@ -1,6 +1,6 @@
 # confmigrate — D57
 
-Comando independiente; Go1.27.4 y go.yaml.in/yaml/v3 v3.0.6 ya resuelto por el repositorio. No API de librería, engine ni lectura implícita del entorno.
+Comando independiente; Go 1.27.0+ y go.yaml.in/yaml/v3 v3.0.6 ya resuelto por el repositorio. No API de librería, engine ni lectura implícita del entorno.
 
 Desde el repositorio:
 

@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/aws/rds
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/aws/aws-sdk-go-v2/feature/rds/auth v1.7.0

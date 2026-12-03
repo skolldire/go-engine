@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/telemetry/otel
 
-go 1.27.4
+go 1.27.0
 
 require (
 	go.opentelemetry.io/otel v1.47.0

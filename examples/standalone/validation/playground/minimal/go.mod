@@ -1,6 +1,6 @@
 module example.com/validation-minimal
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect

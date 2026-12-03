@@ -1,6 +1,6 @@
 # client — experimental candidate, not released
 
-Independent typed composition for I/O on Go 1.27.4. Only stdlib, including tests;
+Independent typed composition for I/O on Go 1.27.0+. Only stdlib, including tests;
 no require entries. No engine, logger, configuration reader, SDK, retry, timeout,
 registry or lifecycle. Use client only where an I/O boundary is decorated;
 concurrency/config/utilities do not import it.

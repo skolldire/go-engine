@@ -1,6 +1,6 @@
 # concurrency — release candidate, not released
 
-Independent Go module for bounded local concurrency. Go 1.27.4; **zero require
+Independent Go module for bounded local concurrency. Go 1.27.0+; **zero require
 entries**, including tests. No engine, client, config loader, logger, telemetry,
 retry SDK or database. Proposed version `concurrency/v1.0.0`; stable acceptance
 still requires E6 (version manifest and user authorization) and E7 (consumer

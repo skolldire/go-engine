@@ -1,6 +1,6 @@
 # validation
 
-Experimental D54 candidate, not released. Go 1.27.4; depends on the repository's existing `github.com/go-playground/validator/v10` v10.30.6.
+Experimental D54 candidate, not released. Go 1.27.0+; depends on the repository's existing `github.com/go-playground/validator/v10` v10.30.6.
 
 Struct validation by `validate` tags, with two guarantees the library alone does not give: there is no global validator, and a validation error never contains a field's value. No type of the library appears in this package's API.
 

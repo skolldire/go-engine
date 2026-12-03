@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/database/gorm/postgres
 
-go 1.27.4
+go 1.27.0
 
 require (
 	gorm.io/driver/postgres v1.6.3

@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/database/gorm/mysql
 
-go 1.27.4
+go 1.27.0
 
 require (
 	gorm.io/driver/mysql v1.6.0

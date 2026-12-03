@@ -1,6 +1,6 @@
 # telemetry/otel
 
-Explicit native OpenTelemetry trace and metric providers. Candidate, not published. Go 1.27.4; OTel v1.47.0, matching the repository. No exporter, transport, collector, global installation or framework dependency is created.
+Explicit native OpenTelemetry trace and metric providers. Candidate, not published. Go 1.27.0+; OTel v1.47.0, matching the repository. No exporter, transport, collector, global installation or framework dependency is created.
 
 ```go
 cfg := otelprovider.DefaultConfig()

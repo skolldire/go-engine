@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/engine/providers/gorm
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/config v0.0.0

@@ -1,6 +1,6 @@
 # logging (unreleased candidate)
 
-Explicit construction of `*slog.Logger` with structural redaction. Go1.27.4, stdlib only, no background work or global logger. Track unreleased; no published stability claim.
+Explicit construction of `*slog.Logger` with structural redaction. Go 1.27.0+, stdlib only, no background work or global logger. Track unreleased; no published stability claim.
 
 ```go
 cfg := logging.DefaultConfig()

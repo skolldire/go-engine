@@ -12,6 +12,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/skolldire/go-engine/aws/core"
 )
 
 func testMultipart(t *testing.T, client *Client) {
@@ -180,5 +182,38 @@ func testMultipart(t *testing.T, client *Client) {
 	}
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("put after abort returned %d", resp.StatusCode)
+	}
+}
+
+func TestCompleteMultipartUploadRejectsInvalidReceipts(t *testing.T) {
+	// No session or S3 client is installed. Invalid receipts must be
+	// rejected before CompleteMultipartUpload attempts an AWS request.
+	client := &Client{cfg: Config{Bucket: "objects"}}
+	upload := MultipartUpload{
+		Bucket: "objects", Key: "multipart/test", ID: "upload-id",
+		ConfirmationID: "confirmation-id", PartSize: minPartSize, Size: minPartSize + 1,
+	}
+	hash := sha256.Sum256([]byte("part"))
+	digest := base64.StdEncoding.EncodeToString(hash[:])
+	first := UploadedPart{Number: 1, ETag: `"etag-1"`, SHA256: digest}
+	second := UploadedPart{Number: 2, ETag: `"etag-2"`, SHA256: digest}
+	for _, test := range []struct {
+		name     string
+		receipts []UploadedPart
+		want     error
+	}{
+		{"missing receipt", []UploadedPart{first}, ErrMissingUploadParts},
+		{"zero part number", []UploadedPart{first, {Number: 0, ETag: second.ETag, SHA256: digest}}, core.ErrInvalidInput},
+		{"part number above plan", []UploadedPart{first, {Number: 3, ETag: second.ETag, SHA256: digest}}, core.ErrInvalidInput},
+		{"duplicate part number", []UploadedPart{first, first}, core.ErrInvalidInput},
+		{"missing ETag", []UploadedPart{first, {Number: 2, SHA256: digest}}, core.ErrInvalidInput},
+		{"malformed SHA-256", []UploadedPart{first, {Number: 2, ETag: second.ETag, SHA256: "invalid"}}, core.ErrInvalidInput},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := client.CompleteMultipartUpload(t.Context(), upload, test.receipts)
+			if !errors.Is(err, test.want) {
+				t.Fatalf("CompleteMultipartUpload returned %v, want %v", err, test.want)
+			}
+		})
 	}
 }

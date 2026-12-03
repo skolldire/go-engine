@@ -16,7 +16,7 @@ schema(){
   if($3 !~ /^(core|tool|composition|source|family|preset|harness)$/) fail("invalid kind")
   if($4 !~ /^(coordinated|independent|unreleased|none)$/) fail("invalid track")
   if($6 !~ /^(production|basic|none)$/) fail("invalid checks")
-  if($8 !~ /^(-|aws|redis)$/) fail("invalid emulator mode")
+  if($8 !~ /^(-|aws|example)$/) fail("invalid emulator mode")
   if($7!="-" && $7!="stdlib" && $7 !~ /^[A-Za-z0-9_.~-]+(\/[A-Za-z0-9_.~-]+)*(,[A-Za-z0-9_.~-]+(\/[A-Za-z0-9_.~-]+)*)*$/) fail("invalid deps")
   if(($4=="unreleased" || $4=="independent") && ("," $7 ",") ~ /,github\.com\/sirupsen\/logrus,/) fail("logrus is prohibited for unreleased/independent modules")
   if($6=="production" && $7=="-") fail("production module must declare deps (stdlib or a list)")

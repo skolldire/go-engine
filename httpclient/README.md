@@ -1,6 +1,6 @@
 # httpclient
 
-Experimental D53 candidate, not released. Go 1.27.4, standard library only, tests included.
+Experimental D53 candidate, not released. Go 1.27.0+, standard library only, tests included.
 
 An outbound HTTP client for one upstream: a bounded transport, a response size limit, a whole-request timeout, explicit redirects and a rule that keeps every call on the configured origin. It has no retry, circuit breaker, rate limit, logging, metric or trace of its own. Those are composed from outside (see [Composition](#composition)).
 

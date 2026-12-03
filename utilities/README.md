@@ -1,6 +1,6 @@
 # utilities
 
-Pure stdlib-only helpers, Go1.27.4, no require even in tests. Candidate, not published. No environment/file access, commands, mutable caches, goroutines, framework, drivers or dependency on another go-engine module. Caller callback panics propagate.
+Pure stdlib-only helpers, Go 1.27.0+, no require even in tests. Candidate, not published. No environment/file access, commands, mutable caches, goroutines, framework, drivers or dependency on another go-engine module. Caller callback panics propagate.
 
 ## profile
 

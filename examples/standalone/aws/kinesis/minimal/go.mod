@@ -1,6 +1,6 @@
 module example.com/aws-kinesis-minimal
 
-go 1.27.4
+go 1.27.0
 
 require github.com/skolldire/go-engine/aws/kinesis v0.0.0
 

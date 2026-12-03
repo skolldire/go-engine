@@ -1,6 +1,6 @@
 # auth/jwt
 
-Experimental D52/D52.1/D52.2 verification candidate, not released. Go1.27.4; only stdlib and the repository's existing golang-jwt/v5 v5.3.1. No provider SDK, engine, router, logger or x/sync. No token issuer, login, OAuth/session lifecycle or network in NewVerifier.
+Experimental D52/D52.1/D52.2 verification candidate, not released. Go 1.27.0+; only stdlib and the repository's existing golang-jwt/v5 v5.3.1. No provider SDK, engine, router, logger or x/sync. No token issuer, login, OAuth/session lifecycle or network in NewVerifier.
 
 ```go
 cfg := jwt.DefaultConfig()

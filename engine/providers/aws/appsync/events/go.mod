@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/engine/providers/aws/appsync/events
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/appsync/events v0.0.0

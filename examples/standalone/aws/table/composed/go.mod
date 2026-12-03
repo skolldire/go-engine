@@ -1,6 +1,6 @@
 module example.com/aws-table-composed
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.0.0

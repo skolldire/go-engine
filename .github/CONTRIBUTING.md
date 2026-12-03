@@ -69,7 +69,7 @@ cd database/redis && go test ./...
 |---|---|
 | `make lint-arch` | the core importing an adapter, which is what the whole split exists to prevent |
 | `make check-modules` | a module requiring a version a consumer cannot resolve — invisible locally, because `go.work` satisfies it |
-| `make smoke` | the published import graph failing outside the repo |
+| `make smoke` | the assembled consumer failing outside the workspace at the exact Go minimum |
 | `make example` | a change that compiles but makes an application awkward to build |
 | `make coverage-check` | critical packages dropping below 80% |
 

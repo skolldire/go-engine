@@ -24,8 +24,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          # Pin to the toolchain declared in go.mod for reproducible builds.
-          go-version-file: engine/go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       # go.work binds the modules together, so a change to the core is compiled
@@ -99,10 +98,12 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version-file: engine/go.mod
+          go-version: '1.27.x'
           check-latest: true
 
       - name: Run govulncheck
+        env:
+          GOTOOLCHAIN: local
         run: |
           modules=$(./scripts/modules.sh dirs)
           for m in $modules; do

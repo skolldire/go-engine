@@ -1,6 +1,6 @@
 module example.com/provider-textract-minimal
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/engine/providers/aws/textract => ../../../../../../../engine/providers/aws/textract
 

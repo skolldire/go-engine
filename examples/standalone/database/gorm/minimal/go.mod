@@ -1,6 +1,6 @@
 module example.com/l12-gorm-minimal
 
-go 1.27.4
+go 1.27.0
 
 require github.com/skolldire/go-engine/database/gorm v0.0.0
 

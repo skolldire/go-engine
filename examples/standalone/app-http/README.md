@@ -1,6 +1,6 @@
 # HTTP application without engine
 
-Run with Go1.27.4, GOWORK=off and the local replaces in go.mod:
+Run with Go 1.27.0+, GOWORK=off and the local replaces in go.mod:
 
 `go run . -api-listen 127.0.0.1:8080 -operations-listen 127.0.0.1:8081`
 

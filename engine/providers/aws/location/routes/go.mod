@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/engine/providers/aws/location/routes
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.0.0

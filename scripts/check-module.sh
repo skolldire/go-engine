@@ -8,8 +8,6 @@ track=$("$repo/scripts/modules.sh" get "$dir" track)
 name=${dir//\//-}
 export GOWORK=off GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=readonly
 cd "$repo/$dir"
-version=$(go env GOVERSION)
-if [[ ! "$version" =~ ^go1\.27\.([0-9]+)$ ]] || (( ${BASH_REMATCH[1]:-0} < 4 ));then echo "requires Go 1.27.4 or later 1.27 patch: $version" >&2;exit 1;fi
 option(){ "$repo/scripts/modules.sh" override "$dir" "$1"; }
 env_value(){ awk -v key="$1" 'BEGIN{printf "%s",ENVIRON[key]}'; }
 prefix=$(printf '%s' "$name" | awk '{gsub(/-/,"");print toupper($0)}')

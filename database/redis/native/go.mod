@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/database/redis/native
 
-go 1.27.4
+go 1.27.0
 
 require github.com/redis/go-redis/v9 v9.23.0
 

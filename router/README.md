@@ -1,6 +1,6 @@
 # router
 
-Experimental D51/D51.1/D51.2 candidate, not released. Go1.27.4, stdlib only, including tests. Routing, policy and optional server are separate: New/NewPolicy perform no I/O or environment lookup. Literal configurations are validated without silently applying server defaults.
+Experimental D51/D51.1/D51.2 candidate, not released. Go 1.27.0+, stdlib only, including tests. Routing, policy and optional server are separate: New/NewPolicy perform no I/O or environment lookup. Literal configurations are validated without silently applying server defaults.
 
 ```go
 m, err := router.New(router.Config{AllowedHosts: []string{"api.example.com", "*.example.com"}})

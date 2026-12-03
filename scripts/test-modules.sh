@@ -148,7 +148,7 @@ GO
  printf '\nstrategy:\n  matrix:\n    dir:\n      - concurrency\n      - retry\n' >> .github/workflows/ci.yml
  expect_fail hardcoded-yaml-matrix ./scripts/modules.sh lint-lists
  cp "$workspace/ci.yml" .github/workflows/ci.yml
- mkdir orphan;printf 'module example.com/orphan\n\ngo 1.27.4\n' > orphan/go.mod
+ mkdir orphan;printf 'module example.com/orphan\n\ngo 1.27.0\n' > orphan/go.mod
  expect_fail orphan-module ./scripts/modules.sh validate
  rm -rf orphan
  awk -F '\t' -v OFS='\t' '$1=="engine"{$4="independent";$5="v0.1.0"}{print}' "$workspace/catalog" > modules.tsv
@@ -172,7 +172,7 @@ GO
  snapshot "$workspace/new"
  mkdir "$workspace/old";cp -R "$old/." "$workspace/old/"
  old="$workspace/old";new="$workspace/new"
- for root in "$old" "$new";do mkdir -p "$root/testdata/forbidden";printf 'module example.com/forbidden\n\ngo 1.27.4\n' > "$root/testdata/forbidden/go.mod";done
+ for root in "$old" "$new";do mkdir -p "$root/testdata/forbidden";printf 'module example.com/forbidden\n\ngo 1.27.0\n' > "$root/testdata/forbidden/go.mod";done
  for dir in $("$repo/scripts/modules.sh" dirs --checks production);do
   name=${dir//\//-};family=$dir;[[ "$dir" != config/viper ]] || family=config
   for target in module minimal composed;do
@@ -241,10 +241,10 @@ GO
  fixture)
  snapshot "$workspace/repo";cd "$workspace/repo"
  mkdir -p wave0fixture examples/standalone/wave0fixture/minimal examples/standalone/wave0fixture/composed
- printf 'module example.com/wave0fixture\n\ngo 1.27.4\n' > wave0fixture/go.mod
+ printf 'module example.com/wave0fixture\n\ngo 1.27.0\n' > wave0fixture/go.mod
  printf 'package wave0fixture\nfunc Value()int{return 42}\n' > wave0fixture/value.go
  for consumer in minimal composed;do
-  printf 'module example.com/wave0fixture-%s\n\ngo 1.27.4\nrequire example.com/wave0fixture v0.0.0\nreplace example.com/wave0fixture => ../../../../wave0fixture\n' "$consumer" > "examples/standalone/wave0fixture/$consumer/go.mod"
+  printf 'module example.com/wave0fixture-%s\n\ngo 1.27.0\nrequire example.com/wave0fixture v0.0.0\nreplace example.com/wave0fixture => ../../../../wave0fixture\n' "$consumer" > "examples/standalone/wave0fixture/$consumer/go.mod"
   printf 'package main\nimport("example.com/wave0fixture";"fmt")\nfunc main() { fmt.Println(wave0fixture.Value())}\n' > "examples/standalone/wave0fixture/$consumer/main.go"
  done
  printf 'package wave0fixture\nimport "testing"\nfunc FuzzValue(f *testing.F) { f.Fuzz(func(t *testing.T, _ int) { if Value() != 42 { t.Fatal() } }) }\n' > wave0fixture/value_test.go
@@ -261,7 +261,7 @@ GO
  snapshot "$workspace/repo";cd "$workspace/repo"
  git init -q;git add -A;git -c user.name=wave0 -c user.email=wave0@example.invalid commit -qm baseline
  restore(){ git checkout -q -- .;rm -rf "$@"; }
- mkdir "$workspace/forbidden";printf 'module example.com/forbidden\n\ngo 1.27.4\n' > "$workspace/forbidden/go.mod"
+ mkdir "$workspace/forbidden";printf 'module example.com/forbidden\n\ngo 1.27.0\n' > "$workspace/forbidden/go.mod"
  for dir in $(./scripts/modules.sh dirs --checks production);do
   name=${dir//\//-};consumers=$(./scripts/modules.sh override "$dir" consumers-dir);consumers=${consumers:-examples/standalone/$dir}
   for target in module minimal composed;do

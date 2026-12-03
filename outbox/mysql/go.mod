@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/outbox/mysql
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/database/atomic v0.0.0

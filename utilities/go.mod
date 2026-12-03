@@ -1,3 +1,3 @@
 module github.com/skolldire/go-engine/utilities
 
-go 1.27.4
+go 1.27.0

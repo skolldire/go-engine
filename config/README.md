@@ -1,6 +1,6 @@
 # config — experimental candidate, not released
 
-Independent Go 1.27.4 module; stdlib + mapstructure/v2 v2.5.0, including tests. `config/json` and
+Independent Go 1.27.0+ module; stdlib + mapstructure/v2 v2.5.0, including tests. `config/json` and
 `config/env` are packages in this module. No engine, Viper, archived mitchellh/mapstructure, drivers,
 logger or dependency on other go-engine modules. E6/E7 are deferred until the
 modularization release work; this candidate is not a published stable API.

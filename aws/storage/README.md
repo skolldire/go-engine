@@ -66,31 +66,26 @@ contents stay fixed across requests.
 
 ## Resumable direct uploads
 
-Use `StartMultipartUpload(ctx, key, totalBytes, partSize)` for large files
-with a known size. Save the returned `MultipartUpload` on the backend and
-associate it with the authorized uploader. It can be serialized to JSON and
-reloaded by any backend instance configured for the same bucket.
+Call `StartMultipartUpload(ctx, key, totalBytes, partSize)` with a known file
+size and a unique key. Save the returned session on the backend for the
+authorized uploader. Parts are numbered from 1. Use 5 MiB to 5 GiB per part
+and at most 10,000 parts. The final part can be shorter.
 
-1. Call `PendingParts(ctx, upload)` to get only missing or incorrectly sized
-   parts. Each part gives the byte offset and length in the original file.
-2. Compute the padded Base64 SHA-256 of the original bytes for each part.
-   Call `PresignPart(ctx, upload, part.Number, digest, ttl)` and send a PUT with
-   those bytes and the signed headers. Save an `UploadedPart` receipt with the
-   number, ETag as returned by the PUT and the signed digest. For browsers,
-   expose `ETag` in the bucket CORS configuration.
-3. After an interruption, wait for in-flight requests and consult
-   `PendingParts` again. Restore the saved receipts as well as the session.
-   If a successful PUT's receipt was lost, resend that part to obtain a
-   receipt. Use the same source file.
-4. After the PUTs finish, call
-   `CompleteMultipartUpload(ctx, upload, receipts)`. If the response was lost,
-   repeat with the same receipts. An already completed object must match the
-   session, size and composite checksum. To discard the upload, stop the PUTs
-   and call `AbortMultipartUpload(ctx, upload)`.
+1. For each part, pass its padded Base64 SHA-256 to
+   `PresignPart(ctx, upload, number, digest, ttl)`. PUT the bytes with the
+   signed headers and save an `UploadedPart` with the part number, digest
+   and ETag from the response. Browser uploads require the bucket CORS
+   configuration to expose `ETag`.
+2. To resume, restore the session and receipts. Call `PendingParts` for parts
+   missing from S3 or stored at the wrong size. Also resend any planned number
+   absent from your receipts, even when S3 has that part. Its byte offset is
+   `(number - 1) * partSize`; its length is the smaller of `partSize` and the
+   remaining file size.
+3. Wait for active PUTs to finish before calling
+   `CompleteMultipartUpload(ctx, upload, receipts)`. If the response is lost,
+   retry with the same receipts. To cancel, stop the PUTs and call
+   `AbortMultipartUpload(ctx, upload)`.
 
-Use a unique key per authorized upload to avoid overwriting another object.
-Plan for 5 MiB to 5 GiB per part, with a possibly shorter final part and a
-maximum of 10,000 parts. For whole-file SHA-256 verification, stream the
-completed object through `Open` and compare the computed digest with the
-expected digest. Multipart SHA-256 is composite; `ConfirmUpload` verifies
-a full-object SHA-256 for single-PUT uploads.
+For whole-file SHA-256 verification of a multipart object, hash the bytes
+streamed by `Open`. `ConfirmUpload` checks the full-object SHA-256 for
+single-PUT uploads.

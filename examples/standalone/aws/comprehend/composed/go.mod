@@ -1,6 +1,6 @@
 module example.com/aws-comprehend-composed
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/comprehend v0.0.0

@@ -5,7 +5,7 @@
 ## Add a module
 
 - Add one tab-separated catalog row with dir/path/kind/track/version/checks/deps/emulator. New unapproved modules use unreleased, version `-`. `deps` is `stdlib`, or a comma-separated list of catalog dirs and external module paths; production modules must declare it.
-- Set `emulator` to `aws` for integration tests requiring AWS Emulator, `redis` when they also need Redis, or `-` for modules without those tests. The Docker harness reads this field.
+- Set `emulator` to `aws` for integration tests requiring AWS Emulator, `example` for the assembled application using AWS Emulator and Redis, or `-` for modules without those tests. The Docker harness reads this field.
 - Add the dir to go.work (the reader checks set equality).
 - Create the module's own go.mod and implementation under its approved contract.
 - For production, write at least one `Fuzz*` target. Nothing else is listed per module.

@@ -1,6 +1,6 @@
 # health
 
-Stdlib-only health registry, Go1.27.4, no require even in tests. Candidate, not published. No logger, driver, endpoint, background polling, environment/file access or dependency on another go-engine module.
+Stdlib-only health registry, Go 1.27.0+, no require even in tests. Candidate, not published. No logger, driver, endpoint, background polling, environment/file access or dependency on another go-engine module.
 
 ```go
 cfg := health.DefaultConfig()

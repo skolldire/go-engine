@@ -11,6 +11,6 @@ and own their shutdown order.
 - [Migration guide](MIGRATION.md)
 - [Release procedure](RELEASING.md)
 
-This checkout uses Go 1.27.4 and a root `go.work`. Run `make all` for the
+This checkout requires Go 1.27.0 or later and uses a root `go.work`. Run `make all` for the
 catalog, architecture, lint and test checks. Run `make example` to build and
 test the assembled example.

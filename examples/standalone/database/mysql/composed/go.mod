@@ -1,6 +1,6 @@
 module example.com/l11-mysql-composed
 
-go 1.27.4
+go 1.27.0
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect

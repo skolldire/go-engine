@@ -1,6 +1,6 @@
 # L11 real SQL qualification harness
 
-Go1.27.4, kind harness/track none. Public modules only; no access to private helpers.
+Go 1.27.0+, kind harness/track none. Public modules only; no access to private helpers.
 SDK dependencies stay here, not in atomic. Generated sqlc1.30.0 fixtures live in
 fixtures/sqlitequeries, generated with the official sqlc/sqlc:1.30.0 image:
 

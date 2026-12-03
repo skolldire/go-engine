@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/engine/providers/aws/function
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/aws/core => ../../../../aws/core
 

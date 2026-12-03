@@ -1,6 +1,6 @@
 # httpclient/resty
 
-Experimental D53 candidate, not released. Go 1.27.4; depends on `httpclient` and the repository's existing `github.com/go-resty/resty/v2` v2.17.2.
+Experimental D53 candidate, not released. Go 1.27.0+; depends on `httpclient` and the repository's existing `github.com/go-resty/resty/v2` v2.17.2.
 
 An optional adapter that puts resty's request builder and JSON handling on top of an [`httpclient.Client`](../README.md). It has no configuration of its own: the transport, origin rule, response limit, timeout and redirect policy are the httpclient's, and are inherited because resty runs over `HTTPClient()`.
 

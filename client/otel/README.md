@@ -1,6 +1,6 @@
 # client/otel
 
-Typed middleware for logical I/O operations. Candidate, not published. Go1.27.4; OTel API v1.47.0, matching this repository. The module and its tests depend only on client, OTel API and stdlib, never on a provider SDK or telemetry/otel.
+Typed middleware for logical I/O operations. Candidate, not published. Go 1.27.0+; OTel API v1.47.0, matching this repository. The module and its tests depend only on client, OTel API and stdlib, never on a provider SDK or telemetry/otel.
 
 ```go
 cfg := clientotel.DefaultConfig()

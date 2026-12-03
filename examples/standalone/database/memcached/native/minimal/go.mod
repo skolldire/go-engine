@@ -1,6 +1,6 @@
 module example.com/l14-memcached-minimal
 
-go 1.27.4
+go 1.27.0
 
 require github.com/skolldire/go-engine/database/memcached/native v0.0.0
 

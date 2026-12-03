@@ -1,6 +1,6 @@
 module example.com/aws-queue-composed
 
-go 1.27.4
+go 1.27.0
 
 replace github.com/skolldire/go-engine/aws/queue => ../../../../../aws/queue
 

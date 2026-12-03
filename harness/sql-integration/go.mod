@@ -1,6 +1,6 @@
 module github.com/skolldire/go-engine/harness/sql-integration
 
-go 1.27.4
+go 1.27.0
 
 require (
 	github.com/jackc/pgx/v5 v5.11.0
