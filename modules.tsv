@@ -30,6 +30,7 @@ validation/playground	github.com/skolldire/go-engine/validation/playground	compo
 config/yaml	github.com/skolldire/go-engine/config/yaml	source	unreleased	-	production	config,go.yaml.in/yaml/v3	-
 aws/parameterstore	github.com/skolldire/go-engine/aws/parameterstore	source	unreleased	-	production	config	-
 harness/legacy-inventory	github.com/skolldire/go-engine/harness/legacy-inventory	harness	none	-	basic	stdlib	-
+harness/messaging-trace	github.com/skolldire/go-engine/harness/messaging-trace	harness	none	-	basic	messaging/kafka,messaging/rabbitmq,telemetry/otel,github.com/rabbitmq/amqp091-go,github.com/segmentio/kafka-go,go.opentelemetry.io/otel,go.opentelemetry.io/otel/sdk,go.opentelemetry.io/otel/trace	-
 presets/httpapi	github.com/skolldire/go-engine/presets/httpapi	preset	unreleased	-	production	router,router/operations	-
 examples/standalone/app-http	github.com/skolldire/go-engine/examples/standalone/app-http	harness	none	-	basic	presets/httpapi,router,router/errors,health,logging	-
 tools/confmigrate	github.com/skolldire/go-engine/tools/confmigrate	tool	unreleased	-	basic	go.yaml.in/yaml/v3	-

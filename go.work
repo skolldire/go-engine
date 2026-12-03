@@ -41,6 +41,7 @@ use (
 	./httpclient
 	./httpclient/resty
 	./harness/legacy-inventory
+	./harness/messaging-trace
 	./router/otel
 	./telemetry/otlpgrpc
 	./telemetry/otlphttp
