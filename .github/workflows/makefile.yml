@@ -25,6 +25,14 @@ jobs:
           sudo apt-get update && sudo apt-get install -y make
         fi
 
+    # make all runs lint; same pinned version as lint.yml.
+    - name: Install golangci-lint
+      uses: golangci/golangci-lint-action@v9
+      with:
+        version: v2.14.0
+        install-mode: binary
+        install-only: true
+
     # Offline checks run GOWORK=off and need each module's own build list cached.
     - name: Download module dependencies
       run: ./scripts/modules.sh download
