@@ -29,7 +29,7 @@ func TestPutIdempotencyKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, orderDestinations{}, nil, nil); err != nil {
+	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, orderDestinations{}, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	validator, err := playground.New(validation.DefaultConfig(), validation.Dependencies{})

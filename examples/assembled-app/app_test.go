@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -715,6 +716,57 @@ parameter_store:
 	checkOrderSearch(t, ctx, func(method, path, payload string) (int, http.Header, string) {
 		return do(address, method, path, payload)
 	})
+	t.Run("shared tenant quota", func(t *testing.T) {
+		policy.deploy(t, ctx, `{"require_approval":true}`)
+		yaml := text + fmt.Sprintf("\norder_rate_limit:\n  namespace: %q\n  refill_interval: 1h\n  burst: 2\n", name)
+		limitedSource, err := viper.New(file, viper.Dependencies{FS: fstest.MapFS{"application.yaml": {Data: []byte(yaml)}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		servers := make([]*httptest.Server, 2)
+		for i := range servers {
+			resources := new(engine.Stack)
+			t.Cleanup(func() {
+				cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				defer cancel()
+				if err := resources.Close(cleanup); err != nil {
+					t.Error(err)
+				}
+			})
+			replica, err := open(ctx, limitedSource, resources, otel.Dependencies{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			servers[i] = httptest.NewServer(replica.http.Handler())
+			t.Cleanup(servers[i].Close)
+		}
+		for _, call := range []struct {
+			replica                   int
+			token, method, path, body string
+			status                    int
+		}{
+			{0, "", http.MethodGet, "/orders/42", "", http.StatusUnauthorized},
+			{0, ownerToken, http.MethodGet, "/orders/42", "", http.StatusOK},
+			{1, ownerToken, http.MethodGet, "/orders/42", "", http.StatusOK},
+			{0, nonOwnerToken, http.MethodGet, "/orders/42", "", http.StatusTooManyRequests},
+			{1, ownerToken, http.MethodGet, "/orders/42", "", http.StatusTooManyRequests},
+			{1, externalToken, http.MethodPut, "/orders/tenant-quota", `{"sku":"book","quantity":2}`, http.StatusNoContent},
+			{0, externalToken, http.MethodGet, "/orders/tenant-quota", "", http.StatusOK},
+			{1, externalToken, http.MethodGet, "/orders/tenant-quota", "", http.StatusTooManyRequests},
+		} {
+			code, headers, body := doAs(call.token, servers[call.replica].Listener.Addr().String(), call.method, call.path, call.body)
+			if code != call.status {
+				t.Fatalf("replica %d %s %s: HTTP %d, want %d: %s", call.replica, call.method, call.path, code, call.status, body)
+			}
+			if code == http.StatusTooManyRequests {
+				retry, err := strconv.Atoi(headers.Get("Retry-After"))
+				if err != nil || retry < 1 || retry > 3600 {
+					t.Fatalf("invalid Retry-After %q", headers.Get("Retry-After"))
+				}
+			}
+		}
+	})
+
 }
 
 func receiveDelivery[T any](t *testing.T, ctx context.Context, events queue.Queue) (T, time.Time) {

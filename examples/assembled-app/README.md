@@ -572,3 +572,21 @@ Send its `position` object to `POST /deliveries/estimate`, for example
 `{"latitude":47.6204,"longitude":-122.3493}`. The response contains
 `distance_meters` and `duration_seconds`. Use a profile to choose the
 departure point and travel mode.
+
+## Order quotas per tenant
+
+With the Verified Permissions profile and order JWT authentication configured,
+add a shared quota for authenticated `GET /orders/{id}` and
+`PUT /orders/{id}` requests:
+
+```yaml
+order_rate_limit:
+  namespace: orders-api
+  refill_interval: 1s
+  burst: 10
+```
+
+Use the same namespace, quota and Redis instance on every replica. The
+verified JWT's `organization` claim selects the bucket. Each request uses one
+token. The API returns `429` with `Retry-After` in whole seconds when a tenant
+runs out of tokens, or `503` if Redis cannot check the quota.

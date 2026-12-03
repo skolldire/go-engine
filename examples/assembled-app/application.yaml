@@ -114,3 +114,8 @@ parameter_store:
   inbox_queue: /assembled-app/inbox-queue-name
   redis_host: /assembled-app/redis-host
   function: /assembled-app/quote-function
+# Order quota requires application.verified_permissions and order_authentication.
+# order_rate_limit:
+#   namespace: orders-api
+#   refill_interval: 1s
+#   burst: 10

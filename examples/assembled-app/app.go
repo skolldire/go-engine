@@ -48,6 +48,7 @@ import (
 	awspreset "github.com/skolldire/go-engine/presets/aws"
 	"github.com/skolldire/go-engine/presets/full"
 	"github.com/skolldire/go-engine/presets/httpapi"
+	redislimit "github.com/skolldire/go-engine/ratelimit/redis"
 	"github.com/skolldire/go-engine/router"
 	"github.com/skolldire/go-engine/telemetry/otel"
 	"github.com/skolldire/go-engine/validation"
@@ -93,6 +94,10 @@ func open(ctx context.Context, local config.Source, stack *engine.Stack, telemet
 		return nil, err
 	}
 	if err := decodeHTTP(settings, &cfg.HTTP); err != nil {
+		return nil, err
+	}
+	quota, err := decodeTenantRateLimit(settings, cfg.VerifiedPermissions != "")
+	if err != nil {
 		return nil, err
 	}
 	name, err := selectedFunction(settings)
@@ -232,7 +237,7 @@ func open(ctx context.Context, local config.Source, stack *engine.Stack, telemet
 			return sqlprovider.Open(ctx, snapshot, sqlprovider.Config{Instance: name})
 		},
 		Routes: func(ctx context.Context, resources full.Resources) ([]httpapi.Route, error) {
-			routes, err := buildRoutes(ctx, resources, validator, destinations, access, func(ctx context.Context, order orderInput) (quote, error) {
+			routes, err := buildRoutes(ctx, resources, validator, destinations, access, quota, func(ctx context.Context, order orderInput) (quote, error) {
 				return function.Invoke[orderInput, quote](ctx, pricing, name, order)
 			})
 			if err != nil {
@@ -389,7 +394,7 @@ func decodeHTTP(settings *config.Snapshot, cfg *httpapi.Config) error {
 	return nil
 }
 
-func buildRoutes(ctx context.Context, resources full.Resources, validator validation.Validator, destinations orderDestinations, access *orderAccess, price func(context.Context, orderInput) (quote, error)) ([]httpapi.Route, error) {
+func buildRoutes(ctx context.Context, resources full.Resources, validator validation.Validator, destinations orderDestinations, access *orderAccess, quota *redislimit.Config, price func(context.Context, orderInput) (quote, error)) ([]httpapi.Route, error) {
 	db := resources.SQL.DB()
 	if _, err := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, body BLOB NOT NULL);
 		CREATE TABLE IF NOT EXISTS order_owners (order_id TEXT PRIMARY KEY, subject TEXT NOT NULL, organization TEXT NOT NULL)`); err != nil {
@@ -414,6 +419,13 @@ func buildRoutes(ctx context.Context, resources full.Resources, validator valida
 		},
 	}
 	var put, get http.Handler = http.HandlerFunc(orders.put), http.HandlerFunc(orders.get)
+	if quota != nil {
+		limiter, err := redislimit.New(*quota, redislimit.Dependencies{Client: resources.Redis.Native()})
+		if err != nil {
+			return nil, err
+		}
+		put, get = limitByTenant(limiter, put), limitByTenant(limiter, get)
+	}
 	if access != nil {
 		put, get = access.authenticate(put), access.authenticate(get)
 	}

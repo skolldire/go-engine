@@ -340,3 +340,7 @@ replace github.com/skolldire/go-engine/engine/providers/aws/location/places => .
 replace github.com/skolldire/go-engine/aws/location/routes => ../../aws/location/routes
 
 replace github.com/skolldire/go-engine/engine/providers/aws/location/routes => ../../engine/providers/aws/location/routes
+
+require github.com/skolldire/go-engine/ratelimit/redis v0.0.0
+
+replace github.com/skolldire/go-engine/ratelimit/redis => ../../ratelimit/redis

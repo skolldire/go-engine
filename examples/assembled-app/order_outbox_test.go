@@ -25,7 +25,7 @@ func TestOrderStorageCreatesEventTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, orderDestinations{}, nil, nil); err != nil {
+	if _, err := buildRoutes(t.Context(), full.Resources{SQL: pool}, nil, orderDestinations{}, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var count int
