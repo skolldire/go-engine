@@ -15,10 +15,14 @@ import (
 	"github.com/skolldire/go-engine/llm/openai"
 )
 
+var testIdentitySequence atomic.Uint64
+
 func TestAzureOpenAIBearerRenewal(t *testing.T) {
+	// Keep the Cognitive Services scope fixed and isolate the SDK cache by identity.
+	clientID := fmt.Sprintf("00000000-0000-0000-0000-%012x", testIdentitySequence.Add(1))
 	var issued atomic.Int32
 	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Identity-Header") != "fixture" ||
+		if r.Header.Get("X-Identity-Header") != "fixture" || r.URL.Query().Get("client_id") != clientID ||
 			r.URL.Query().Get("resource") != strings.TrimSuffix(azure.CognitiveServicesScope, "/.default") {
 			t.Error("wrong managed identity audience or header")
 			w.WriteHeader(http.StatusBadRequest)
@@ -58,7 +62,7 @@ func TestAzureOpenAIBearerRenewal(t *testing.T) {
 	defer model.Close()
 
 	cfg := azure.DefaultConfig()
-	cfg.Mode = azure.ManagedIdentity
+	cfg.Mode, cfg.ClientID = azure.ManagedIdentity, clientID
 	session, err := azure.New(cfg, azure.Dependencies{HTTPClient: identity.Client()})
 	if err != nil {
 		t.Fatal(err)

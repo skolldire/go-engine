@@ -6,12 +6,15 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 )
+
+var testAudienceSequence atomic.Uint64
 
 func TestCredentialModes(t *testing.T) {
 	for _, tc := range []struct {
@@ -23,8 +26,8 @@ func TestCredentialModes(t *testing.T) {
 		{ManagedIdentity, "00000000-0000-0000-0000-000000000001"},
 	} {
 		t.Run(string(tc.mode)+tc.clientID, func(t *testing.T) {
-			// Each case has a distinct audience because Azure Identity may share its SDK cache.
-			resource := "https://example.invalid/" + t.Name()
+			// The SDK cache outlives each test execution under go test -count.
+			resource := "https://example.invalid/" + strconv.FormatUint(testAudienceSequence.Add(1), 10)
 			var calls atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls.Add(1)
