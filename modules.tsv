@@ -58,7 +58,7 @@ database/gorm/mysql	github.com/skolldire/go-engine/database/gorm/mysql	tool	inde
 database/gorm/sqlite	github.com/skolldire/go-engine/database/gorm/sqlite	tool	independent	v0.1.0	production	gorm.io/gorm,gorm.io/driver/sqlite	-
 engine/providers/kafka	github.com/skolldire/go-engine/engine/providers/kafka	composition	independent	v0.1.0	production	config,engine,messaging/kafka	-
 engine/providers/rabbitmq	github.com/skolldire/go-engine/engine/providers/rabbitmq	composition	independent	v0.1.0	production	config,engine,messaging/rabbitmq	-
-aws/storage	github.com/skolldire/go-engine/aws/storage	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/s3	aws
+aws/storage	github.com/skolldire/go-engine/aws/storage	tool	independent	v0.3.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/s3	aws
 aws/secrets	github.com/skolldire/go-engine/aws/secrets	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/ssm	aws
 aws/secretsmanager	github.com/skolldire/go-engine/aws/secretsmanager	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/secretsmanager	aws
 aws/pubsub	github.com/skolldire/go-engine/aws/pubsub	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/sns	aws
@@ -103,7 +103,7 @@ aws/sagemaker	github.com/skolldire/go-engine/aws/sagemaker	tool	independent	v0.2
 aws/firehose	github.com/skolldire/go-engine/aws/firehose	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/firehose	-
 aws/bedrock	github.com/skolldire/go-engine/aws/bedrock	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/bedrockruntime	aws
 aws/function	github.com/skolldire/go-engine/aws/function	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/iam,github.com/aws/aws-sdk-go-v2/service/lambda	aws
-aws/table	github.com/skolldire/go-engine/aws/table	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/dynamodb,github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue	aws
+aws/table	github.com/skolldire/go-engine/aws/table	tool	independent	v0.3.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/dynamodb,github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue	aws
 aws/mail	github.com/skolldire/go-engine/aws/mail	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/ses	aws
 aws/auth	github.com/skolldire/go-engine/aws/auth	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider	aws
 engine/providers/aws/mail	github.com/skolldire/go-engine/engine/providers/aws/mail	composition	independent	v0.1.0	production	aws/core,aws/mail,engine,config	-
@@ -154,7 +154,7 @@ aws/guardrails	github.com/skolldire/go-engine/aws/guardrails	tool	independent	v0
 llm/otel	github.com/skolldire/go-engine/llm/otel	composition	independent	v0.1.0	production	llm,go.opentelemetry.io/otel,go.opentelemetry.io/otel/trace,go.opentelemetry.io/otel/metric	-
 aws/bedrockagent	github.com/skolldire/go-engine/aws/bedrockagent	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/bedrockagentruntime	-
 aws/knowledgebase	github.com/skolldire/go-engine/aws/knowledgebase	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/bedrockagentruntime	-
-aws/durable	github.com/skolldire/go-engine/aws/durable	composition	independent	v0.1.0	production	aws/table,outbox	-
+aws/durable	github.com/skolldire/go-engine/aws/durable	composition	independent	v0.2.0	production	aws/table,outbox	-
 vector	github.com/skolldire/go-engine/vector	tool	independent	v0.1.0	production	stdlib	-
 vector/pgvector	github.com/skolldire/go-engine/vector/pgvector	tool	independent	v0.1.0	production	vector	-
 vector/s3	github.com/skolldire/go-engine/vector/s3	composition	independent	v0.1.0	production	vector,aws/s3vectors	-

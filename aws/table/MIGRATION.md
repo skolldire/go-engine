@@ -43,3 +43,10 @@
 | `aws/pkg/database/dynamo/mock.Service.Scan` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/database/dynamo/mock.Service.TransactWriteItems` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/database/dynamo/mock.Service.UpdateItem` | Use `tabletest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+
+## v0.3.0
+
+Use `Transact` when one transaction needs mixed map-based updates, numeric
+increments and deletes. Typed put/delete transactions remain available.
+Use `QueryPageWithSort` for explicit range conditions. Existing prefix
+queries continue to use `QueryPage`.

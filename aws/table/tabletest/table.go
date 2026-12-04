@@ -20,11 +20,12 @@ type Store[T any] struct {
 	mu     sync.RWMutex
 	values map[string][]byte
 	key    func(T) table.Key
+	tokens map[string]transactionToken
 }
 
 // New creates an empty fake table.
 func New[T any](key func(T) table.Key) *Store[T] {
-	return &Store[T]{values: make(map[string][]byte), key: key}
+	return &Store[T]{values: make(map[string][]byte), key: key, tokens: make(map[string]transactionToken)}
 }
 
 func check(ctx context.Context) error {

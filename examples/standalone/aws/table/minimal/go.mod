@@ -2,7 +2,7 @@ module example.com/aws-table-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/aws/table v0.2.0
+require github.com/skolldire/go-engine/aws/table v0.3.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect

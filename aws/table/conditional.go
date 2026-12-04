@@ -3,6 +3,8 @@ package table
 import (
 	"context"
 	"errors"
+	"maps"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -61,6 +63,10 @@ func applyCondition(action *types.TransactWriteItem, c Condition) error {
 	}
 	if action.Put != nil {
 		action.Put.ConditionExpression, action.Put.ExpressionAttributeNames, action.Put.ExpressionAttributeValues = aws.String(expression), names, values
+	} else if action.Update != nil {
+		action.Update.ConditionExpression = aws.String(expression)
+		maps.Copy(action.Update.ExpressionAttributeNames, names)
+		maps.Copy(action.Update.ExpressionAttributeValues, values)
 	} else {
 		action.Delete.ConditionExpression, action.Delete.ExpressionAttributeNames, action.Delete.ExpressionAttributeValues = aws.String(expression), names, values
 	}
@@ -70,10 +76,21 @@ func applyCondition(action *types.TransactWriteItem, c Condition) error {
 func classifyCondition(err error) error {
 	var canceled *types.TransactionCanceledException
 	if errors.As(err, &canceled) {
-		for _, reason := range canceled.CancellationReasons {
-			if aws.ToString(reason.Code) == "ConditionalCheckFailed" {
-				return errors.Join(ErrConditionFailed, err)
+		var failures []int
+		for i, reason := range canceled.CancellationReasons {
+			switch aws.ToString(reason.Code) {
+			case "ConditionalCheckFailed":
+				failures = append(failures, i)
+			case "ItemCollectionSizeLimitExceeded":
+				return errors.Join(ErrTransactionLimit, err)
+			case "ValidationError":
+				if strings.Contains(strings.ToLower(aws.ToString(reason.Message)), "size") {
+					return errors.Join(ErrTransactionLimit, err)
+				}
 			}
+		}
+		if len(failures) > 0 {
+			return &TransactionError{FailedActions: failures, cause: err}
 		}
 	}
 	return err

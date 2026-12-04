@@ -1,3 +1,7 @@
+# v0.3.0
+
+Add signed Content-Type, confirmation metadata and version-aware verified upload fakes.
+
 # v0.2.0
 
 Add version-pinned and ETag-conditional reads through OpenWithOptions and classify overwritten objects.

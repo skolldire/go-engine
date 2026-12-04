@@ -36,3 +36,10 @@
 Multipart sessions from older builds must be restarted to enable SHA-256 per part. Save each successful PUT receipt for completion.
 
 Replace `URLDescarga` with `PresignGetURL` and `URLSubida` with `PresignPutURL` in calls and custom implementations of `Storage`.
+
+## v0.3.0
+
+For verified uploads with a signed Content-Type, use
+`PresignUploadWithOptions` and read the stored type with
+`ConfirmUploadWithMetadata`. The original verified upload methods remain
+available.

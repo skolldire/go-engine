@@ -1,3 +1,7 @@
+# v0.3.0
+
+Add mixed conditional transactions, failed-action indices and paged sort-key ranges.
+
 # v0.2.0
 
 Add indexed query pages, scoped continuation cursors and conditional transactions.
