@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/aws/durable
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/table v0.2.0
+	github.com/skolldire/go-engine/aws/table v0.3.0
 	github.com/skolldire/go-engine/outbox v0.1.0
 )
 

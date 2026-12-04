@@ -19,18 +19,24 @@ import (
 )
 
 type object struct {
-	body    []byte
-	created time.Time
+	body                       []byte
+	created                    time.Time
+	version, contentType, etag string
 }
 
 // Store implements storage.Storage in memory.
 type Store struct {
-	mu      sync.RWMutex
-	objects map[string]object
+	mu       sync.RWMutex
+	objects  map[string]object
+	versions map[string]map[string]object
+	uploads  map[string]directUpload
+	sequence uint64
 }
 
 // New returns an empty store.
-func New() *Store { return &Store{objects: make(map[string]object)} }
+func New() *Store {
+	return &Store{objects: make(map[string]object), versions: make(map[string]map[string]object), uploads: make(map[string]directUpload)}
+}
 
 // Put stores a copy of the object.
 func (s *Store) Put(ctx context.Context, key string, body io.Reader) error {
@@ -46,7 +52,7 @@ func (s *Store) Put(ctx context.Context, key string, body io.Reader) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.objects[key] = object{b, time.Now()}
+	s.save(key, b, "")
 	return nil
 }
 
@@ -142,13 +148,23 @@ func fakeURL(ctx context.Context, operation, key string, ttl time.Duration) (str
 
 // Open returns an independent reader for the requested bytes.
 func (s *Store) Open(ctx context.Context, key string, span *storage.ByteRange) (*storage.Download, error) {
+	return s.OpenWithOptions(ctx, key, storage.OpenOptions{Range: span})
+}
+
+// OpenWithOptions returns an independent reader for the selected version and range.
+func (s *Store) OpenWithOptions(ctx context.Context, key string, opts storage.OpenOptions) (*storage.Download, error) {
+	span := opts.Range
 	if span != nil && (span.Start < 0 || (span.End != nil && *span.End < span.Start)) {
 		return nil, core.ErrInvalidInput
 	}
-	body, err := s.Get(ctx, key)
+	item, err := s.find(ctx, key, opts.VersionID)
 	if err != nil {
 		return nil, err
 	}
+	if opts.IfMatch != "" && opts.IfMatch != item.etag {
+		return nil, storage.ErrObjectChanged
+	}
+	body := item.body
 	download := &storage.Download{Size: int64(len(body))}
 	if span != nil {
 		if span.Start >= download.Size {

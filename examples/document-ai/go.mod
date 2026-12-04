@@ -8,10 +8,10 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.0
 	github.com/skolldire/go-engine/aws/bedrock v0.2.0
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/durable v0.1.0
+	github.com/skolldire/go-engine/aws/durable v0.2.0
 	github.com/skolldire/go-engine/aws/queue v0.2.0
-	github.com/skolldire/go-engine/aws/storage v0.2.0
-	github.com/skolldire/go-engine/aws/table v0.2.0
+	github.com/skolldire/go-engine/aws/storage v0.3.0
+	github.com/skolldire/go-engine/aws/table v0.3.0
 	github.com/skolldire/go-engine/aws/textract v0.2.0
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/config/yaml v0.1.0

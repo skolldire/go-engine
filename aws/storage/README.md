@@ -98,3 +98,18 @@ For asynchronous processing, keep the `VersionID` or `ETag` from
 `ConfirmUpload`. Pass it to `OpenWithOptions` as `VersionID` or `IfMatch`
 to read the confirmed object. `ErrObjectChanged` identifies a failed ETag
 precondition. Reading a historical version requires `s3:GetObjectVersion`.
+
+## Signed upload media type
+
+Use `PresignUploadWithOptions` with `UploadOptions{ContentType: "application/pdf"}`
+to require that exact value in the uploader's headers.
+`ConfirmUploadWithMetadata` validates the checksum and length and returns
+the stored type and version from the same HEAD response.
+
+A signed Content-Type binds the header, not the file format. To identify
+the actual format, read the relevant prefix with `Open` and a `ByteRange`.
+Use `OpenWithOptions` with the confirmed VersionID when the bucket has
+versioning enabled.
+
+For tests, use `storagetest.Store.PutPresigned` with the fake URL, signed
+headers and body. The fake checks the upload limits and retains versions.

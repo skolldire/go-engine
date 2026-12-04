@@ -61,22 +61,30 @@ func stateWrite(pk string, state json.RawMessage, expected int64) (table.Conditi
 
 // Stage atomically updates the aggregate and records the event for later publication.
 func (c *Client) Stage(ctx context.Context, aggregate string, state json.RawMessage, expected int64, event outbox.Event, token string) error {
-	update, err := stateWrite(aggregate, state, expected)
+	update, row, err := stageWrites(aggregate, state, expected, event)
 	if err != nil {
 		return err
 	}
+	return c.store.TransactionConditional(ctx, token, update, row)
+}
+
+func stageWrites(aggregate string, state json.RawMessage, expected int64, event outbox.Event) (table.ConditionalWrite[Record], table.ConditionalWrite[Record], error) {
+	update, err := stateWrite(aggregate, state, expected)
+	if err != nil {
+		return update, table.ConditionalWrite[Record]{}, err
+	}
 	if err := event.Validate(200 << 10); err != nil {
-		return err
+		return update, table.ConditionalWrite[Record]{}, err
 	}
 	if !validID(event.ID) {
-		return outbox.ErrInvalidEvent
+		return update, table.ConditionalWrite[Record]{}, outbox.ErrInvalidEvent
 	}
 	body, err := json.Marshal(event)
 	if err != nil {
-		return err
+		return update, table.ConditionalWrite[Record]{}, err
 	}
 	row := Record{PK: aggregate, SK: "outbox#" + event.ID, Body: body}
-	return c.store.TransactionConditional(ctx, token, update, table.ConditionalWrite[Record]{Write: table.Write[Record]{Put: &row}, Condition: table.Condition{Attribute: "PK", Absent: true}})
+	return update, table.ConditionalWrite[Record]{Write: table.Write[Record]{Put: &row}, Condition: table.Condition{Attribute: "PK", Absent: true}}, nil
 }
 
 // DispatchPage publishes pending events for one aggregate. The cursor advances
@@ -108,30 +116,42 @@ func (c *Client) DispatchPage(ctx context.Context, aggregate, cursor string, lim
 // ApplyOnce records the delivery and changes state in a single transaction.
 // A replay returns false and checks that the payload matches the original.
 func (c *Client) ApplyOnce(ctx context.Context, aggregate, consumer, eventID string, body []byte, state json.RawMessage, expected int64) (bool, error) {
-	if !validID(consumer) || !validID(eventID) {
-		return false, errors.New("durable: invalid consumer or event ID")
-	}
-	update, err := stateWrite(aggregate, state, expected)
+	update, row, err := inboxWrites(aggregate, consumer, eventID, body, state, expected)
 	if err != nil {
 		return false, err
 	}
-	identity, _ := json.Marshal([2]string{consumer, eventID})
-	identityDigest := sha256.Sum256(identity)
-	digest := sha256.Sum256(body)
-	key := "inbox#" + hex.EncodeToString(identityDigest[:])
-	row := Record{PK: aggregate, SK: key, Fingerprint: digest[:]}
-	err = c.store.TransactionConditional(ctx, "", update, table.ConditionalWrite[Record]{Write: table.Write[Record]{Put: &row}, Condition: table.Condition{Attribute: "PK", Absent: true}})
+	err = c.store.TransactionConditional(ctx, "", update, row)
 	if err == nil {
 		return true, nil
 	}
 	if !errors.Is(err, table.ErrConditionFailed) {
 		return false, err
 	}
-	previous, readErr := c.store.Get(ctx, table.Key{PK: aggregate, SK: key})
-	if readErr != nil {
-		return false, errors.Join(err, readErr)
+	return c.replay(ctx, *row.Put, err)
+}
+
+func inboxWrites(aggregate, consumer, eventID string, body []byte, state json.RawMessage, expected int64) (table.ConditionalWrite[Record], table.ConditionalWrite[Record], error) {
+	if !validID(consumer) || !validID(eventID) {
+		return table.ConditionalWrite[Record]{}, table.ConditionalWrite[Record]{}, errors.New("durable: invalid consumer or event ID")
 	}
-	if !bytes.Equal(previous.Fingerprint, digest[:]) {
+	update, err := stateWrite(aggregate, state, expected)
+	if err != nil {
+		return update, table.ConditionalWrite[Record]{}, err
+	}
+	identity, _ := json.Marshal([2]string{consumer, eventID})
+	identityDigest := sha256.Sum256(identity)
+	digest := sha256.Sum256(body)
+	key := "inbox#" + hex.EncodeToString(identityDigest[:])
+	row := Record{PK: aggregate, SK: key, Fingerprint: digest[:]}
+	return update, table.ConditionalWrite[Record]{Write: table.Write[Record]{Put: &row}, Condition: table.Condition{Attribute: "PK", Absent: true}}, nil
+}
+
+func (c *Client) replay(ctx context.Context, row Record, cause error) (bool, error) {
+	previous, err := c.store.Get(ctx, table.Key{PK: row.PK, SK: row.SK})
+	if err != nil {
+		return false, errors.Join(cause, err)
+	}
+	if !bytes.Equal(previous.Fingerprint, row.Fingerprint) {
 		return false, ErrEventConflict
 	}
 	return false, nil

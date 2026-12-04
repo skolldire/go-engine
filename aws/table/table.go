@@ -371,3 +371,6 @@ func (c *Client[T]) transaction(ctx context.Context, writes []Write[T], conditio
 	})
 	return classifyCondition(err)
 }
+
+// ErrNotFound identifies an absent item.
+var ErrNotFound = core.ErrNotFound
