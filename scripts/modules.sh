@@ -41,8 +41,21 @@ scan_mods(){
   scan_mods "$entry"
  done
 }
+check_numbered_copies(){
+ local file original bad=0
+ [[ -e .git ]] || return 0
+ while IFS= read -r -d '' file;do
+  [[ -f "$file" && "${file##*/}" =~ ^(.*)\ [0-9]+(\.[^/]*)?$ ]] || continue
+  original="${file%"${file##*/}"}${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+  [[ -f "$original" ]] || continue
+  printf 'VIOLATION: numbered copy %s has sibling %s\n' "$file" "$original" >&2
+  bad=1
+ done < <(git ls-files -z --cached --others --exclude-standard)
+ return "$bad"
+}
 validate(){
  local bad=0 dir path kind track version checks deps emulator actual required mod dep deptrack target item
+ check_numbered_copies || return 1
  schema || bad=1
  overrides || bad=1
  if ! GOWORK=off go run "$repo/scripts/modules/consumerdeps/main.go" "$repo";then bad=1;fi
