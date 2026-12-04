@@ -6,18 +6,18 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.114.10
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.0
-	github.com/skolldire/go-engine/aws/bedrock v0.1.0
+	github.com/skolldire/go-engine/aws/bedrock v0.2.0
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/durable v0.0.0
-	github.com/skolldire/go-engine/aws/queue v0.1.0
-	github.com/skolldire/go-engine/aws/storage v0.1.0
-	github.com/skolldire/go-engine/aws/table v0.1.0
-	github.com/skolldire/go-engine/aws/textract v0.1.0
+	github.com/skolldire/go-engine/aws/durable v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.2.0
+	github.com/skolldire/go-engine/aws/storage v0.2.0
+	github.com/skolldire/go-engine/aws/table v0.2.0
+	github.com/skolldire/go-engine/aws/textract v0.2.0
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/config/yaml v0.1.0
-	github.com/skolldire/go-engine/llm v0.1.0
-	github.com/skolldire/go-engine/llm/bedrock v0.1.0
-	github.com/skolldire/go-engine/llm/openai v0.1.0
+	github.com/skolldire/go-engine/llm v0.2.0
+	github.com/skolldire/go-engine/llm/bedrock v0.2.0
+	github.com/skolldire/go-engine/llm/openai v0.2.0
 	github.com/skolldire/go-engine/outbox v0.1.0
 )
 

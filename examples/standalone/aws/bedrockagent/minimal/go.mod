@@ -2,7 +2,7 @@ module example.com/aws-bedrockagent-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/aws/bedrockagent v0.0.0
+require github.com/skolldire/go-engine/aws/bedrockagent v0.1.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect

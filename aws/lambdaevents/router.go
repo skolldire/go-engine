@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 
 	"github.com/aws/aws-lambda-go/events"
 )
@@ -32,6 +33,8 @@ type Routes struct {
 	EventBridge    func(context.Context, events.CloudWatchEvent) error
 	S3             func(context.Context, events.S3Event) error
 	HTTP           func(context.Context, events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error)
+	HTTPV1         func(context.Context, events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error)
+	WebSocket      func(context.Context, events.APIGatewayWebsocketProxyRequest) (events.APIGatewayProxyResponse, error)
 }
 
 type rawHandler func(context.Context, json.RawMessage) (any, error)
@@ -39,6 +42,7 @@ type rawHandler func(context.Context, json.RawMessage) (any, error)
 // Router dispatches using AWS envelope metadata and preserves the selected
 // handler's response and error. Pass the returned function to lambda.Start.
 func Router(routes Routes) func(context.Context, json.RawMessage) (any, error) {
+	var seen atomic.Bool
 	handlers := map[string]rawHandler{
 		"aws:sqs":      routeResponse(routes.SQS),
 		"aws:dynamodb": routeResponse(routes.DynamoDBStream),
@@ -47,8 +51,11 @@ func Router(routes Routes) func(context.Context, json.RawMessage) (any, error) {
 		"eventbridge":  routeNotification(routes.EventBridge),
 		"aws:s3":       routeNotification(routes.S3),
 		"http-v2":      routeResponse(routes.HTTP),
+		"http-v1":      routeResponse(routes.HTTPV1),
+		"websocket":    routeResponse(routes.WebSocket),
 	}
 	return func(ctx context.Context, event json.RawMessage) (any, error) {
+		ctx = context.WithValue(ctx, routedColdStart{}, !seen.Swap(true))
 		source, err := detectSource(event)
 		if err == nil && source == "" {
 			if routes.Direct == nil {
@@ -113,13 +120,29 @@ func detectSource(event json.RawMessage) (string, error) {
 	case hasRecords:
 		return detectRecordSource(records)
 	case hasRequest:
-		var requestContext map[string]json.RawMessage
-		var httpMetadata map[string]json.RawMessage
-		if eventString(envelope["version"]) == "2.0" &&
-			json.Unmarshal(request, &requestContext) == nil &&
-			json.Unmarshal(requestContext["http"], &httpMetadata) == nil &&
-			eventString(httpMetadata["method"]) != "" {
-			return "http-v2", nil
+		meta, err := metadataObject(request)
+		if err != nil {
+			return "", err
+		}
+		version := eventString(envelope["version"])
+		if _, websocket := meta["connectionId"]; websocket {
+			if version != "" || meta["http"] != nil {
+				return "", ErrAmbiguousEvent
+			}
+			if eventString(meta["connectionId"]) != "" && validWebSocketRoute(eventString(meta["eventType"]), eventString(meta["routeKey"])) {
+				return "websocket", nil
+			}
+			return "", ErrUnknownEvent
+		}
+		if version == "2.0" {
+			httpMeta, err := metadataObject(meta["http"])
+			if err == nil && eventString(httpMeta["method"]) != "" {
+				return "http-v2", nil
+			}
+		}
+		if (version == "" || version == "1.0") && eventString(envelope["httpMethod"]) != "" &&
+			eventString(envelope["path"]) != "" && eventString(meta["apiId"]) != "" && meta["elb"] == nil {
+			return "http-v1", nil
 		}
 	case hasDetailType:
 		if eventString(envelope["version"]) == "0" &&

@@ -28,8 +28,8 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/skolldire/go-engine/aws/dynamodbstreams v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/kinesis v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/dynamodbstreams v0.2.0 // indirect
+	github.com/skolldire/go-engine/aws/kinesis v0.2.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
@@ -55,8 +55,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sns v1.48.0
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.0
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/lambdaevents v0.0.0
-	github.com/skolldire/go-engine/aws/queue v0.1.0
+	github.com/skolldire/go-engine/aws/lambdaevents v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.2.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 )

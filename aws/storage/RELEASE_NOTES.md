@@ -1,3 +1,7 @@
+# v0.2.0
+
+Add version-pinned and ETag-conditional reads through OpenWithOptions and classify overwritten objects.
+
 # v0.1.0
 
 Add a neutral storage port and an implementation backed by AWS S3.

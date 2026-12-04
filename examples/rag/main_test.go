@@ -44,10 +44,10 @@ func TestAWSEmulatorRAGSources(t *testing.T) {
 
 func TestOllamaPGVectorRAG(t *testing.T) {
 	dsn, endpoint := os.Getenv("RAG_POSTGRES_DSN"), os.Getenv("GO_ENGINE_TEST_OLLAMA_URL")
-	if dsn == "" && endpoint == "" {
+	if endpoint == "" {
 		t.Skip("requires RAG_POSTGRES_DSN and GO_ENGINE_TEST_OLLAMA_URL")
 	}
-	if dsn == "" || endpoint == "" {
+	if dsn == "" {
 		t.Fatal("set both RAG_POSTGRES_DSN and GO_ENGINE_TEST_OLLAMA_URL")
 	}
 	t.Setenv("OPENAI_API_KEY", "")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync/atomic"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/skolldire/go-engine/aws/dynamodbstreams"
@@ -20,6 +21,7 @@ func shardFromEventID(id string) string {
 
 // Kinesis returns a Lambda handler that reports the first failed sequence.
 func Kinesis[T any](handler func(context.Context, kinesis.Record[T]) error, c Config) func(context.Context, events.KinesisEvent) (events.KinesisEventResponse, error) {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.KinesisEvent) (events.KinesisEventResponse, error) {
 		response := events.KinesisEventResponse{BatchItemFailures: []events.KinesisBatchItemFailure{}}
 		if err := c.validate(); err != nil {
@@ -33,7 +35,7 @@ func Kinesis[T any](handler func(context.Context, kinesis.Record[T]) error, c Co
 				return response, invalid("Kinesis")
 			}
 		}
-		ctx, finish := c.invocation(ctx, "kinesis")
+		ctx, finish := c.invocation(ctx, "kinesis", &seen, "pubsub")
 		defer finish()
 		for _, record := range event.Records {
 			pos := kinesis.Position{Shard: shardFromEventID(record.EventID), Sequence: record.Kinesis.SequenceNumber}
@@ -50,6 +52,7 @@ func Kinesis[T any](handler func(context.Context, kinesis.Record[T]) error, c Co
 
 // DynamoDBStream returns a Lambda handler that reports the first failed sequence.
 func DynamoDBStream[T any](handler func(context.Context, dynamodbstreams.Change[T]) error, c Config) func(context.Context, events.DynamoDBEvent) (events.DynamoDBEventResponse, error) {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.DynamoDBEvent) (events.DynamoDBEventResponse, error) {
 		response := events.DynamoDBEventResponse{BatchItemFailures: []events.DynamoDBBatchItemFailure{}}
 		if err := c.validate(); err != nil {
@@ -63,7 +66,7 @@ func DynamoDBStream[T any](handler func(context.Context, dynamodbstreams.Change[
 				return response, invalid("DynamoDB Streams")
 			}
 		}
-		ctx, finish := c.invocation(ctx, "dynamodb")
+		ctx, finish := c.invocation(ctx, "dynamodb", &seen, "datasource")
 		defer finish()
 		for _, record := range event.Records {
 			wire, err := json.Marshal(record)

@@ -2,7 +2,7 @@ module example.com/vector-s3-composed
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/vector/s3 v0.0.0
+require github.com/skolldire/go-engine/vector/s3 v0.1.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect
@@ -21,8 +21,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.52.0 // indirect
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/s3vectors v0.1.0 // indirect
-	github.com/skolldire/go-engine/vector v0.0.0 // indirect
+	github.com/skolldire/go-engine/aws/s3vectors v0.2.0 // indirect
+	github.com/skolldire/go-engine/vector v0.1.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/vector/s3 => ../../../../../vector/s3

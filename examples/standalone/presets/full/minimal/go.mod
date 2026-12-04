@@ -26,7 +26,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
 	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/queue v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/queue v0.2.0 // indirect
 	github.com/skolldire/go-engine/client v0.1.0 // indirect
 	github.com/skolldire/go-engine/concurrency v0.1.0 // indirect
 	github.com/skolldire/go-engine/config v0.1.0 // indirect

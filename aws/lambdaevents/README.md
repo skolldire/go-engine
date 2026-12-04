@@ -24,8 +24,7 @@ calls that API with an explicitly configured mapping UUID.
 
 SNS, EventBridge and S3 errors mark the invocation as failed. Configure
 asynchronous retries and destinations on the function, and use idempotency
-because other records from that invocation can be delivered again. HTTP
-supports API Gateway HTTP API payload format 2.0.
+because other records from that invocation can be delivered again.
 
 The default concurrency is one with a 250 ms deadline margin. Handlers must
 cooperate with context cancellation. Inject a header extractor, tracer and
@@ -56,8 +55,8 @@ lambda.Start(lambdaevents.Router(lambdaevents.Routes{
 ```
 
 The router uses exact record source markers for SQS, SNS, S3, Kinesis and
-DynamoDB Streams. It recognizes EventBridge version 0 metadata and HTTP v2
-request context. Mixed batches, conflicting envelopes, unknown formats and
+DynamoDB Streams. It recognizes EventBridge version 0 metadata and API
+Gateway REST, HTTP v2 and WebSocket request contexts. Mixed batches, conflicting envelopes, unknown formats and
 unconfigured routes return an error. Responses from the typed adapters,
 including partial batch failures, pass through unchanged.
 
@@ -72,15 +71,52 @@ lambda.Start(lambdaevents.Router(lambdaevents.Routes{
 ```
 
 The direct route runs only for valid JSON without top-level AWS envelope
-markers. A malformed or unsupported envelope, mixed batch or recognized
-source without a handler still returns an error. For a function that receives
-only direct invocations, pass the typed handler directly to `lambda.Start`.
+markers. The reserved keys include `records`, `requestContext`, `detail-type`,
+`eventSource` and `httpMethod`, regardless of case. An application object
+with one of those keys at the top level may return `ErrUnknownEvent`.
+Wrap it as `{"payload": {...}}` and accept that wrapper in your Direct handler,
+or pass your typed handler directly to `lambda.Start` for a direct-only function.
+Malformed envelopes, mixed batches and recognized sources without a handler
+still return an error.
 An empty `Routes{}` registers no handlers and rejects every invocation.
 
 The router checks every record's source before dispatching the batch. This
 adds a metadata pass to large batches and catches mixed sources before any
 handler runs. For a function with one known source, use its typed adapter
 directly to avoid the routing pass.
+
+## API Gateway and local invocation
+
+- `HTTP` handles HTTP API payload 2.0 and Lambda function URLs.
+  Use `HTTPWithConfig` to instrument its invocations.
+- `HTTPV1` accepts a standard `http.Handler` for REST proxy events. It
+  preserves repeated headers and query parameters and returns multi-value
+  response headers, including separate cookies. Configure API Gateway
+  binary media types if the handler returns binary responses.
+- `WebSocket` receives typed connect, message and disconnect events. It
+  passes the connection ID, route, headers, parameters and decoded body
+  to the handler. API Gateway owns the connection. Configure a route
+  response to return an integration body to the client or use the API
+  Gateway Management API for asynchronous replies.
+  [AWS WebSocket integration](https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-integration-requests.html)
+
+When a tracer is configured, invocation spans include `faas.trigger` and
+`faas.coldstart`. Cold start is tracked per constructed handler, or per
+router when using autodetection. Lambda runtime context supplies the request
+ID (`faas.invocation.id`) and invoked ARN. EventBridge scheduled events use
+`faas.trigger=timer`. The resource
+ID uses the function ARN and resolved runtime version when available.
+[OpenTelemetry AWS Lambda conventions](https://opentelemetry.io/docs/specs/semconv/faas/aws-lambda/)
+
+For local development, mount `lambdatest.HTTP(lambdaevents.Router(routes))`
+on a loopback HTTP server. POST a JSON event from `lambdatest` or an AWS event
+sample. The endpoint returns the JSON Lambda result, including partial
+failures, and uses an HTTP error for invocation failures.
+
+For polling deployments, `queue.ConsumeOptions.MessageTimeout` bounds each
+delivery, including FIFO wait time. `TransportAttempts` controls retry attempts
+for polling, visibility renewal and acknowledgement. With Lambda event
+source mappings, Lambda manages those transport operations.
 
 ## Integration coverage
 

@@ -78,7 +78,7 @@ require (
 replace github.com/skolldire/go-engine/client => ../../client
 
 require (
-	github.com/skolldire/go-engine/aws/queue v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.2.0
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/database/atomic v0.1.0
 	github.com/skolldire/go-engine/database/redis/native v0.1.0

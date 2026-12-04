@@ -3,8 +3,8 @@ module github.com/skolldire/go-engine/vector/s3
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/s3vectors v0.1.0
-	github.com/skolldire/go-engine/vector v0.0.0
+	github.com/skolldire/go-engine/aws/s3vectors v0.2.0
+	github.com/skolldire/go-engine/vector v0.1.0
 )
 
 require (

@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"maps"
 	"strings"
+	"sync/atomic"
 	"time"
 
+	"github.com/aws/aws-lambda-go/lambdacontext"
 	"github.com/skolldire/go-engine/aws/queue"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -76,11 +78,36 @@ func (c Config) margin() time.Duration {
 	return c.DeadlineMargin
 }
 
-func (c Config) invocation(ctx context.Context, source string) (context.Context, func()) {
+type routedColdStart struct{}
+
+func (c Config) invocation(ctx context.Context, source string, seen *atomic.Bool, trigger string) (context.Context, func()) {
+	cold := !seen.Swap(true)
+	if routed, ok := ctx.Value(routedColdStart{}).(bool); ok {
+		cold = routed
+	}
 	started := ctx
 	var span trace.Span
 	if c.Dependencies.Tracer != nil {
-		started, span = c.Dependencies.Tracer.Start(ctx, source+" batch", trace.WithSpanKind(trace.SpanKindServer))
+		attrs := []attribute.KeyValue{attribute.String("faas.trigger", trigger), attribute.Bool("faas.coldstart", cold)}
+		if invocation, ok := lambdacontext.FromContext(ctx); ok && invocation != nil {
+			if invocation.AwsRequestID != "" {
+				attrs = append(attrs, attribute.String("faas.invocation.id", invocation.AwsRequestID))
+			}
+			if invocation.InvokedFunctionArn != "" {
+				invoked := invocation.InvokedFunctionArn
+				parts := strings.SplitN(invoked, ":", 8)
+				resource := strings.Join(parts[:min(len(parts), 7)], ":")
+				if version := lambdacontext.FunctionVersion; version != "" && version != "$LATEST" {
+					resource += ":" + version
+				}
+				attrs = append(attrs, attribute.String("cloud.resource_id", resource), attribute.String("aws.lambda.invoked_arn", invoked))
+			}
+		}
+		name := source + " batch"
+		if trigger == "http" {
+			name = source + " invoke"
+		}
+		started, span = c.Dependencies.Tracer.Start(ctx, name, trace.WithSpanKind(trace.SpanKindServer), trace.WithAttributes(attrs...))
 	}
 	execution := started
 	cancel := func() {}

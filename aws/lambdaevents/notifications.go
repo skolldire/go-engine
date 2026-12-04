@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"sync/atomic"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/skolldire/go-engine/aws/queue"
@@ -13,6 +14,7 @@ import (
 
 // SNS adapts asynchronous SNS notifications. Returning an error fails the invocation.
 func SNS[T any](handler func(context.Context, queue.Message[T]) error, c Config) func(context.Context, events.SNSEvent) error {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.SNSEvent) error {
 		if err := c.validate(); err != nil {
 			return err
@@ -20,7 +22,7 @@ func SNS[T any](handler func(context.Context, queue.Message[T]) error, c Config)
 		if handler == nil {
 			return invalid("SNS handler")
 		}
-		ctx, finish := c.invocation(ctx, "sns")
+		ctx, finish := c.invocation(ctx, "sns", &seen, "pubsub")
 		defer finish()
 		var failures error
 		for _, record := range event.Records {
@@ -47,6 +49,7 @@ func SNS[T any](handler func(context.Context, queue.Message[T]) error, c Config)
 
 // EventBridge adapts a single event with a typed detail.
 func EventBridge[T any](handler func(context.Context, queue.Message[T]) error, c Config) func(context.Context, events.CloudWatchEvent) error {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.CloudWatchEvent) error {
 		if err := c.validate(); err != nil {
 			return err
@@ -54,7 +57,11 @@ func EventBridge[T any](handler func(context.Context, queue.Message[T]) error, c
 		if handler == nil {
 			return invalid("EventBridge handler")
 		}
-		ctx, finish := c.invocation(ctx, "eventbridge")
+		trigger := "pubsub"
+		if event.Source == "aws.events" && event.DetailType == "Scheduled Event" {
+			trigger = "timer"
+		}
+		ctx, finish := c.invocation(ctx, "eventbridge", &seen, trigger)
 		defer finish()
 		body, err := json.Marshal(event)
 		if err != nil {
@@ -73,6 +80,7 @@ type S3Record struct {
 
 // S3 adapts every record from an S3 notification.
 func S3(handler func(context.Context, S3Record) error, c Config) func(context.Context, events.S3Event) error {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.S3Event) error {
 		if err := c.validate(); err != nil {
 			return err
@@ -80,7 +88,7 @@ func S3(handler func(context.Context, S3Record) error, c Config) func(context.Co
 		if handler == nil || len(event.Records) == 0 {
 			return invalid("S3")
 		}
-		ctx, finish := c.invocation(ctx, "s3")
+		ctx, finish := c.invocation(ctx, "s3", &seen, "datasource")
 		defer finish()
 		var failures error
 		for _, record := range event.Records {

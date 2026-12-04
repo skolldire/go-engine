@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	lambdaSDK "github.com/aws/aws-sdk-go-v2/service/lambda"
 	lambdaTypes "github.com/aws/aws-sdk-go-v2/service/lambda/types"
@@ -47,7 +49,14 @@ func TestAWSEmulatorPartialMapping(t *testing.T) {
 	}
 	arn := attrs.Attributes["QueueArn"]
 	role := mappingRole(t, ctx, session, name, arn)
-	sdk := lambdaSDK.NewFromConfig(session.Raw())
+	cfg := session.Raw()
+	if client, ok := cfg.HTTPClient.(*awshttp.BuildableClient); ok {
+		// Expire pooled connections before the emulator's idle cutoff during the visibility wait.
+		cfg.HTTPClient = client.WithTransportOptions(func(transport *http.Transport) {
+			transport.IdleConnTimeout = time.Second
+		})
+	}
+	sdk := lambdaSDK.NewFromConfig(cfg)
 	if _, err := sdk.CreateFunction(ctx, &lambdaSDK.CreateFunctionInput{
 		FunctionName: &name, Role: &role, Runtime: lambdaTypes.RuntimePython313, Timeout: aws.Int32(2),
 		Handler: aws.String("partial.handler"), Code: &lambdaTypes.FunctionCode{ZipFile: partialResponseFixture(t)},

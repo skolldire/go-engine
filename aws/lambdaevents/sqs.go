@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/skolldire/go-engine/aws/queue"
@@ -19,6 +20,7 @@ type SQSOptions struct {
 
 // SQS returns a Lambda handler with partial batch responses.
 func SQS[T any](handler func(context.Context, queue.Message[T]) error, opts SQSOptions) func(context.Context, events.SQSEvent) (events.SQSEventResponse, error) {
+	var seen atomic.Bool
 	return func(ctx context.Context, event events.SQSEvent) (events.SQSEventResponse, error) {
 		response := events.SQSEventResponse{BatchItemFailures: []events.SQSBatchItemFailure{}}
 		if err := opts.validate(); err != nil {
@@ -41,7 +43,7 @@ func SQS[T any](handler func(context.Context, queue.Message[T]) error, opts SQSO
 			}
 			groups[key] = append(groups[key], i)
 		}
-		ctx, finish := opts.invocation(ctx, "sqs")
+		ctx, finish := opts.invocation(ctx, "sqs", &seen, "pubsub")
 		defer finish()
 		failed := make([]bool, len(event.Records))
 		jobs := make(chan []int, len(groups))

@@ -1,3 +1,7 @@
+# v0.2.0
+
+Expose model configuration and request time budgets to the Bedrock LLM adapter.
+
 # v0.1.0
 
 - Decode Converse tool arguments as validated Go values.

@@ -30,7 +30,7 @@ require (
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/rekognition v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/rekognition v0.2.0 // indirect
 	github.com/skolldire/go-engine/config v0.1.0 // indirect
 	github.com/skolldire/go-engine/engine v0.1.0 // indirect
 )
