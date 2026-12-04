@@ -3,8 +3,8 @@ module example.com/router-chi-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/router v0.0.0
-	github.com/skolldire/go-engine/router/chi v0.0.0
+	github.com/skolldire/go-engine/router v0.1.0
+	github.com/skolldire/go-engine/router/chi v0.1.0
 )
 
 require github.com/go-chi/chi/v5 v5.5.0 // indirect

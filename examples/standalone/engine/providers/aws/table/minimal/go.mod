@@ -11,11 +11,11 @@ replace github.com/skolldire/go-engine/aws/table => ../../../../../../../aws/tab
 replace github.com/skolldire/go-engine/engine => ../../../../../../../engine
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/aws/table v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/aws/table v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/table v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/table v0.1.0
 )
 
 require (

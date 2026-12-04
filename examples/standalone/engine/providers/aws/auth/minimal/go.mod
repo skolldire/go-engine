@@ -13,11 +13,11 @@ replace github.com/skolldire/go-engine/engine => ../../../../../../../engine
 replace github.com/skolldire/go-engine/config => ../../../../../../../config
 
 require (
-	github.com/skolldire/go-engine/aws/auth v0.0.0
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/aws/auth v0.0.0
+	github.com/skolldire/go-engine/aws/auth v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/auth v0.1.0
 )
 
 require (
@@ -38,7 +38,7 @@ require (
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
-	github.com/skolldire/go-engine/auth/jwt v0.0.0 // indirect
+	github.com/skolldire/go-engine/auth/jwt v0.1.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/auth/jwt => ../../../../../../../auth/jwt

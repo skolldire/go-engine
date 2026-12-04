@@ -3,8 +3,8 @@ module example.com/config-yaml-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/config/yaml v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/config/yaml v0.1.0
 )
 
 require (

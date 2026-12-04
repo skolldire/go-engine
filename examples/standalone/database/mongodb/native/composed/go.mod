@@ -5,8 +5,8 @@ go 1.27.0
 replace github.com/skolldire/go-engine/database/mongodb/native => ../../../../../../database/mongodb/native
 
 require (
-	github.com/skolldire/go-engine/database/mongodb/native v0.0.0
-	github.com/skolldire/go-engine/health v0.0.0
+	github.com/skolldire/go-engine/database/mongodb/native v0.1.0
+	github.com/skolldire/go-engine/health v0.1.0
 )
 
 require (

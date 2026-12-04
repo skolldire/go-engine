@@ -5,8 +5,8 @@ go 1.27.0
 replace github.com/skolldire/go-engine/database/redis/native => ../../../../../../database/redis/native
 
 require (
-	github.com/skolldire/go-engine/database/redis/native v0.0.0
-	github.com/skolldire/go-engine/health v0.0.0
+	github.com/skolldire/go-engine/database/redis/native v0.1.0
+	github.com/skolldire/go-engine/health v0.1.0
 )
 
 require (

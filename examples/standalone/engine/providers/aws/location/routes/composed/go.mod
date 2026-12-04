@@ -11,11 +11,11 @@ replace github.com/skolldire/go-engine/aws/location/routes => ../../../../../../
 replace github.com/skolldire/go-engine/aws/core => ../../../../../../../../aws/core
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/aws/location/routes v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/aws/location/routes v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/location/routes v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/location/routes v0.1.0
 )
 
 require (

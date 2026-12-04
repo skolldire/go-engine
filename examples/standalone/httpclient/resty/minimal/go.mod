@@ -3,8 +3,8 @@ module example.com/httpclient-resty-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/httpclient v0.0.0
-	github.com/skolldire/go-engine/httpclient/resty v0.0.0
+	github.com/skolldire/go-engine/httpclient v0.1.0
+	github.com/skolldire/go-engine/httpclient/resty v0.1.0
 )
 
 require (

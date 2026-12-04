@@ -2,7 +2,7 @@ module example.com/provider-elasticache-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/engine/providers/aws/elasticache v0.0.0
+require github.com/skolldire/go-engine/engine/providers/aws/elasticache v0.1.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect
@@ -22,11 +22,11 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
-	github.com/skolldire/go-engine/aws/core v0.0.0 // indirect
-	github.com/skolldire/go-engine/aws/elasticache v0.0.0 // indirect
-	github.com/skolldire/go-engine/config v0.0.0 // indirect
-	github.com/skolldire/go-engine/database/redis/native v0.0.0 // indirect
-	github.com/skolldire/go-engine/engine v0.0.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/elasticache v0.1.0 // indirect
+	github.com/skolldire/go-engine/config v0.1.0 // indirect
+	github.com/skolldire/go-engine/database/redis/native v0.1.0 // indirect
+	github.com/skolldire/go-engine/engine v0.1.0 // indirect
 	go.uber.org/atomic v1.12.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 )

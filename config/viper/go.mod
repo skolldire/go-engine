@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/config/viper
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
 	github.com/spf13/viper v1.21.0
 )
 

@@ -2,7 +2,7 @@ module example.com/l14-mongodb-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/mongodb/native v0.0.0
+require github.com/skolldire/go-engine/database/mongodb/native v0.1.0
 
 require (
 	github.com/golang/snappy v1.0.0 // indirect

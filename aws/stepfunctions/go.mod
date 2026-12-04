@@ -7,7 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/iam v1.68.0
 	github.com/aws/aws-sdk-go-v2/service/sfn v1.53.0
 	github.com/aws/smithy-go v1.28.9
-	github.com/skolldire/go-engine/aws/core v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
 )
 
 require (

@@ -3,9 +3,9 @@ module github.com/skolldire/go-engine/engine/providers/grpcserver
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/rpc/grpc v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/rpc/grpc v0.1.0
 )
 
 require (
