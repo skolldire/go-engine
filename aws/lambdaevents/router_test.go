@@ -157,3 +157,57 @@ func FuzzRouter(f *testing.F) {
 		}
 	})
 }
+
+func TestRouterDirect(t *testing.T) {
+	type request struct{ ID int }
+	wantErr := errors.New("direct handler failed")
+	route := lambdaevents.Router(lambdaevents.Routes{
+		Direct: lambdaevents.Direct(func(_ context.Context, req request) (int, error) {
+			if req.ID == 0 {
+				return 0, wantErr
+			}
+			return req.ID, nil
+		}),
+	})
+	response, err := route(t.Context(), json.RawMessage(`{"id":42,"version":"business-v1","source":"client"}`))
+	if err != nil || response != 42 {
+		t.Fatal(response, err)
+	}
+	if _, err := route(t.Context(), json.RawMessage(`{}`)); !errors.Is(err, wantErr) {
+		t.Fatal(err)
+	}
+
+	for _, tc := range []struct {
+		raw  string
+		want error
+	}{
+		{`{"Records":[{"eventSource":"aws:sqs"}]}`, lambdaevents.ErrUnconfiguredRoute},
+		{`{"Records":[{"eventSource":"aws:unknown"}]}`, lambdaevents.ErrUnknownEvent},
+		{`{"records":[]}`, lambdaevents.ErrUnknownEvent},
+		{`{"requestContext":null}`, lambdaevents.ErrUnknownEvent},
+		{`{"detail-type":"incomplete"}`, lambdaevents.ErrUnknownEvent},
+		{`{"eventSource":"aws:sqs"}`, lambdaevents.ErrUnknownEvent},
+		{`{"httpMethod":"GET"}`, lambdaevents.ErrUnknownEvent},
+		{`{"Records":[],"requestContext":{}}`, lambdaevents.ErrAmbiguousEvent},
+		{`{"id":`, lambdaevents.ErrUnknownEvent},
+	} {
+		result, err := route(t.Context(), json.RawMessage(tc.raw))
+		if result != nil || !errors.Is(err, tc.want) {
+			t.Errorf("%s: result=%v err=%v, want %v", tc.raw, result, err, tc.want)
+		}
+	}
+}
+
+func TestRouterDirectPreservesJSON(t *testing.T) {
+	route := lambdaevents.Router(lambdaevents.Routes{
+		Direct: func(_ context.Context, event json.RawMessage) (any, error) {
+			return string(event), nil
+		},
+	})
+	for _, input := range []string{` [1,2] `, `"order"`, `null`, `42`, `true`, ` {"id": 42} `} {
+		result, err := route(t.Context(), json.RawMessage(input))
+		if err != nil || result != input {
+			t.Fatal(input, result, err)
+		}
+	}
+}

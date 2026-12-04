@@ -20,8 +20,11 @@ var (
 	ErrUnconfiguredRoute = errors.New("Lambda event route is not configured")
 )
 
-// Routes selects the typed handlers that can receive autodetected events.
+// Routes selects the handlers that can receive autodetected events.
+// The zero value registers no handlers, so every invocation returns an error.
 type Routes struct {
+	// Direct handles JSON without AWS envelope markers. Use Direct to adapt a typed handler.
+	Direct         func(context.Context, json.RawMessage) (any, error)
 	SQS            func(context.Context, events.SQSEvent) (events.SQSEventResponse, error)
 	DynamoDBStream func(context.Context, events.DynamoDBEvent) (events.DynamoDBEventResponse, error)
 	Kinesis        func(context.Context, events.KinesisEvent) (events.KinesisEventResponse, error)
@@ -47,6 +50,12 @@ func Router(routes Routes) func(context.Context, json.RawMessage) (any, error) {
 	}
 	return func(ctx context.Context, event json.RawMessage) (any, error) {
 		source, err := detectSource(event)
+		if err == nil && source == "" {
+			if routes.Direct == nil {
+				return nil, ErrUnknownEvent
+			}
+			return routes.Direct(ctx, event)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -56,6 +65,11 @@ func Router(routes Routes) func(context.Context, json.RawMessage) (any, error) {
 		}
 		return handler(ctx, event)
 	}
+}
+
+// Direct adapts a typed request-response handler to Routes.Direct.
+func Direct[E, R any](handler func(context.Context, E) (R, error)) func(context.Context, json.RawMessage) (any, error) {
+	return routeResponse(handler)
 }
 
 func routeResponse[E, R any](handler func(context.Context, E) (R, error)) rawHandler {
@@ -81,6 +95,10 @@ func routeNotification[E any](handler func(context.Context, E) error) rawHandler
 }
 
 func detectSource(event json.RawMessage) (string, error) {
+	trimmed := bytes.TrimSpace(event)
+	if len(trimmed) > 0 && trimmed[0] != '{' && json.Valid(trimmed) {
+		return "", nil
+	}
 	envelope, err := metadataObject(event)
 	if err != nil {
 		return "", err
@@ -110,6 +128,14 @@ func detectSource(event json.RawMessage) (string, error) {
 			eventString(envelope["id"]) != "" {
 			return "eventbridge", nil
 		}
+	default:
+		for key := range envelope {
+			switch strings.ToLower(key) {
+			case "records", "requestcontext", "detail-type", "eventsource", "httpmethod":
+				return "", ErrUnknownEvent
+			}
+		}
+		return "", nil
 	}
 	return "", ErrUnknownEvent
 }

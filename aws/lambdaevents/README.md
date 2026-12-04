@@ -61,6 +61,27 @@ request context. Mixed batches, conflicting envelopes, unknown formats and
 unconfigured routes return an error. Responses from the typed adapters,
 including partial batch failures, pass through unchanged.
 
+Set `Direct` to handle unwrapped JSON from Step Functions or the Lambda Invoke
+API. Use `lambdaevents.Direct` to adapt a typed handler:
+
+```go
+lambda.Start(lambdaevents.Router(lambdaevents.Routes{
+    SQS:    lambdaevents.SQS(processOrder, lambdaevents.SQSOptions{}),
+    Direct: lambdaevents.Direct(runOrder),
+}))
+```
+
+The direct route runs only for valid JSON without top-level AWS envelope
+markers. A malformed or unsupported envelope, mixed batch or recognized
+source without a handler still returns an error. For a function that receives
+only direct invocations, pass the typed handler directly to `lambda.Start`.
+An empty `Routes{}` registers no handlers and rejects every invocation.
+
+The router checks every record's source before dispatching the batch. This
+adds a metadata pass to large batches and catches mixed sources before any
+handler runs. For a function with one known source, use its typed adapter
+directly to avoid the routing pass.
+
 ## Integration coverage
 
 The AWS Emulator suite exercises SQS polling, SNS/S3/EventBridge delivery to

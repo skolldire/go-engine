@@ -11,3 +11,5 @@ module and standalone consumers use local replacements until those versions
 are published.
 - Optional routing for functions with multiple event sources. The router
   dispatches on AWS envelope metadata and preserves typed handler responses.
+- Mixed-source functions can opt in to a direct route for JSON payloads
+  without AWS envelope markers.
