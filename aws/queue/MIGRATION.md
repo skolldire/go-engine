@@ -36,3 +36,23 @@
 | `aws/pkg/testutil.MockSQSClient.SendJSON` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/testutil.MockSQSClient.SendMessage` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
 | `aws/pkg/testutil.NewMockSQSClient` | Use `queuetest.New` for the application port, or AWS Emulator for SDK behavior and administrative commands. |
+
+## Consumer batching
+
+`DefaultConsumeOptions` retains one worker, 10-second polling and a 30-second
+visibility lease. Raise `Workers` to enable concurrent deliveries.
+`BatchSize` defaults to 10 in the constructor and is capped by `Workers`.
+Struct literals with zero `BatchSize` receive one message at a time.
+Acknowledgements use `DeleteMessageBatch`; the default collection window is 10 ms
+and closes early when the received batch is finished. Set `BatchSize: 1` and
+`AckWindow: 0` for single-delivery immediate acknowledgement timing.
+Visibility extensions run at half of `Visibility` and combine eligible receipt
+handles. A failed extension cancels the affected delivery context.
+
+Retry backoff is opt-in through `RetryBase` and `RetryMax`. With zero
+`RetryBase`, handler failures use the existing SQS visibility timeout.
+
+If SQS omits the receive count, the delivery uses attempt 1. The
+`OnHandlerError` observer also receives visibility and final acknowledgement
+failures. On shutdown, pending acknowledgements share a budget of up to five
+seconds, capped by the session timeout.

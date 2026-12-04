@@ -53,6 +53,7 @@ use (
 	./rpc/grpc
 	./aws/core
 	./aws/queue
+	./aws/lambda
 	./engine/providers/aws/queue
 	./database/gorm
 	./engine
