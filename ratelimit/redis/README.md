@@ -27,5 +27,9 @@ loss of state resets the budget. `RefillInterval` uses whole microseconds.
 Run the integration test against Redis 7.
 
 ```sh
-L14_REDIS_ADDR=127.0.0.1:6379 go test -race -run TestRedisService ./...
+GO_ENGINE_TEST_REDIS_ADDR=127.0.0.1:6379 go test -race -run TestRedisService ./...
 ```
+
+## Behavior notes
+
+`Config.Validate` rejects a `Burst` whose refill window (`Burst × RefillInterval`) exceeds 2^52 microseconds. That leaves room for the Redis clock when the Lua script adds credit as a floating-point number. `RefillInterval` must be a positive whole number of microseconds.

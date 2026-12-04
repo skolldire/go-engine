@@ -43,7 +43,6 @@ func (p streamProjection) run(ctx context.Context) error {
 }
 
 func (p streamProjection) apply(ctx context.Context, change dynamodbstreams.Change[streamOrder]) error {
-	// A repeated delivery of the last uncheckpointed record assigns the same value.
 	body, err := json.Marshal(change)
 	if err != nil {
 		return err

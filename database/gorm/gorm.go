@@ -100,7 +100,6 @@ func OpenWithLogger(ctx context.Context, c Config, dialector native.Dialector, l
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, c.Pool.StartupTimeout)
 	defer cancel()
-	// Dialectors with their own setup queries can use this deadline as well.
 	if bounded, ok := dialector.(interface{ SetStartupContext(context.Context) }); ok {
 		bounded.SetStartupContext(probeCtx)
 	}

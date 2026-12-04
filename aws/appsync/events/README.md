@@ -15,3 +15,5 @@ the namespace and accept up to five concrete segments.
 
 Provision the API and namespace before use. The application chooses the channel,
 event schema, and subscription authorization. Each call sends one JSON event.
+
+For unit tests, use [`eventstest.Publisher`](eventstest/fake.go) and supply callbacks for the operations under test.

@@ -144,7 +144,6 @@ func (s *source) Load(ctx context.Context) (config.Document, error) {
 		case reflect.Array, reflect.Map, reflect.Slice:
 			return nil, &ConfigError{Field: field, Reason: "parameter cannot replace a map or list"}
 		}
-		// Keep remote strings literal when the configuration loader expands references.
 		parent[parts[len(parts)-1]] = strings.ReplaceAll(value, "${", "$${")
 	}
 	if err := ctx.Err(); err != nil {

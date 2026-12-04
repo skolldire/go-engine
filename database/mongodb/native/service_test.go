@@ -11,9 +11,9 @@ import (
 )
 
 func TestMongoDBService(t *testing.T) {
-	uri := os.Getenv("L14_MONGODB_URI")
+	uri := os.Getenv("GO_ENGINE_TEST_MONGODB_URI")
 	if uri == "" {
-		t.Skip("L14_MONGODB_URI is unset")
+		t.Skip("GO_ENGINE_TEST_MONGODB_URI is unset")
 	}
 	cfg := DefaultConfig()
 	cfg.URI, cfg.Database = uri, "go_engine_l14"

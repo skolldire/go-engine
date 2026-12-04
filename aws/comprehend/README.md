@@ -15,3 +15,5 @@ Input must be nonblank and at most 5 KiB.
 The application's AWS identity needs `comprehend:DetectSentiment`. The
 [builder example](../../examples/assembled-app) uses AWS Emulator to verify
 the endpoint and the typed response for synthetic support messages.
+
+For unit tests, use [`comprehendtest.Detector`](comprehendtest/fake.go) and supply callbacks for the operations under test.

@@ -74,14 +74,17 @@ type Publisher interface {
 }
 
 // Dependencies supplies optional middleware.
-type Dependencies struct{ Wrap core.Middleware }
+type Dependencies struct {
+	Wrap          core.Middleware
+	InjectHeaders func(context.Context, map[string]string) map[string]string
+}
 
 // Client publishes to the configured bus.
 type Client struct {
 	session *core.Session
 	native  *sdk.Client
 	cfg     Config
-	wrap    core.Middleware
+	deps    Dependencies
 }
 
 // New constructs a bus-scoped publisher without a network request.
@@ -95,7 +98,7 @@ func New(session *core.Session, cfg Config, deps Dependencies) (*Client, error) 
 	if cfg.MaxEventBytes == 0 {
 		cfg.MaxEventBytes = eventLimit
 	}
-	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg, wrap: deps.Wrap}, nil
+	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg, deps: deps}, nil
 }
 
 // Raw returns the native client for provisioning and advanced operations.
@@ -114,10 +117,19 @@ func (c *Client) Publish(ctx context.Context, detailType string, value any) (str
 	if detail[0] != '{' {
 		return "", &ConfigError{Field: "Detail", Reason: "must encode as a JSON object"}
 	}
+	if c.deps.InjectHeaders != nil && ctx != nil {
+		headers := c.deps.InjectHeaders(ctx, make(map[string]string))
+		if len(headers) > 0 {
+			detail, err = injectDetail(detail, headers)
+			if err != nil {
+				return "", err
+			}
+		}
+	}
 	if len(c.cfg.Source)+len(detailType)+len(detail) > c.cfg.MaxEventBytes {
 		return "", &ConfigError{Field: "Detail", Reason: "event exceeds the configured size limit"}
 	}
-	return core.Call(ctx, c.session, c.wrap, "publish event", c.cfg.Bus, func(ctx context.Context) (string, error) {
+	return core.Call(ctx, c.session, c.deps.Wrap, "publish event", c.cfg.Bus, func(ctx context.Context) (string, error) {
 		out, err := c.native.PutEvents(ctx, &sdk.PutEventsInput{Entries: []types.PutEventsRequestEntry{{
 			EventBusName: aws.String(c.cfg.Bus), Source: aws.String(c.cfg.Source),
 			DetailType: aws.String(detailType), Detail: aws.String(string(detail)),

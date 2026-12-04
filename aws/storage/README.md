@@ -89,3 +89,7 @@ and at most 10,000 parts. The final part can be shorter.
 For whole-file SHA-256 verification of a multipart object, hash the bytes
 streamed by `Open`. `ConfirmUpload` checks the full-object SHA-256 for
 single-PUT uploads.
+
+## Behavior notes
+
+For `Open`, the retry and middleware context only bounds opening the response. The returned stream keeps its own deadline, derived from the client timeout, and stays tied to the caller's context after that. The composite SHA-256 checksum of a multipart upload is accepted with or without the `-<parts>` suffix some endpoints append.

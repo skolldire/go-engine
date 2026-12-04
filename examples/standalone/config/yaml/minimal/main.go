@@ -23,10 +23,8 @@ type database struct {
 }
 
 type settings struct {
-	Name     string `mapstructure:"name"`
-	LogLevel string `mapstructure:"log_level"`
-	// Database is the block the anchor names; unknown keys are rejected,
-	// so it is declared like any other setting.
+	Name     string            `mapstructure:"name"`
+	LogLevel string            `mapstructure:"log_level"`
 	Database database          `mapstructure:"database"`
 	Primary  database          `mapstructure:"primary"`
 	Replica  database          `mapstructure:"replica"`
@@ -76,7 +74,6 @@ func source(files fstest.MapFS, path string, required bool) (config.Source, erro
 func load(files fstest.MapFS, paths ...string) (settings, error) {
 	sources := make([]config.Source, 0, len(paths))
 	for _, path := range paths {
-		// Only the first file must exist.
 		s, err := source(files, path, len(sources) == 0)
 		if err != nil {
 			return settings{}, err
@@ -116,14 +113,11 @@ func run() error {
 		return fmt.Errorf("decoded %+v", got)
 	}
 
-	// The source is strict. A duplicate key is an error that names the
-	// position and the key path, and never the value.
 	files["broken.yaml"] = &fstest.MapFile{Data: []byte("primary:\n  password: hunter2\n  password: hunter3\n")}
 	_, err = load(files, "broken.yaml")
 	if !errors.Is(err, config.ErrInvalidConfig) || !strings.Contains(err.Error(), "primary.password") || !strings.Contains(err.Error(), "line 3") || strings.Contains(err.Error(), "hunter") {
 		return fmt.Errorf("duplicate key: %w", err)
 	}
-	// A quoted number in a file is text, and text does not become a number.
 	files["quoted.yaml"] = &fstest.MapFile{Data: []byte("primary:\n  port: \"5432\"\n")}
 	if _, err = load(files, "quoted.yaml"); err == nil {
 		return errors.New("a quoted number was converted")

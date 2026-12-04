@@ -39,3 +39,7 @@ Use operations on a separate internal listener and supply caller middleware/obse
 Use `middleware.LimitBody(maxBytes)` to bound API body reads. It rejects an
 oversized Content-Length with HTTP 413. A handler reading a streamed body
 receives `*http.MaxBytesError` if the limit is exceeded.
+
+## Behavior notes
+
+`ServeTLS` can fail before `Serve` takes ownership of a borrowed listener, for example while loading a key. Every startup and shutdown path closes such a listener exactly once. Route registration is validated on a throwaway `ServeMux`, which is the only place a registration panic is recovered.

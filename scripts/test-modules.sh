@@ -9,7 +9,7 @@ case "$mode" in
    exit 2
   fi ;;
 esac
-results=${WAVE0_RESULTS_DIR:-$repo/release-evidence/wave0}
+results=${WAVE0_RESULTS_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/go-engine-modules.XXXXXX")}
 mkdir -p "$results";results=$(cd "$results" && pwd)
 export GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-mod=readonly
 workspace=$(mktemp -d "${TMPDIR:-/tmp}/wave0-test.XXXXXX")

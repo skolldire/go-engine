@@ -132,7 +132,6 @@ func (s *Server) listen(ctx context.Context) (net.Listener, error) {
 	return listener, nil
 }
 
-// canStart requires the lifecycle lock.
 func (s *Server) canStart() error {
 	if s.stopping {
 		return ErrServerStopped
@@ -178,8 +177,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		case <-s.forced:
 		default:
 			close(s.forced)
-			// Native options can make Stop wait for user handlers.
-			// Keep the caller's deadline independent of native shutdown.
 			go s.native.Stop()
 		}
 		return errors.Join(ErrForcedShutdown, ctx.Err())

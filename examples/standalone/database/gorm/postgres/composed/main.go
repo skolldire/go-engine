@@ -24,7 +24,7 @@ type order struct {
 }
 
 func open(ctx context.Context) (*gorm.Client, error) {
-	addr := os.Getenv("L11_POSTGRES_ADDR")
+	addr := os.Getenv("GO_ENGINE_TEST_POSTGRES_ADDR")
 	if addr == "" {
 		return nil, nil
 	}
@@ -74,7 +74,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 	if client == nil {
-		fmt.Println("Set the L11 service address to run the database example")
+		fmt.Println("Set GO_ENGINE_TEST_POSTGRES_ADDR to run the database example")
 		return nil
 	}
 	defer func() { _ = client.Close() }()

@@ -29,6 +29,11 @@ func (c Config) Validate() error {
 
 // Open reads the instance into adapter defaults and constructs the client.
 func Open(ctx context.Context, snapshot *config.Snapshot, session *core.Session, cfg Config) (*adapter.Client, error) {
+	return OpenWithDependencies(ctx, snapshot, session, cfg, adapter.Dependencies{})
+}
+
+// OpenWithDependencies opens the selected instance with propagation hooks.
+func OpenWithDependencies(ctx context.Context, snapshot *config.Snapshot, session *core.Session, cfg Config, deps adapter.Dependencies) (*adapter.Client, error) {
 	if ctx == nil || snapshot == nil {
 		return nil, &ConfigError{Field: "Input", Reason: "context and snapshot are required"}
 	}
@@ -42,5 +47,5 @@ func Open(ctx context.Context, snapshot *config.Snapshot, session *core.Session,
 	if err := engine.DecodeInstance(snapshot, "aws.kinesis", cfg.Instance, &settings); err != nil {
 		return nil, err
 	}
-	return adapter.New(session, settings)
+	return adapter.NewWithDependencies(session, settings, deps)
 }

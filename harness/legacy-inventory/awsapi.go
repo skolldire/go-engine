@@ -16,8 +16,6 @@ import (
 	"strings"
 )
 
-// awsAPI checks the compiler's exported types, including inferred variable
-// types, aliases, named function types and generic arguments.
 func awsAPI(root string) error {
 	data, err := fs.ReadFile(os.DirFS(root), "modules.tsv")
 	if err != nil {

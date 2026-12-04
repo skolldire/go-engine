@@ -134,8 +134,6 @@ func ServeListener(ctx context.Context, c ServerConfig, ln net.Listener, h http.
 	return errors.Join(serveErr, shutdownErr)
 }
 
-// ServeTLS may fail before Serve takes ownership (for example loading a key).
-// This wrapper lets all shutdown/startup paths close the borrowed listener once.
 type ownedListener struct {
 	net.Listener
 	once sync.Once
@@ -144,5 +142,4 @@ type ownedListener struct {
 
 func (l *ownedListener) Close() error { l.once.Do(func() { l.err = l.Listener.Close() }); return l.err }
 
-// validateServer preserves the original internal call sites used by regression fixtures.
 func validateServer(c ServerConfig) error { return c.Validate() }

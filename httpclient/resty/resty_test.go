@@ -26,10 +26,9 @@ type item struct {
 	Name string `json:"name"`
 }
 
-// upstream is the loopback server every test talks to.
 type upstream struct {
 	hits    atomic.Int64
-	seen    sync.Map // path -> *http.Request header snapshot
+	seen    sync.Map
 	release chan struct{}
 }
 
@@ -154,11 +153,10 @@ func TestJSONRoundTripAndVerbs(t *testing.T) {
 			t.Fatalf("%s sent a body: %q", method, resp.Body())
 		}
 	}
-	// A nil body sends none, and a nil context is refused before resty.
 	if resp, err := c.Post(t.Context(), "/echo", nil, nil); err != nil || len(resp.Body()) != 0 {
 		t.Fatal(resp, err)
 	}
-	var none context.Context // the nil context is the case under test
+	var none context.Context
 	if _, err := c.Get(none, "/echo", nil); !errors.Is(err, httpclient.ErrNilContext) {
 		t.Fatal(err)
 	}
@@ -176,7 +174,6 @@ func TestNon2xxAndCheckStatus(t *testing.T) {
 	for _, code := range []int{400, 404, 429, 500, 503} {
 		before := up.hits.Load()
 		resp, err := c.Get(t.Context(), "/status?n="+strconv.Itoa(code), nil)
-		// The legacy client returned an error here, with the body in it.
 		if err != nil || resp.StatusCode() != code || string(resp.Body()) != "private upstream detail" {
 			t.Fatal(code, resp, err)
 		}
@@ -188,7 +185,6 @@ func TestNon2xxAndCheckStatus(t *testing.T) {
 		if msg := err.Error(); msg != "httpclient: unexpected status "+strconv.Itoa(code) || strings.Contains(msg, "private") {
 			t.Fatal(msg)
 		}
-		// One request per call: resty's retry loop is off.
 		if up.hits.Load() != before+1 {
 			t.Fatalf("status %d was sent %d times", code, up.hits.Load()-before)
 		}
@@ -208,14 +204,11 @@ func TestRestyRetryStaysOff(t *testing.T) {
 	if c.resty.RetryCount != 0 || len(c.resty.RetryConditions) != 0 {
 		t.Fatal("resty retry is configured")
 	}
-	// A request-level condition asking for a retry changes nothing while
-	// the client-level count is zero, and the client is not reachable.
 	always := func(*restyv2.Response, error) bool { return true }
 	resp, err := c.R(t.Context()).AddRetryCondition(always).Get("/status?n=503")
 	if err != nil || resp.StatusCode() != http.StatusServiceUnavailable || up.hits.Load() != 1 || attempts.Load() != 1 {
 		t.Fatal(resp, err, up.hits.Load(), attempts.Load())
 	}
-	// A transport failure is attempted once as well.
 	srv.CloseClientConnections()
 	srv.Close()
 	attempts.Store(0)
@@ -244,11 +237,9 @@ func TestInheritsOriginRule(t *testing.T) {
 	if up.hits.Load() != 0 || other.hits.Load() != 0 {
 		t.Fatal("a refused call reached a server")
 	}
-	// An absolute URL on the allowed origin passes, as it does in httpclient.
 	if resp, err := c.Get(t.Context(), srv.URL+"/api/echo", nil); err != nil || resp.StatusCode() != http.StatusOK {
 		t.Fatal(resp, err)
 	}
-	// resty treats a scheme-relative reference as a path under the base.
 	if _, err := c.Get(t.Context(), "//203.0.113.1/steal", nil); err != nil || up.hits.Load() != 2 {
 		t.Fatal(err, up.hits.Load())
 	}
@@ -263,13 +254,11 @@ func TestInheritsResponseLimit(t *testing.T) {
 			t.Fatal(path, err)
 		}
 	}
-	// resty buffers the body; the read error it meets is what comes back.
 	for _, path := range []string{"/fixed?n=1025", "/stream?n=1025", "/stream?n=300000", "/gzip?n=1025", "/gzip?n=3000000"} {
 		if _, err := c.Get(t.Context(), path, nil); !errors.Is(err, httpclient.ErrResponseTooLarge) {
 			t.Fatal(path, err)
 		}
 	}
-	// Streaming is bounded too.
 	resp, err := c.R(t.Context()).SetDoNotParseResponse(true).Get("/stream?n=300000")
 	if err != nil {
 		t.Fatal(err)
@@ -279,7 +268,6 @@ func TestInheritsResponseLimit(t *testing.T) {
 	if !errors.Is(err, httpclient.ErrResponseTooLarge) || len(data) != 1024 {
 		t.Fatal(len(data), err)
 	}
-	// Asking for gzip by hand would move decoding past the limit.
 	if _, err := c.R(t.Context()).SetHeader("Accept-Encoding", "gzip").Get("/gzip?n=3000000"); !errors.Is(err, httpclient.ErrInvalidCall) {
 		t.Fatal(err)
 	}
@@ -322,8 +310,6 @@ func TestSharedHTTPClientIsNotModified(t *testing.T) {
 	c, hc := adapter(t, srv.URL+"/api", httpclient.Dependencies{}, nil)
 	shared := hc.HTTPClient()
 	before := *shared
-	// Digest authentication makes resty swap the transport of the client
-	// it holds for the duration of a request.
 	if _, err := c.R(t.Context()).SetDigestAuth("user", "pass").Get("/echo"); err != nil {
 		t.Fatal(err)
 	}

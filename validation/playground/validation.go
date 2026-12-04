@@ -26,14 +26,10 @@ func New(cfg validation.Config, deps validation.Dependencies) (*Validator, error
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
-	// The library recommends this option and makes it the default in its
-	// next major version: without it, "required" on a nested struct value
-	// is silently ignored.
 	lib := validator.New(validator.WithRequiredStructEnabled())
 	if cfg.FieldNames == "json" {
 		lib.RegisterTagNameFunc(jsonName)
 	}
-	// Sorted so that the rule reported is the same on every run.
 	for _, name := range sortedNames(deps.Rules) {
 		rule := deps.Rules[name]
 		if !validRuleName(name) {
@@ -52,9 +48,6 @@ func New(cfg validation.Config, deps validation.Dependencies) (*Validator, error
 	return &Validator{lib: lib, goNames: cfg.FieldNames == "go", requiredStruct: cfg.RequiredStruct}, nil
 }
 
-// jsonName returns the json tag name. An empty result makes the library
-// fall back to the Go name, which is what happens for `json:"-"` and for a
-// tag that only carries options.
 func jsonName(field reflect.StructField) string {
 	name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 	if name == "-" {
@@ -68,7 +61,6 @@ func sortedNames(rules map[string]validation.Rule) []string {
 	for name := range rules {
 		names = append(names, name)
 	}
-	// Insertion sort: rule sets are small and this avoids an import.
 	for i := 1; i < len(names); i++ {
 		for j := i; j > 0 && names[j] < names[j-1]; j-- {
 			names[j], names[j-1] = names[j-1], names[j]
@@ -77,9 +69,6 @@ func sortedNames(rules map[string]validation.Rule) []string {
 	return names
 }
 
-// validRuleName accepts a conservative alphabet, a subset of what the
-// library allows, so a name can never contain a character the tag syntax
-// gives meaning to.
 func validRuleName(name string) bool {
 	if name == "" {
 		return false
@@ -96,10 +85,6 @@ func validRuleName(name string) bool {
 
 const undefinedRule = "Undefined validation function"
 
-// known reports whether the library already gives name a meaning, as a
-// rule, an alias or a reserved tag. The library has no lookup for this and
-// registering over a built-in replaces it without notice, so the name is
-// tried on a throwaway value: only "undefined" means it is free.
 func known(lib *validator.Validate, name string) (taken bool) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -111,9 +96,6 @@ func known(lib *validator.Validate, name string) (taken bool) {
 	return true
 }
 
-// call carries what one Struct call needs across the library: the caller's
-// context for the rules, and whether a rule is running, which is how a
-// panic raised by a rule is told apart from one raised by the library.
 type call struct {
 	ctx    context.Context
 	inRule bool
@@ -125,7 +107,6 @@ func adapt(rule validation.Rule) validator.FuncCtx {
 	return func(ctx context.Context, fl validator.FieldLevel) bool {
 		c, _ := ctx.Value(callKey{}).(*call)
 		if c == nil {
-			// Only reachable through the name probe in New.
 			return rule(ctx, fl.Field().Interface(), fl.Param())
 		}
 		c.inRule = true
@@ -167,7 +148,6 @@ func (v *Validator) Struct(ctx context.Context, value any) (err error) {
 			return
 		}
 		if c.inRule {
-			// A rule's panic is the application's: it goes on unchanged.
 			panic(r)
 		}
 		err = usageError(r)
@@ -177,7 +157,6 @@ func (v *Validator) Struct(ctx context.Context, value any) (err error) {
 	if isStruct {
 		failure = v.lib.StructCtx(inner, rv.Interface())
 	} else {
-		// A slice, array or map is validated element by element.
 		failure = v.lib.VarCtx(inner, rv.Interface(), "dive")
 	}
 	if failure == nil {
@@ -202,11 +181,6 @@ func (v *Validator) Struct(ctx context.Context, value any) (err error) {
 	return out
 }
 
-// usageError turns a library panic into an error. The library panics on a
-// misuse of tags, and most of its messages are built from the tag and the
-// field name only. Those two known ones are passed on because they say what
-// to fix; any other is replaced, since it cannot be shown to be free of
-// field values.
 func usageError(r any) error {
 	if message, ok := r.(string); ok && (strings.HasPrefix(message, undefinedRule) || strings.HasPrefix(message, "Invalid validation tag on field")) {
 		return fmt.Errorf("%w: %s", validation.ErrInvalidCall, message)

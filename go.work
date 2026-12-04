@@ -147,4 +147,8 @@ use (
 	./presets/aws
 	./presets/full
 	./testkit/database/redis
+	./llm
+	./llm/openai
+	./llm/bedrock
+	./azure/core
 )

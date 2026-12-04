@@ -90,7 +90,7 @@ func testMultipart(t *testing.T, client *Client) {
 		t.Fatalf("corrupt PUT returned %d", bad.StatusCode)
 	}
 	receipts = append(receipts, send(client, session, pending[0]))
-	send(client, session, pending[1]) // The PUT succeeded before its receipt was saved.
+	send(client, session, pending[1])
 	if err := client.CompleteMultipartUpload(ctx, session, receipts); !errors.Is(err, ErrMissingUploadParts) {
 		t.Fatalf("premature complete: %v", err)
 	}
@@ -193,8 +193,6 @@ func testMultipart(t *testing.T, client *Client) {
 }
 
 func TestCompleteMultipartUploadRejectsInvalidReceipts(t *testing.T) {
-	// No session or S3 client is installed. Invalid receipts must be
-	// rejected before CompleteMultipartUpload attempts an AWS request.
 	client := &Client{cfg: Config{Bucket: "objects"}}
 	upload := MultipartUpload{
 		Bucket: "objects", Key: "multipart/test", ID: "upload-id",

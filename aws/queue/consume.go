@@ -106,7 +106,6 @@ func (c *Client) consumeOne(ctx context.Context, url string, handler func(contex
 		}
 		return nil
 	}
-	// A finished handler still deserves a bounded acknowledgement during shutdown.
 	ackCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), min(c.timeout, 5*time.Second))
 	defer stop()
 	return c.call(ackCtx, "acknowledge message", func(ctx context.Context) error {

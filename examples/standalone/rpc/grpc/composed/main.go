@@ -27,7 +27,7 @@ func main() {
 func run(ctx context.Context) (err error) {
 	cfg := server.DefaultConfig()
 	cfg.Listen = "127.0.0.1:0"
-	cfg.TLS.Mode = "insecure" // loopback demonstration
+	cfg.TLS.Mode = "insecure"
 	srv, err := server.New(cfg, server.Dependencies{})
 	if err != nil {
 		return err

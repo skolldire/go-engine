@@ -150,8 +150,6 @@ func TestEmulatorTokenPerPhysicalConnection(t *testing.T) {
 	}
 }
 
-// The emulator generates a self-signed certificate per instance. Pin that
-// certificate from the disposable loopback fixture before testing verify-full.
 func emulatorTLS(t *testing.T, ctx context.Context, host string, port int) *tls.Config {
 	t.Helper()
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {

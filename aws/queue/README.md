@@ -24,3 +24,7 @@ run the AWS Emulator integration.
 ## Trace propagation
 
 Set `Dependencies.InjectHeaders` and `ExtractHeaders` to propagate context through message attributes. Both sends and batch sends use the same injector.
+
+## Behavior notes
+
+A handler that finishes while the consumer is shutting down still gets its message acknowledged. The delete runs without the cancelled context, bounded by the client timeout and at most five seconds.

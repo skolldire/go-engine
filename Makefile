@@ -111,6 +111,11 @@ example:
 	@echo "==> example service"
 	@cd examples/assembled-app && go build -o /dev/null . && go test ./... -count=1
 
+.PHONY: quickstart
+## quickstart: run the HTTP quickstart with a seeded AWS Emulator bucket
+quickstart:
+	@./scripts/test-assembled-app.sh quickstart
+
 ## example-e2e: the same, plus the container suite (needs Docker)
 example-e2e:
 	@./scripts/test-assembled-app.sh

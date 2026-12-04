@@ -21,7 +21,6 @@ func checkImageUpload(t *testing.T, ctx context.Context, archive *storage.Client
 	if status, _, _ := request(http.MethodPost, path, "unsupported content"); status != http.StatusUnsupportedMediaType {
 		t.Fatalf("unsupported image: HTTP %d", status)
 	}
-	// A single color gives the emulator's composition detector a known label.
 	frame := image.NewRGBA(image.Rect(0, 0, 128, 128))
 	draw.Draw(frame, frame.Bounds(), image.NewUniform(color.RGBA{R: 220, A: 255}), image.Point{}, draw.Src)
 	var input bytes.Buffer

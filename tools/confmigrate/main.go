@@ -21,7 +21,6 @@ type section struct {
 	multiple  bool
 }
 
-// sectionMappings is the verified D57 provider/engine section convention.
 var sectionMappings = []section{
 	{"redis_clients", "redis", true}, {"memcached_clients", "memcached", true}, {"mongodb_clients", "mongodb", true},
 	{"sqlc_clients", "sql", true}, {"sql_clients", "gorm", true}, {"kafka", "kafka", true}, {"rabbitmq_clients", "rabbitmq", true},
@@ -31,7 +30,6 @@ var sectionMappings = []section{
 	{"router", "router", false}, {"log", "logging", false}, {"health", "health", false},
 }
 
-// fieldMappings is deliberately empty: adapter lots supply reviewed field maps.
 var fieldMappings = map[string]map[string]string{"sql": {"max_open_connections": "max_open", "max_idle_connections": "max_idle", "conn_max_lifetime": "max_lifetime", "conn_max_idle_time": "max_idle_time", "timeout": "operation_timeout"}}
 var instanceName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
@@ -196,8 +194,6 @@ func convert(data []byte, report io.Writer) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	changed = changed || awsChanged
-	// Nodes are moved rather than decoded into values, preserving anchor identity.
-	// Verify aliases by pointer without descending into them (cycles are legal).
 	anchors := map[*yaml.Node]bool{}
 	var aliases []*yaml.Node
 	var walk func(*yaml.Node, int) error
@@ -271,7 +267,6 @@ func validateInstances(n *yaml.Node) error {
 	return nil
 }
 
-// convertSQLInstances applies only reviewed L11 field mappings, never GORM.
 func convertSQLInstances(instances *yaml.Node, report io.Writer) (bool, error) {
 	if instances == nil {
 		return false, nil

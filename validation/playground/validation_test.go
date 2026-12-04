@@ -112,14 +112,11 @@ func TestInvalidRules(t *testing.T) {
 			t.Fatalf("%s: %v, %v", name, v, err)
 		}
 	}
-	// Names that are free are accepted, and an empty or nil map is fine.
 	for _, rules := range []map[string]validation.Rule{nil, {}, {"not_empty": yes, "Tenant-ID": yes, "rule2": yes}} {
 		if _, err := New(validation.DefaultConfig(), validation.Dependencies{Rules: rules}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// Go maps cannot hold a duplicate name, and two validators never share
-	// rules: the same name may be registered in each.
 	a := build(t, nil, map[string]validation.Rule{"same": yes})
 	b := build(t, nil, map[string]validation.Rule{"same": func(context.Context, any, string) bool { return false }})
 	type probe struct {
@@ -156,7 +153,6 @@ func TestNoGlobalState(t *testing.T) {
 			}
 		}
 	}
-	// A rule registered on one validator is unknown to the next.
 	type probe struct {
 		F string `validate:"only_here"`
 	}
@@ -168,7 +164,7 @@ func TestNoGlobalState(t *testing.T) {
 
 func TestInvalidCalls(t *testing.T) {
 	v := build(t, nil, nil)
-	var none context.Context // the nil context is the case under test
+	var none context.Context
 	if err := v.Struct(none, signup{}); !errors.Is(err, validation.ErrNilContext) {
 		t.Fatal(err)
 	}
@@ -199,7 +195,6 @@ func TestRequiredStruct(t *testing.T) {
 			t.Fatalf("strict accepted %T: %v", value, err)
 		}
 	}
-	// Both accept a struct, a pointer to one and a pointer to that.
 	ptr := &good
 	for _, v := range []*Validator{strict, loose} {
 		for _, value := range []any{good, ptr, &ptr} {
@@ -211,7 +206,6 @@ func TestRequiredStruct(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	// Without RequiredStruct a collection is validated element by element.
 	for _, value := range []any{[]line{good, good}, [1]line{good}, map[string]line{"k": good}, &[]line{good}, []*line{&good}, []string{"plain"}, []line{}} {
 		if err := loose.Struct(t.Context(), value); err != nil {
 			t.Fatalf("%T: %v", value, err)
@@ -224,7 +218,6 @@ func TestRequiredStruct(t *testing.T) {
 	if got := failures(t, loose.Struct(t.Context(), map[string]line{"k": bad})); got[0].Path != "[k].sku" {
 		t.Fatal(got)
 	}
-	// What the library cannot validate on its own is still an invalid call.
 	for _, value := range []any{"text", 42, true, func() {}} {
 		if err := loose.Struct(t.Context(), value); !errors.Is(err, validation.ErrInvalidCall) {
 			t.Fatalf("loose accepted %T: %v", value, err)
@@ -262,10 +255,9 @@ func TestPaths(t *testing.T) {
 		"items[2].sku":    {Rule: "required"},
 		"labels[toolong]": {Rule: "max", Param: "4"},
 		"labels[ok]":      {Rule: "required"},
-		// json:"-", no tag and an options-only tag fall back to the Go name.
-		"Hidden":  {Rule: "required"},
-		"Bare":    {Rule: "required"},
-		"Options": {Rule: "required"},
+		"Hidden":          {Rule: "required"},
+		"Bare":            {Rule: "required"},
+		"Options":         {Rule: "required"},
 	}
 	check := func(got, want map[string]validation.FieldError) {
 		t.Helper()
@@ -290,8 +282,6 @@ func TestPaths(t *testing.T) {
 		"Hidden": {Rule: "required"}, "Bare": {Rule: "required"}, "Options": {Rule: "required"},
 	})
 
-	// Failures come in the order the library reports them: declaration
-	// order, depth first.
 	ordered := failures(t, build(t, nil, nil).Struct(t.Context(), struct {
 		B string  `json:"b" validate:"required"`
 		N address `json:"n"`
@@ -300,7 +290,6 @@ func TestPaths(t *testing.T) {
 	if ordered.Error() != "validation failed: b (required); n.city (required); n.zip (len=5); a (required)" {
 		t.Fatal(ordered)
 	}
-	// "required" on a nested struct value is applied, not ignored.
 	nested := failures(t, build(t, nil, nil).Struct(t.Context(), struct {
 		Inner struct{ X int } `json:"inner" validate:"required"`
 	}{}))
@@ -310,7 +299,6 @@ func TestPaths(t *testing.T) {
 }
 
 func TestNoValuesAnywhere(t *testing.T) {
-	// FieldError cannot carry a value: it has exactly these string fields.
 	typ := reflect.TypeFor[validation.FieldError]()
 	if typ.NumField() != 3 || typ.Field(0).Name != "Path" || typ.Field(1).Name != "Rule" || typ.Field(2).Name != "Param" {
 		t.Fatalf("FieldError changed shape: %v", typ)
@@ -323,7 +311,7 @@ func TestNoValuesAnywhere(t *testing.T) {
 	for _, names := range []string{"json", "go"} {
 		v := build(t, func(c *validation.Config) { c.FieldNames = names }, nil)
 		bad := invalid()
-		bad.Password = "short-" + secret[:3] // fails min=12 itself
+		bad.Password = "short-" + secret[:3]
 		bad.Confirm = secret
 		err := v.Struct(t.Context(), &bad)
 		got := failures(t, err)
@@ -337,14 +325,12 @@ func TestNoValuesAnywhere(t *testing.T) {
 				}
 			}
 		}
-		// No library type is reachable from the error either.
 		var libErrs validator.ValidationErrors
 		var libErr validator.FieldError
 		if errors.As(err, &libErrs) || errors.As(err, &libErr) || errors.Unwrap(err) != nil {
 			t.Fatal("the library's error is reachable from Errors")
 		}
 	}
-	// Error() is deterministic and names path and rule.
 	e := validation.Errors{{Path: "password", Rule: "min", Param: "12"}, {Path: "items[2].email", Rule: "email"}}
 	if e.Error() != "validation failed: password (min=12); items[2].email (email)" {
 		t.Fatal(e.Error())
@@ -378,11 +364,9 @@ func TestMalformedTags(t *testing.T) {
 			t.Fatalf("%T: value leaked: %v", value, err)
 		}
 	}
-	// The common mistake still says what to fix.
 	if err := v.Struct(t.Context(), misspelled{}); !strings.Contains(err.Error(), "reqired") || !strings.Contains(err.Error(), "Password") {
 		t.Fatal(err)
 	}
-	// The validator is usable after a usage error.
 	if err := v.Struct(t.Context(), line{SKU: "a"}); err != nil {
 		t.Fatal(err)
 	}
@@ -432,7 +416,6 @@ func TestRulesReceiveContextAndParam(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatal(got)
 	}
-	// The rule sees the caller's context itself, cancellation included.
 	cancelled, cancel := context.WithCancel(ctx)
 	cancel()
 	var rulectx context.Context
@@ -459,7 +442,6 @@ func TestRulePanicsPropagate(t *testing.T) {
 		_ = v.Struct(t.Context(), request{F: "x"})
 		t.Fatal("the rule's panic was swallowed")
 	}()
-	// A later call on the same validator is unaffected.
 	if err := v.Struct(t.Context(), line{SKU: "a"}); err != nil {
 		t.Fatal(err)
 	}
@@ -518,9 +500,6 @@ func TestReuseDoesNotGrow(t *testing.T) {
 		run()
 	}
 	late := testing.AllocsPerRun(200, run)
-	// The count is not exact: map iteration order and pooled buffers move
-	// it by an allocation or two between runs. Growth with reuse would be
-	// proportional to the 5000 calls in between, far beyond this margin.
 	if late > early+4 {
 		t.Fatalf("allocations per call grew with reuse: %v -> %v", early, late)
 	}
@@ -564,9 +543,6 @@ func FuzzStruct(f *testing.F) {
 				t.Fatalf("incomplete failure %+v", fe)
 			}
 		}
-		// Map keys are part of the path by design; every other input is a
-		// value and must stay out. Short inputs are skipped because they
-		// collide with rule and field names by chance.
 		text := err.Error()
 		for _, input := range []string{password, email, zip, name} {
 			if len(input) >= 8 && !strings.Contains(label, input) && strings.Contains(text, input) {

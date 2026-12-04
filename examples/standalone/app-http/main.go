@@ -30,7 +30,6 @@ func main() {
 	if err == nil {
 		err = app.Run(ctx)
 	}
-	// Output is borrowed stdout and the store is memory-only: nothing to close.
 	if err != nil {
 		_, _ = fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

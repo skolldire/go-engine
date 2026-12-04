@@ -254,19 +254,101 @@ object even if extraction fails and includes its key in the failure response.
 The integration test uses a synthetic PNG set in Noto Sans. It verifies
 S3 storage and extraction in AWS Emulator.
 
-`application.bedrock` selects an instance under `aws.bedrock.instances`.
-The `model_id` identifies the model or inference profile used for support
-classification. The endpoint validates the returned category and priority.
+### Support classification
+
+`POST /support/classify` uses the neutral [LLM port](../../llm/README.md).
+Select the provider and named instance in YAML. The shipped configuration
+selects Bedrock and reads the model or inference profile from
+`aws.bedrock.instances.support.model_id`.
+
+```yaml
+application:
+  support_llm:
+    provider: bedrock
+    instance: support
+```
+
+To use Ollama, switch the selection to `openai` and add the instance below.
+The same adapter accepts OpenAI and Azure OpenAI Chat Completions URLs and
+model or deployment names.
+
+```yaml
+application:
+  support_llm:
+    provider: openai
+    instance: support
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: http://127.0.0.1:11434/v1/chat/completions
+        model: qwen2.5:0.5b
+```
+
+For an authenticated HTTPS endpoint, set `token` to a Secrets Manager reference
+such as `${secret:assembled-app/openai-token}`. Set `api_key_header: true` to
+send an Azure API key in the `api-key` header. Existing YAML with
+`application.bedrock` alone still selects the named Bedrock instance.
 
 ```sh
 curl -fsS -X POST http://localhost:8080/support/classify \
   -H 'Content-Type: application/json' \
   -d '{"message":"I was charged twice and need a review."}'
+# {"category":"billing","priority":"low"}
 ```
 
-The AWS Emulator test exercises the typed response contract with synthetic
-arguments produced from the tool schema. The configured model performs
-the classification when running against AWS.
+Both providers return the same JSON shape and use the same Go validator.
+To run the assembled integration test with real Ollama, set
+`GO_ENGINE_TEST_OLLAMA_ENDPOINT` to its complete Chat Completions URL and
+`GO_ENGINE_TEST_OLLAMA_MODEL` to an installed model alongside the AWS Emulator
+and Redis test settings. Run `go test -race -run '^TestAssembledOrders$' .`
+from this directory.
+
+For Azure OpenAI, set the instance `endpoint` to the deployment resource’s
+complete Chat Completions URL and use the deployment name as `model`.
+
+```yaml
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: https://my-resource.openai.azure.com/openai/v1/chat/completions
+        model: my-support-deployment
+        api_key_header: true
+        token: "${secret:assembled-app/azure-openai-key}"
+```
+
+For Entra ID, replace the key settings with an identity profile.
+
+```yaml
+llm:
+  openai:
+    instances:
+      support:
+        endpoint: https://my-resource.openai.azure.com/openai/v1/chat/completions
+        model: my-support-deployment
+        identity: production
+azure:
+  identity:
+    instances:
+      production:
+        mode: managed_identity
+        # client_id: "<user-assigned identity client ID>"
+```
+
+Use `mode: default` for the Azure Identity credential chain. The builder binds
+the identity to the Azure OpenAI scope and uses a bearer token. Choose either
+the identity profile or the key settings for a given instance.
+See [azure/core](../../azure/core/README.md).
+
+To run the full integration test against Azure, set
+`GO_ENGINE_TEST_AZURE_OPENAI_ENDPOINT`, `GO_ENGINE_TEST_AZURE_OPENAI_DEPLOYMENT`
+and `GO_ENGINE_TEST_AZURE_OPENAI_API_KEY` in the test process alongside the AWS
+Emulator and Redis settings. The fixture creates a temporary Secrets Manager
+entry and injects only its reference into YAML. The builder resolves the secret
+and uses the `api-key` header. The test exercises the same HTTP request and Go
+response type used for Bedrock and Ollama. Run
+`go test -race -run '^TestAssembledOrders$' .` from this directory.
 
 `application.rekognition` selects the bucket under
 `aws.rekognition.instances`. Submit a PNG or JPEG to archive the original
@@ -622,3 +704,9 @@ Use the same namespace, quota and Redis instance on every replica. The
 verified JWT's `organization` claim selects the bucket. Each request uses one
 token. The API returns `429` with `Retry-After` in whole seconds when a tenant
 runs out of tokens, or `503` if Redis cannot check the quota.
+
+## Behavior notes
+
+- An order that already exists without an ownership row is denied to every caller. Give it an owner through an explicit backfill.
+- The search projection always writes the current canonical order, so retrying an older event cannot regress it. The DynamoDB stream projection assigns the same value when the last uncheckpointed record is delivered again.
+- The application runs HTTP and the background event workers within one lifetime.

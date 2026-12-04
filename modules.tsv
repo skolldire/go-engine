@@ -83,7 +83,7 @@ engine/providers/aws/storage	github.com/skolldire/go-engine/engine/providers/aws
 engine/providers/aws/pubsub	github.com/skolldire/go-engine/engine/providers/aws/pubsub	composition	unreleased	-	production	aws/core,aws/pubsub,engine,config	-
 engine/providers/aws/secrets	github.com/skolldire/go-engine/engine/providers/aws/secrets	composition	unreleased	-	production	aws/core,aws/secrets,engine,config	-
 aws/appconfig	github.com/skolldire/go-engine/aws/appconfig	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/appconfigdata	-
-aws/kinesis	github.com/skolldire/go-engine/aws/kinesis	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kinesis	-
+aws/kinesis	github.com/skolldire/go-engine/aws/kinesis	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kinesis	aws
 aws/kms	github.com/skolldire/go-engine/aws/kms	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/kms	-
 aws/textract	github.com/skolldire/go-engine/aws/textract	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/textract	-
 aws/rekognition	github.com/skolldire/go-engine/aws/rekognition	tool	unreleased	-	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/rekognition	-
@@ -144,3 +144,7 @@ engine/providers/telemetry	github.com/skolldire/go-engine/engine/providers/telem
 presets/aws	github.com/skolldire/go-engine/presets/aws	preset	unreleased	-	production	aws/core,config,client,retry	-
 presets/full	github.com/skolldire/go-engine/presets/full	preset	unreleased	-	production	aws/queue,config,database/atomic,database/redis/native,engine,engine/providers/aws/queue,engine/providers/redis,engine/providers/telemetry,health,presets/aws,presets/httpapi,router,router/otel,telemetry/otel,go.opentelemetry.io/otel	-
 testkit/database/redis	github.com/skolldire/go-engine/testkit/database/redis	tool	unreleased	-	production	github.com/alicebob/miniredis/v2,github.com/redis/go-redis/v9	-
+llm	github.com/skolldire/go-engine/llm	tool	unreleased	-	production	stdlib	-
+llm/openai	github.com/skolldire/go-engine/llm/openai	composition	unreleased	-	production	llm	-
+llm/bedrock	github.com/skolldire/go-engine/llm/bedrock	composition	unreleased	-	production	llm,aws/bedrock,aws/core,github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream	aws
+azure/core	github.com/skolldire/go-engine/azure/core	tool	unreleased	-	production	github.com/Azure/azure-sdk-for-go/sdk/azcore,github.com/Azure/azure-sdk-for-go/sdk/azidentity	-

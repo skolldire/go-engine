@@ -127,7 +127,7 @@ func encode(cfg Config, msg Email) ([]byte, []string, error) {
 	if size > cfg.MaxBytes {
 		return nil, nil, &ConfigError{Field: "Body", Reason: "exceeds the size limit"}
 	}
-	from, _ := address(cfg.From) // Config is validated before encoding.
+	from, _ := address(cfg.From)
 	var raw bytes.Buffer
 	var recipients []string
 	fmt.Fprintf(&raw, "From: %s\r\n", from.String())

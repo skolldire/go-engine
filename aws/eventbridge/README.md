@@ -25,3 +25,8 @@ from a disposable target.
 
 `eventbridgetest.New()` supplies an in-memory publisher for application tests.
 Run `make aws-emulator-test` for EventBridge → SQS delivery.
+
+To propagate trace context, configure `Dependencies.InjectHeaders` and pass the
+matching extractor to `DecodeDetail[T]` after decoding the rule's default
+payload as `Envelope[json.RawMessage]`. The carrier travels in the reserved
+`detail._go_engine_headers` field. Input transformers must preserve that field.

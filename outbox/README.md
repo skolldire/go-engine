@@ -51,4 +51,28 @@ acknowledges in SQL, so consumers must tolerate re-delivery.
 
 ## Trace propagation
 
-Inject the trace context into `Event.Headers` before appending the event. SQL stores persist these headers with the body. The publisher extracts the stored context and forwards the carrier using the destination transport.
+Inject the producer's trace context into `Event.Headers` before appending the
+event. Use a carrier such as `telemetry/otel.MessagePropagation` for the hooks
+in the example. SQL stores persist the carrier with the body. When the relay publishes
+to SQS, pass the stored headers as the message attributes. This preserves
+`traceparent` even if the relay runs later in another process.
+
+```go
+// In the transaction that appends the event.
+event.Headers = propagation.Inject(requestCtx, make(map[string]string))
+
+// In the relay's publisher. queue is an SQS client bound to a named queue.
+publisher := outbox.PublisherFunc(func(ctx context.Context, event outbox.Event) error {
+    ctx = propagation.Extract(ctx, event.Headers)
+    _, err := queue.Send(ctx, event.Body, event.Headers)
+    return err
+})
+```
+
+If the queue also has an injection hook, extracting from the stored carrier
+first makes that hook use the original message context. The same extraction
+works with the EventBridge publisher above when its injection hook is configured.
+
+## Behavior notes
+
+The worker computes each claim's lease end from local monotonic time, which gives a conservative request budget. The store independently fences every write against database time, so clock skew between the worker and the database cannot extend a lease.

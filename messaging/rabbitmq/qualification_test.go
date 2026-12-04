@@ -52,9 +52,9 @@ func FuzzURL(f *testing.F) {
 }
 
 func TestRabbitMQBrokerConfirmsAndDeadLetter(t *testing.T) {
-	address := os.Getenv("L15_RABBITMQ_URL")
+	address := os.Getenv("GO_ENGINE_TEST_RABBITMQ_URL")
 	if address == "" {
-		t.Skip("set L15_RABBITMQ_URL to a RabbitMQ broker with queue declaration permissions")
+		t.Skip("set GO_ENGINE_TEST_RABBITMQ_URL to a RabbitMQ broker with queue declaration permissions")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
 	defer cancel()

@@ -24,9 +24,6 @@ type signup struct {
 
 var errBadJSON = errors.New("request body is not valid JSON")
 
-// classify is the recipe: validation.Errors becomes a 422 whose detail is
-// the list of paths and rules. validation knows nothing about HTTP, and
-// the response cannot contain a value because the error never had one.
 func classify(err error) routererrors.Problem {
 	var failed validation.Errors
 	switch {
@@ -39,7 +36,6 @@ func classify(err error) routererrors.Problem {
 	case errors.Is(err, errBadJSON):
 		return routererrors.Problem{Status: http.StatusBadRequest, Code: "bad_request", Title: "Bad Request"}
 	}
-	// ErrInvalidCall and anything else is a server-side mistake.
 	return routererrors.Problem{Status: http.StatusInternalServerError, Code: "internal_error", Title: "Internal Server Error"}
 }
 

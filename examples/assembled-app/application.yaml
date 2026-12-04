@@ -9,7 +9,9 @@ application:
   kms: order-notes
   textract: invoices
   rekognition: images
-  bedrock: support
+  support_llm:
+    provider: bedrock
+    instance: support
   # s3vectors: support-cases
   # support_embeddings: support-embeddings
   comprehend: support

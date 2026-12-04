@@ -20,3 +20,5 @@ Provision the key and alias separately and grant the application's identity
 `kms:Encrypt` and `kms:Decrypt` for the key. The
 [builder example](../../examples/assembled-app) stores and retrieves the
 encrypted note in SQLite and verifies context binding with AWS Emulator.
+
+For unit tests, use [`kmstest.Cipher`](kmstest/fake.go) and supply callbacks for the operations under test.

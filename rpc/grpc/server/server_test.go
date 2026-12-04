@@ -36,7 +36,6 @@ func TestBoundedShutdown(t *testing.T) {
 	cfg.TLS.Mode = "insecure"
 	cfg.ShutdownTimeout = time.Second
 
-	// Two callers must share the drain while observing independent deadlines.
 	srv, err := New(cfg, Dependencies{})
 	if err != nil {
 		t.Fatal(err)

@@ -23,7 +23,6 @@ func indexCurrentOrder(db *sql.DB, search *opensearch.Client[searchableOrder]) f
 		return nil
 	}
 	return func(ctx context.Context, id string) error {
-		// A retry of an older event projects the current canonical order.
 		var body []byte
 		if err := db.QueryRowContext(ctx, "SELECT body FROM orders WHERE id = ?", id).Scan(&body); err != nil {
 			return err

@@ -17,6 +17,6 @@ Open validates the native URI and starts monitoring. Ping verifies availability 
 
 Use `c.Collection("events").InsertOne(ctx, bson.M{"status": "ready"})` to insert into the configured database. Pass an SDK client through `Dependencies{Client: client}` to borrow it. The caller owns borrowed clients. Health and retry composition belong to the caller.
 
-Run `GOWORK=off go test -race ./...`. Set `L14_MONGODB_URI` to qualify a local test service. The versioned examples are under `examples/standalone/database/mongodb/native`.
+Run `GOWORK=off go test -race ./...`. Set `GO_ENGINE_TEST_MONGODB_URI` to qualify a local test service. The versioned examples are under `examples/standalone/database/mongodb/native`.
 
 See the [SDK documentation](https://pkg.go.dev/go.mongodb.org/mongo-driver@v1.17.10/mongo).

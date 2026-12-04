@@ -90,7 +90,6 @@ func orderDispatcher(pool *atomic.Pool, events eventbridge.Publisher, archive fu
 	return func(ctx context.Context) error { return outbox.Dispatch(ctx, cfg, deps) }, nil
 }
 
-// application runs HTTP and the background event workers within one lifetime.
 type application struct {
 	http    *httpapi.Application
 	workers []func(context.Context) error

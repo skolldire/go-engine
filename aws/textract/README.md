@@ -20,3 +20,5 @@ Use the AWS region of the source bucket. The application identity needs
 S3 before extracting its fields. Its AWS Emulator test uses a PNG with an
 explicit line-item table. In the tested emulator, the PDF probe returned the
 summary fields and did not detect the table.
+
+For unit tests, use [`textracttest.Analyzer`](textracttest/fake.go) and supply callbacks for the operations under test.

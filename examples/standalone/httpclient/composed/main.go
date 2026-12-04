@@ -23,30 +23,25 @@ import (
 	"github.com/skolldire/go-engine/retry"
 )
 
-// attemptError is what one attempt reports. It carries what the classifier
-// needs to decide and nothing else: no body, no URL.
 type attemptError struct {
 	method string
-	keyed  bool // the request carried an Idempotency-Key
+	keyed  bool
 	err    error
 }
 
 func (e *attemptError) Error() string { return e.method + ": " + e.err.Error() }
 func (e *attemptError) Unwrap() error { return e.err }
 
-// classify is the caller's policy. httpclient never retries by itself, so
-// this function is the only place where a replay is decided.
 func classify(err error) retry.Decision {
 	var attempt *attemptError
 	if !errors.As(err, &attempt) {
 		return retry.DecisionStop
 	}
-	// Failures that another attempt cannot change.
 	if errors.Is(err, httpclient.ErrOriginNotAllowed) || errors.Is(err, httpclient.ErrResponseTooLarge) ||
 		errors.Is(err, httpclient.ErrRedirectNotAllowed) || errors.Is(err, httpclient.ErrInvalidCall) || errors.Is(err, context.Canceled) {
 		return retry.DecisionStop
 	}
-	transient, unknown := true, true // a transport error: nothing is known about the outcome
+	transient, unknown := true, true
 	var status *httpclient.StatusError
 	if errors.As(err, &status) {
 		switch status.StatusCode {
@@ -65,13 +60,9 @@ func classify(err error) retry.Decision {
 		}
 		return retry.DecisionStop
 	}
-	// POST and PATCH are replayed only when the caller made them idempotent
-	// with a key the server deduplicates on.
 	if attempt.keyed && transient {
 		return retry.DecisionRetry
 	}
-	// Without a key, a 500 or a broken connection may hide an applied side
-	// effect. It is never retried; someone has to find out what happened.
 	if unknown {
 		return retry.DecisionReconcile
 	}
@@ -84,10 +75,7 @@ type api struct {
 	observe client.Middleware[[]byte]
 }
 
-// call is one logical call: logged once outside, retried inside.
 func (a *api) call(ctx context.Context, method, path string, body []byte, idempotencyKey string) ([]byte, error) {
-	// The request is created inside the operation. Every attempt therefore
-	// gets a fresh body and a fresh context, and sends the whole payload.
 	attempt := client.Operation[[]byte](func(ctx context.Context) ([]byte, error) {
 		fail := func(err error) ([]byte, error) {
 			return nil, &attemptError{method: method, keyed: idempotencyKey != "", err: err}
@@ -103,13 +91,8 @@ func (a *api) call(ctx context.Context, method, path string, body []byte, idempo
 		if err != nil {
 			return fail(err)
 		}
-		// Closed before returning, on every path: the attempt context is
-		// cancelled when this function returns, and an open body would
-		// keep the connection out of the pool for the next attempt.
 		defer func() { _ = resp.Body.Close() }()
 		if err := httpclient.CheckStatus(resp); err != nil {
-			// The classifier needs the code, not the response; drain a
-			// little so the connection can be reused.
 			_, _ = io.CopyN(io.Discard, resp.Body, 4096)
 			return fail(err)
 		}
@@ -126,8 +109,6 @@ func (a *api) call(ctx context.Context, method, path string, body []byte, idempo
 	return client.Do(ctx, client.Invocation{Component: "inventory", Operation: method + " " + path}, resilient, a.observe)
 }
 
-// upstream is a loopback server that fails the first request for each path
-// with the status named in the query and then succeeds.
 type upstream struct {
 	mu     sync.Mutex
 	bodies map[string][]string
@@ -184,8 +165,6 @@ func run() error {
 	cfg := httpclient.DefaultConfig()
 	cfg.BaseURL = srv.URL
 	cfg.MaxResponseBytes = 1 << 16
-	// One connection only: if any attempt left its body open, the next
-	// attempt could not get a connection and the call would time out.
 	cfg.Transport.MaxConnsPerHost = 1
 	cfg.RequestTimeout = 2 * time.Second
 	c, err := httpclient.New(cfg, httpclient.Dependencies{})
@@ -201,8 +180,6 @@ func run() error {
 	a := &api{http: c, policy: policy, observe: observe}
 	ctx := context.Background()
 
-	// logged checks that the logical call produced exactly one record and
-	// that nothing the upstream wrote reached it.
 	logged := func(step string) error {
 		defer out.Reset()
 		if bytes.Count(out.Bytes(), []byte("\n")) != 1 || bytes.Contains(out.Bytes(), []byte("private")) {
@@ -222,7 +199,6 @@ func run() error {
 		return nil
 	}
 
-	// GET: a 503 followed by success is retried.
 	data, err := a.call(ctx, http.MethodGet, "/items", nil, "")
 	if err != nil || string(data) != "GET done" {
 		return fmt.Errorf("GET: %q, %w", data, err)
@@ -231,7 +207,6 @@ func run() error {
 		return err
 	}
 
-	// PUT: retried, and the second attempt carries the whole body again.
 	if data, err = a.call(ctx, http.MethodPut, "/items/7", []byte(`{"qty":3}`), ""); err != nil || string(data) != "PUT done" {
 		return fmt.Errorf("PUT: %q, %w", data, err)
 	}
@@ -239,7 +214,6 @@ func run() error {
 		return err
 	}
 
-	// POST without an idempotency key: the 503 is returned, not replayed.
 	_, err = a.call(ctx, http.MethodPost, "/orders", []byte(`{"sku":"a"}`), "")
 	var status *httpclient.StatusError
 	if !errors.As(err, &status) || status.StatusCode != http.StatusServiceUnavailable || errors.Is(err, retry.ErrReconciliationRequired) {
@@ -249,7 +223,6 @@ func run() error {
 		return err
 	}
 
-	// POST with a key: an explicit decision makes it replayable.
 	if data, err = a.call(ctx, http.MethodPost, "/payments", []byte(`{"amount":5}`), "key-1"); err != nil || string(data) != "POST done" {
 		return fmt.Errorf("POST with key: %q, %w", data, err)
 	}
@@ -257,8 +230,6 @@ func run() error {
 		return err
 	}
 
-	// POST without a key answered 500: the outcome is unknown, so it is
-	// handed back for reconciliation instead of being sent twice.
 	_, err = a.call(ctx, http.MethodPost, "/broken", []byte(`{"sku":"b"}`), "")
 	if !errors.Is(err, retry.ErrReconciliationRequired) || !errors.As(err, &status) || status.StatusCode != http.StatusInternalServerError {
 		return fmt.Errorf("POST answered 500: %w", err)

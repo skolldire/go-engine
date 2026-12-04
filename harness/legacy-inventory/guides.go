@@ -16,7 +16,6 @@ import (
 
 var evidenceLink = regexp.MustCompile(`\[([^\]]+)\]\(([^)]+)\)`)
 
-// guides checks evidence rather than inferring migration from a destination name.
 func guides(matrix string) error {
 	f, err := os.DirFS(filepath.Dir(matrix)).Open(filepath.Base(matrix))
 	if err != nil {

@@ -1,11 +1,4 @@
 // Package yaml is a strict YAML source for config.
-//
-// It reads one document into the same value domain config/json produces:
-// string-keyed maps, lists, strings, booleans, nulls and exact decimal
-// numbers. Everything YAML allows beyond that (custom tags, non-string
-// keys, duplicate keys, several documents, non-finite numbers, unbounded
-// alias expansion) is an error naming the line, the column and the key
-// path, never the value.
 package yaml
 
 import (
@@ -26,10 +19,6 @@ import (
 	"github.com/skolldire/go-engine/config"
 )
 
-// maxExpandedNodes bounds the document after aliases and merge keys are
-// expanded. A few lines of nested aliases can describe billions of nodes;
-// counting what expansion produces stops that whatever shape it takes. It
-// is part of the contract and documented in the README.
 const maxExpandedNodes = 100_000
 
 // Config contains explicit construction settings; use DefaultConfig for defaults and Validate for literal validation.
@@ -144,8 +133,6 @@ func (s *Source) Load(ctx context.Context) (document config.Document, err error)
 	return document, nil
 }
 
-// boundedReader stops at the limit instead of reading a file of any size
-// and measuring it afterwards.
 type boundedReader struct {
 	ctx       context.Context
 	reader    io.Reader
@@ -172,8 +159,6 @@ func (r *boundedReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// failure is a parse error before it is attached to a source. It holds a
-// position and a key path, and by construction no scalar value.
 type failure struct {
 	path         string
 	line, column int
@@ -205,14 +190,9 @@ func at(n *yamlv3.Node, path, reason string) *failure {
 }
 
 func parse(raw []byte) (document config.Document, fail *failure) {
-	// The library also accepts UTF-16; a configuration file in anything
-	// but UTF-8 is far more likely a mistake than a choice.
 	if !utf8.Valid(raw) {
 		return nil, &failure{reason: "invalid YAML Unicode"}
 	}
-	// The library reports its own errors as values, but it is a parser of
-	// untrusted input: an unexpected panic inside it must not take down
-	// the process that was only loading its configuration.
 	defer func() {
 		if recover() != nil {
 			document, fail = nil, &failure{reason: "invalid YAML"}
@@ -241,8 +221,6 @@ func parse(raw []byte) (document config.Document, fail *failure) {
 		root = root.Content[0]
 	}
 	c := &converter{active: map[*yamlv3.Node]bool{}}
-	// A document holding only null ("---", "~", or comments around
-	// nothing) carries no settings, like an empty file.
 	if root.Kind == yamlv3.ScalarNode && root.ShortTag() == "!!null" && root.Style&yamlv3.TaggedStyle == 0 {
 		return config.Document{}, nil
 	}
@@ -256,8 +234,6 @@ func parse(raw []byte) (document config.Document, fail *failure) {
 	return config.Document(object), nil
 }
 
-// syntax keeps the line the library reports and drops its message, which
-// can quote the offending text.
 func syntax(err error) *failure {
 	f := &failure{reason: "invalid YAML"}
 	text := err.Error()
@@ -275,9 +251,7 @@ func syntax(err error) *failure {
 }
 
 type converter struct {
-	nodes int
-	// active holds the collections being converted, which is what makes an
-	// alias that points back into its own anchor detectable.
+	nodes  int
 	active map[*yamlv3.Node]bool
 }
 
@@ -291,8 +265,6 @@ func (c *converter) count(n *yamlv3.Node, path string) *failure {
 	return nil
 }
 
-// resolve follows an alias to its anchor, refusing one that is still being
-// built.
 func (c *converter) resolve(n *yamlv3.Node, path string) (*yamlv3.Node, *failure) {
 	if n.Kind != yamlv3.AliasNode {
 		return n, nil
@@ -342,8 +314,6 @@ func join(path, key string) string {
 	return path + "." + key
 }
 
-// mapping converts a map. Explicit keys are collected first and merge keys
-// applied after, so an explicit key wins wherever "<<" appears in the map.
 func (c *converter) mapping(n *yamlv3.Node, path string) (map[string]any, *failure) {
 	if n.ShortTag() != "!!map" {
 		return nil, at(n, path, "YAML tag not allowed")
@@ -395,7 +365,6 @@ func (c *converter) mapping(n *yamlv3.Node, path string) (map[string]any, *failu
 	}
 	sources := []*yamlv3.Node{merge}
 	if target.Kind == yamlv3.SequenceNode {
-		// With a list of maps, an earlier one wins over a later one.
 		sources = target.Content
 	}
 	for _, source := range sources {
@@ -419,9 +388,6 @@ func (c *converter) mapping(n *yamlv3.Node, path string) (map[string]any, *failu
 	return out, nil
 }
 
-// stringLike reports whether a scalar is a string for this source. A plain
-// scalar the library would turn into a timestamp stays text: dates and
-// durations are interpreted when a section is decoded, by the target type.
 func stringLike(n *yamlv3.Node) bool {
 	switch n.ShortTag() {
 	case "!!str":
@@ -432,8 +398,6 @@ func stringLike(n *yamlv3.Node) bool {
 	return false
 }
 
-// scalar converts target; position is the node the error should point at,
-// which differs from target when the value arrived through an alias.
 func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 	if stringLike(target) {
 		return target.Value, nil
@@ -441,7 +405,6 @@ func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 	text := target.Value
 	switch target.ShortTag() {
 	case "!!merge":
-		// "<<" in value position is just that text.
 		return text, nil
 	case "!!null":
 		switch text {
@@ -450,7 +413,6 @@ func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 		}
 		return nil, at(position, path, "invalid YAML null")
 	case "!!bool":
-		// YAML 1.2: only these spellings. yes/no/on/off are strings.
 		switch text {
 		case "true", "True", "TRUE":
 			return true, nil
@@ -462,9 +424,6 @@ func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 		if canonicalInt(text) {
 			return json.Number(text), nil
 		}
-		// Hexadecimal, octal, binary, signs and digit separators: the
-		// library's own resolution gives the value, written back in
-		// decimal.
 		var v any
 		if err := target.Decode(&v); err == nil {
 			switch i := v.(type) {
@@ -482,8 +441,6 @@ func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 		if strings.Contains(lower, "inf") || strings.Contains(lower, "nan") {
 			return nil, at(position, path, "non-finite YAML number")
 		}
-		// The digits are kept as written rather than passed through a
-		// float64, so a long decimal is not rounded on the way in.
 		if number := decimal(text); json.Valid([]byte(number)) {
 			return json.Number(number), nil
 		}
@@ -500,8 +457,6 @@ func scalar(target, position *yamlv3.Node, path string) (any, *failure) {
 	return nil, at(position, path, "YAML tag not allowed")
 }
 
-// canonicalInt reports whether text is already a decimal integer in JSON
-// form, which is the common case and needs no conversion.
 func canonicalInt(text string) bool {
 	digits := strings.TrimPrefix(text, "-")
 	if digits == "" || len(digits) > 18 || (len(digits) > 1 && digits[0] == '0') || text == "-0" {
@@ -515,9 +470,6 @@ func canonicalInt(text string) bool {
 	return true
 }
 
-// decimal rewrites a YAML float into JSON number syntax without touching
-// its digits: ".5" becomes "0.5", "1." becomes "1", "+1e3" becomes "1e3",
-// "007.5" becomes "7.5". The caller validates the result.
 func decimal(text string) string {
 	s := strings.ReplaceAll(text, "_", "")
 	sign := ""

@@ -15,7 +15,7 @@ func main() {
 	cfg := mongodb.DefaultConfig()
 	cfg.URI = "mongodb://127.0.0.1:27017"
 	cfg.Database = "orders"
-	live := os.Getenv("L14_MONGODB_URI")
+	live := os.Getenv("GO_ENGINE_TEST_MONGODB_URI")
 	if live != "" {
 		cfg.URI = live
 	}

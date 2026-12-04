@@ -205,7 +205,6 @@ func validCharset(value string) bool {
 	return true
 }
 
-// quietLogger disables only this connector's automatic SDK diagnostics.
 type quietLogger struct{}
 
 func (quietLogger) Print(...any) {}

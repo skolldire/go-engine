@@ -41,4 +41,16 @@ Paths are appended to the httpclient's `BaseURL`. An absolute URL is accepted on
 
 **resty's own behavior is otherwise unchanged**, including the headers it adds (`User-Agent`, and `Content-Type` inferred from the body). The adapter gives resty a copy of the shared `*http.Client`, so request options that alter the client they hold do not reach the one `httpclient` shares.
 
+## Implementation notes
+
+- The base URL is read back from a request built with an empty path, so it always follows the normalization `httpclient` applies.
+- The verb helpers return the response with a nil error for every status; use `httpclient.CheckStatus` to turn a non-2xx into an error.
+- resty buffers the response body, so a read error it meets, including `ErrResponseTooLarge`, is what the call returns. Streaming responses are bounded by the same limit.
+- resty treats a scheme-relative reference (`//host/x`) as a path under the base URL, not as another origin.
+
+## Examples
+
+- `examples/standalone/httpclient/resty/minimal`: the adapter has no configuration of its own. resty marshals the request and unmarshals the result, a non-2xx yields the same error type as `httpclient` without the body, and the origin rule holds through resty.
+- `examples/standalone/httpclient/resty/composed`: one classifier serves both clients because both report a non-2xx as `*httpclient.StatusError`. resty buffers and closes the body, so every attempt is complete when it returns.
+
 See [MIGRATION](MIGRATION.md) and [RELEASE_NOTES](RELEASE_NOTES.md). The proposed v0.1.0 is unapproved and unreleased; this is not published stability.

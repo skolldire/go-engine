@@ -49,9 +49,9 @@ func FuzzTopic(f *testing.F) {
 }
 
 func TestBrokerOffsetAndReplay(t *testing.T) {
-	broker := os.Getenv("L15_KAFKA_ADDR")
+	broker := os.Getenv("GO_ENGINE_TEST_KAFKA_ADDR")
 	if broker == "" {
-		t.Skip("set L15_KAFKA_ADDR to a Kafka broker with topic creation enabled for this test account")
+		t.Skip("set GO_ENGINE_TEST_KAFKA_ADDR to a Kafka broker with topic creation enabled for this test account")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
@@ -80,7 +80,6 @@ func TestBrokerOffsetAndReplay(t *testing.T) {
 
 	cfg := DefaultConfig()
 	cfg.Brokers, cfg.Topic, cfg.GroupID = []string{broker}, name, name
-	// A fresh broker can create the offsets topic asynchronously on first use.
 	offsetRequest := &wire.OffsetFetchRequest{GroupID: name, Topics: map[string][]int{name: {0}}}
 	for {
 		offsets, err := admin.OffsetFetch(ctx, offsetRequest)
@@ -129,7 +128,6 @@ func TestBrokerOffsetAndReplay(t *testing.T) {
 		t.Fatalf("unexpected committed offset: %+v", offsets)
 	}
 
-	// A fresh member resumes at the failed record and parks it before progressing.
 	cfg.DLQTopic = dlq.Topic
 	restarted, err := New(cfg, Dependencies{})
 	if err != nil {

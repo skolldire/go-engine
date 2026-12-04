@@ -39,7 +39,6 @@ func TestStressHostileUpstream(t *testing.T) {
 			case <-release:
 			}
 		case "/cut":
-			// Promise more than is sent, then drop the connection.
 			conn, buf, err := w.(http.Hijacker).Hijack()
 			if err != nil {
 				return
@@ -66,7 +65,6 @@ func TestStressHostileUpstream(t *testing.T) {
 				ctx := t.Context()
 				cancel := context.CancelFunc(func() {})
 				if (worker+i)%7 == 0 {
-					// Some callers give up on their own, mid-flight.
 					ctx, cancel = context.WithTimeout(ctx, time.Duration(i%5)*10*time.Millisecond)
 				}
 				req, err := c.NewRequest(ctx, http.MethodGet, path, nil)
@@ -131,7 +129,6 @@ func FuzzOrigin(f *testing.F) {
 		if u.Scheme != "https" || !strings.EqualFold(u.Hostname(), "api.example.com") || u.User != nil || u.Opaque != "" {
 			t.Fatalf("request left the origin: %q", u)
 		}
-		// The port is compared as a number: "08443" is the same socket.
 		if got, ok := originOf(u); !ok || got.port != 8443 {
 			t.Fatalf("request left the origin port: %q", u)
 		}
@@ -143,8 +140,6 @@ func FuzzOrigin(f *testing.F) {
 		ctx := context.Background()
 		if req, err := c.NewRequest(ctx, http.MethodGet, raw, nil); err == nil {
 			onOrigin(t, req.URL)
-			// NewRequest takes paths only, so the result is always under
-			// the configured prefix and free of dot segments.
 			if p := req.URL.Path; p != "/v1" && !strings.HasPrefix(p, "/v1/") {
 				t.Fatalf("%q escaped the base path: %q", raw, p)
 			}
@@ -153,7 +148,6 @@ func FuzzOrigin(f *testing.F) {
 					t.Fatalf("%q kept a dot segment: %q", raw, req.URL.Path)
 				}
 			}
-			// What NewRequest builds, Do must accept unchanged.
 			if again, err := c.resolve(req.URL); err != nil || again != req.URL {
 				t.Fatalf("%q: built but refused: %v", raw, err)
 			}
@@ -164,15 +158,11 @@ func FuzzOrigin(f *testing.F) {
 		if err != nil {
 			return
 		}
-		// Do's decision. The guard is driven directly below rather than
-		// through http.Client: the fuzzer instruments net/http as well, and
-		// its coverage noise starves the search of executions.
 		if target, err := c.resolve(u); err == nil {
 			onOrigin(t, target)
 		} else if !errors.Is(err, ErrOriginNotAllowed) && !errors.Is(err, ErrInvalidCall) {
 			t.Fatalf("%q: unclassified error %v", raw, err)
 		}
-		// The shared client's decision, for code that holds HTTPClient().
 		before := rec.calls.Load()
 		resp, err := c.http.Transport.RoundTrip(&http.Request{Method: http.MethodGet, URL: u, Header: http.Header{}})
 		if err != nil {
@@ -207,7 +197,6 @@ func FuzzRedirect(f *testing.F) {
 		if len(location) > 512 {
 			return
 		}
-		// net/http resolves Location against the previous URL the same way.
 		target, err := first.Parse(location)
 		if err != nil {
 			return
@@ -248,8 +237,6 @@ func FuzzRedirect(f *testing.F) {
 	}
 }
 
-// The pair below measures what the guard adds over the same transport used
-// bare: one loopback GET with a small body, read to the end and closed.
 func benchServer(b *testing.B) (*server, *Client) {
 	srv := serve(b, false, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, `{"ok":true}`) }))
 	return srv, live(b, srv.URL, Dependencies{}, nil)

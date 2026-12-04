@@ -21,11 +21,16 @@ import (
 )
 
 func TestServers(t *testing.T) {
-	for _, backend := range []string{"postgres", "mysql", "mariadb"} {
+	for _, service := range []struct{ backend, addressEnv string }{
+		{"postgres", "GO_ENGINE_TEST_POSTGRES_ADDR"},
+		{"mysql", "GO_ENGINE_TEST_MYSQL_ADDR"},
+		{"mariadb", "GO_ENGINE_TEST_MARIADB_ADDR"},
+	} {
+		backend := service.backend
 		t.Run(backend, func(t *testing.T) {
-			addr := os.Getenv("L11_" + map[string]string{"postgres": "POSTGRES", "mysql": "MYSQL", "mariadb": "MARIADB"}[backend] + "_ADDR")
+			addr := os.Getenv(service.addressEnv)
 			if addr == "" {
-				t.Skip("explicit real service address required")
+				t.Skipf("set %s to run against %s", service.addressEnv, backend)
 			}
 			host, portText, e := net.SplitHostPort(addr)
 			if e != nil {

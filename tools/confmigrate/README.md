@@ -41,3 +41,8 @@ aws.storage, aws.queue, aws.pubsub, aws.mail, aws.secrets or aws.table instances
 After conversion, review per-instance fields against each adapter's migration
 guide. Set the physical resource name explicitly and move reusable credentials
 to the AWS standard credential chain.
+
+## Implementation notes
+
+- Section mappings follow the verified D57 provider/engine convention. Field mappings are deliberately empty here; each adapter lot supplies its reviewed field map. SQL instances only get the reviewed L11 field mappings, never GORM's.
+- YAML nodes are moved, not decoded and re-encoded, so anchors keep their identity. Aliases are verified by pointer without descending into them, since cycles are legal.

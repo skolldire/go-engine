@@ -41,7 +41,7 @@ func run(ctx context.Context, address string, logger *slog.Logger) (err error) {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := run(ctx, os.Getenv("L15_KAFKA_ADDR"), slog.Default()); err != nil {
+	if err := run(ctx, os.Getenv("GO_ENGINE_TEST_KAFKA_ADDR"), slog.Default()); err != nil {
 		slog.Error("consume orders", "error", err)
 		os.Exit(1)
 	}

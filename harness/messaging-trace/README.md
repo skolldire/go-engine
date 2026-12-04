@@ -8,7 +8,7 @@ Run the tests with Kafka topic administration and RabbitMQ queue declaration
 permission. The harness creates and removes its own topics and queues.
 
 ```sh
-L15_KAFKA_ADDR=127.0.0.1:9092 \
-L15_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:5672/ \
+GO_ENGINE_TEST_KAFKA_ADDR=127.0.0.1:9092 \
+GO_ENGINE_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:5672/ \
 go test -race -count=3 -v ./harness/messaging-trace/...
 ```

@@ -15,3 +15,5 @@ event IDs if readers need to deduplicate retried records.
 Grant the application `firehose:PutRecord` for the stream. The
 [builder example](../../examples/assembled-app) archives order events in S3
 and verifies delivery with AWS Emulator.
+
+For unit tests, use [`firehosetest.DeliveryStream`](firehosetest/fake.go) and supply callbacks for the operations under test.

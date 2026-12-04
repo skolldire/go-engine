@@ -52,8 +52,6 @@ func wait(ctx context.Context, f *flight) error {
 	}
 }
 
-// start is called under mu; HTTP and dependency callbacks run in the worker,
-// never while the state lock is held.
 func (v *Verifier) start(ctx context.Context, unknown bool) *flight {
 	if v.active != nil {
 		return v.active
@@ -120,7 +118,6 @@ func (v *Verifier) key(ctx context.Context, kid string) (verificationKey, error)
 		}
 		return verificationKey{}, ErrUnknownKey
 	}
-	// Mark only an unknown-kid-triggered fetch, not the initial/TTL load.
 	f := v.start(ctx, fresh && !exists)
 	v.mu.Unlock()
 	e := wait(ctx, f)

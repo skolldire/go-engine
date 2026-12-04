@@ -23,3 +23,9 @@ Deployment and permissions are managed by the application operator.
 See the [standalone examples](../../examples/standalone/aws/appconfig) and the
 [builder example](../../examples/assembled-app). Run `make example-e2e` from
 the repository root to exercise deployment and refresh with AWS Emulator.
+
+## Behavior notes
+
+- A configuration token is used once. When `GetLatestConfiguration` fails, including a failure whose outcome is unknown, the token is discarded and the next refresh starts a new session.
+
+For unit tests, use [`appconfigtest.Config`](appconfigtest/fake.go) and supply callbacks for the operations under test.

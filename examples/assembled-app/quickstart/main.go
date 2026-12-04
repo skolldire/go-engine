@@ -4,11 +4,15 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"flag"
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/aws/storage"
 	"github.com/skolldire/go-engine/config"
@@ -18,13 +22,15 @@ import (
 )
 
 func main() {
-	if err := run(context.Background()); err != nil {
+	seed := flag.Bool("seed", false, "create a bucket and sample object at the configured emulator endpoint")
+	flag.Parse()
+	if err := run(context.Background(), *seed); err != nil {
 		slog.Error("quickstart stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context) error {
+func run(ctx context.Context, seed bool) error {
 	file := viper.DefaultConfig()
 	file.Files = []string{"quickstart.yaml"}
 	source, err := viper.New(file, viper.Dependencies{FS: os.DirFS(".")})
@@ -50,6 +56,17 @@ func run(ctx context.Context) error {
 	files, err := storage.New(session, storage.Config{Bucket: cfg.Bucket}, storage.Dependencies{})
 	if err != nil {
 		return err
+	}
+	if seed {
+		if cfg.AWS.Endpoint == "" {
+			return errors.New("seeding requires an explicit emulator endpoint")
+		}
+		if _, err := files.Raw().CreateBucket(ctx, &s3.CreateBucketInput{Bucket: &cfg.Bucket}); err != nil {
+			return err
+		}
+		if err := files.Put(ctx, "hello.txt", strings.NewReader("Hello from go-engine and AWS Emulator!\n")); err != nil {
+			return err
+		}
 	}
 	checks, err := health.New(health.DefaultConfig())
 	if err != nil {

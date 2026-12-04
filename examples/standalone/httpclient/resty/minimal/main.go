@@ -36,8 +36,6 @@ func run() error {
 	}))
 	defer upstream.Close()
 
-	// Everything configurable lives in the httpclient; the adapter has no
-	// configuration of its own.
 	cfg := httpclient.DefaultConfig()
 	cfg.BaseURL = upstream.URL + "/api"
 	cfg.MaxResponseBytes = 1 << 16
@@ -53,7 +51,6 @@ func run() error {
 	}
 	ctx := context.Background()
 
-	// resty marshals the request and unmarshals the result.
 	var created order
 	resp, err := c.R(ctx).SetBody(order{SKU: "bolt"}).SetResult(&created).Post("/orders")
 	if err != nil {
@@ -63,8 +60,6 @@ func run() error {
 		return fmt.Errorf("round trip: %+v, %w", created, err)
 	}
 
-	// A non-2xx comes back as a response; CheckStatus yields the same
-	// error type as httpclient, without the body.
 	resp, err = c.Get(ctx, "/missing", nil)
 	if err != nil {
 		return err
@@ -74,7 +69,6 @@ func run() error {
 		return fmt.Errorf("status: %w", err)
 	}
 
-	// The origin rule of the httpclient holds through resty.
 	if _, err := c.Get(ctx, "http://203.0.113.1/steal", nil); !errors.Is(err, httpclient.ErrOriginNotAllowed) {
 		return fmt.Errorf("origin: %w", err)
 	}

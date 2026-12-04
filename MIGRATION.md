@@ -69,8 +69,7 @@ concurrency v1. No behavior of the frozen implementation changes here.
 
 The candidate's `Job.ID` is not durable idempotency; key serialization is local
 to a process. Business consistency still belongs to the database/domain layer.
-See [implementation evidence](docs/modules/concurrency.md) and
-[contract migration table](docs/modularization/concurrency-api.md#10-migración-explícita-desde-las-apis-anteriores).
+See the [concurrency migration guide](concurrency/MIGRATION.md).
 
 ## `v0.30.0` — multi-module split and removal of `pkg/app`
 
@@ -171,9 +170,6 @@ by someone else: two providers mean two OTLP exporters, with whichever
 registered last silently discarding the other's spans.
 
 ## Runtime correctness — stabilisation work
-
-The changes below were introduced by phases 0–3 of
-`docs/plan-mejoras-go-engine.md`.
 
 ### `client.Operation` now receives a context
 
