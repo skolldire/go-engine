@@ -17,7 +17,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	sqsTypes "github.com/aws/aws-sdk-go-v2/service/sqs/types"
 	"github.com/skolldire/go-engine/aws/core"
-	"github.com/skolldire/go-engine/aws/lambda"
+	"github.com/skolldire/go-engine/aws/lambdaevents"
 )
 
 func TestAWSEmulatorPartialMapping(t *testing.T) {

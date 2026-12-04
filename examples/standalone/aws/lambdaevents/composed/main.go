@@ -7,8 +7,8 @@ import (
 	"os"
 
 	"github.com/aws/aws-lambda-go/lambda"
-	"github.com/skolldire/go-engine/aws/lambda"
-	"github.com/skolldire/go-engine/aws/lambda/lambdatest"
+	"github.com/skolldire/go-engine/aws/lambdaevents"
+	"github.com/skolldire/go-engine/aws/lambdaevents/lambdatest"
 	"github.com/skolldire/go-engine/aws/queue"
 	"github.com/skolldire/go-engine/aws/queue/queuetest"
 )

@@ -1,6 +1,6 @@
 # Lambda event adapters
 
-Use `github.com/skolldire/go-engine/aws/lambda` (package `lambdaevents`) to adapt
+Use `github.com/skolldire/go-engine/aws/lambdaevents` (package `lambdaevents`) to adapt
 Lambda inputs to typed Go handlers. A SQS business handler can run through
 `queue.ConsumeJSON` on a polling worker or through the Lambda runtime.
 
@@ -47,3 +47,11 @@ SQS, and partial acknowledgement through an SQS event source mapping. The
 mapping test uses a Python fixture because the emulator rejects invocation
 of the `provided.al2023` runtime. Contract tests run the Go adapter with the
 same partial-response schema, including FIFO and stream checkpoints.
+
+`lambdatest` builds SQS, Kinesis, DynamoDB Streams, SNS, EventBridge and S3
+fixtures. Use `FailedIDs`, `KinesisCheckpoints` and `DynamoDBCheckpoints`
+to assert partial responses.
+
+SQS records with an ID and invalid source metadata are reported individually.
+If a record is missing its message ID, the invocation returns an error before
+dispatching handlers. AWS requires the original message ID in a partial response.

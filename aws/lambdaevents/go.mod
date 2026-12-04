@@ -1,11 +1,14 @@
-module example.com/aws-lambda-minimal
+module github.com/skolldire/go-engine/aws/lambdaevents
 
 go 1.27.0
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1
-	github.com/skolldire/go-engine/aws/lambda v0.0.0
+	github.com/skolldire/go-engine/aws/dynamodbstreams v0.1.0
+	github.com/skolldire/go-engine/aws/kinesis v0.1.0
 	github.com/skolldire/go-engine/aws/queue v0.1.0
+	go.opentelemetry.io/otel v1.47.0
+	go.opentelemetry.io/otel/trace v1.47.0
 )
 
 require (
@@ -32,18 +35,12 @@ require (
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/dynamodbstreams v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/kinesis v0.1.0 // indirect
-	go.opentelemetry.io/otel v1.47.0 // indirect
-	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 )
 
-replace github.com/skolldire/go-engine/aws/lambda => ../../../../../aws/lambda
+replace github.com/skolldire/go-engine/aws/queue => ../queue
 
-replace github.com/skolldire/go-engine/aws/queue => ../../../../../aws/queue
+replace github.com/skolldire/go-engine/aws/kinesis => ../kinesis
 
-replace github.com/skolldire/go-engine/aws/kinesis => ../../../../../aws/kinesis
+replace github.com/skolldire/go-engine/aws/dynamodbstreams => ../dynamodbstreams
 
-replace github.com/skolldire/go-engine/aws/dynamodbstreams => ../../../../../aws/dynamodbstreams
-
-replace github.com/skolldire/go-engine/aws/core => ../../../../../aws/core
+replace github.com/skolldire/go-engine/aws/core => ../core

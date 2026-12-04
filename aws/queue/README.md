@@ -52,3 +52,17 @@ Decoded SNS and EventBridge messages preserve the SQS message ID. Envelope
 metadata is available through the reserved attributes `go-engine.sns.topic-arn`,
 `go-engine.sns.message-id`, `go-engine.eventbridge.id`,
 `go-engine.eventbridge.source` and `go-engine.eventbridge.detail-type`.
+
+### Higher throughput
+
+Set the worker budget to match the capacity of your downstream dependencies.
+For example, 20 workers and a batch size of 10 allow two concurrent polls
+with up to 10 deliveries each. With shared admission, reserve enough capacity
+for the desired number of polls.
+
+```go
+opts := queue.DefaultConsumeOptions()
+opts.Workers = 20
+opts.BatchSize = 10
+err := queue.ConsumeJSON(ctx, orders, processOrder, opts)
+```

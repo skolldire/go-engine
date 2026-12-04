@@ -11,8 +11,8 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/skolldire/go-engine/aws/core"
-	"github.com/skolldire/go-engine/aws/lambda"
-	"github.com/skolldire/go-engine/aws/lambda/lambdatest"
+	"github.com/skolldire/go-engine/aws/lambdaevents"
+	"github.com/skolldire/go-engine/aws/lambdaevents/lambdatest"
 	"github.com/skolldire/go-engine/aws/queue"
 )
 

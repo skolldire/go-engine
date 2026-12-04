@@ -1,10 +1,10 @@
-module example.com/aws-lambda-composed
+module example.com/aws-lambda-minimal
 
 go 1.27.0
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1
-	github.com/skolldire/go-engine/aws/lambda v0.0.0
+	github.com/skolldire/go-engine/aws/lambdaevents v0.0.0
 	github.com/skolldire/go-engine/aws/queue v0.1.0
 )
 
@@ -38,7 +38,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 )
 
-replace github.com/skolldire/go-engine/aws/lambda => ../../../../../aws/lambda
+replace github.com/skolldire/go-engine/aws/lambdaevents => ../../../../../aws/lambdaevents
 
 replace github.com/skolldire/go-engine/aws/queue => ../../../../../aws/queue
 

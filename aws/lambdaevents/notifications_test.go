@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
-	"github.com/skolldire/go-engine/aws/lambda"
-	"github.com/skolldire/go-engine/aws/lambda/lambdatest"
+	"github.com/skolldire/go-engine/aws/lambdaevents"
+	"github.com/skolldire/go-engine/aws/lambdaevents/lambdatest"
 	"github.com/skolldire/go-engine/aws/queue"
 )
 

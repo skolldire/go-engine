@@ -42,6 +42,7 @@ use (
 	./httpclient/resty
 	./harness/legacy-inventory
 	./harness/messaging-trace
+	./harness/lambdaevents
 	./router/otel
 	./telemetry/otlpgrpc
 	./telemetry/otlphttp
@@ -53,7 +54,7 @@ use (
 	./rpc/grpc
 	./aws/core
 	./aws/queue
-	./aws/lambda
+	./aws/lambdaevents
 	./engine/providers/aws/queue
 	./database/gorm
 	./engine

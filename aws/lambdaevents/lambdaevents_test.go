@@ -6,14 +6,15 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/skolldire/go-engine/aws/dynamodbstreams"
 	"github.com/skolldire/go-engine/aws/kinesis"
-	"github.com/skolldire/go-engine/aws/lambda"
-	"github.com/skolldire/go-engine/aws/lambda/lambdatest"
+	"github.com/skolldire/go-engine/aws/lambdaevents"
+	"github.com/skolldire/go-engine/aws/lambdaevents/lambdatest"
 	"github.com/skolldire/go-engine/aws/queue"
 )
 
@@ -76,9 +77,8 @@ func TestDeadlineAndFlush(t *testing.T) {
 }
 
 func TestStreamCheckpoints(t *testing.T) {
-	records := []byte(`{"Records":[{"eventSource":"aws:kinesis","eventID":"shard:1","kinesis":{"sequenceNumber":"1","data":"MQ=="}},{"eventSource":"aws:kinesis","eventID":"shard:2","kinesis":{"sequenceNumber":"2","data":"Mg=="}},{"eventSource":"aws:kinesis","eventID":"shard:3","kinesis":{"sequenceNumber":"3","data":"Mw=="}}]}`)
-	var k events.KinesisEvent
-	if err := json.Unmarshal(records, &k); err != nil {
+	k, err := lambdatest.Kinesis("stream", "shard", "key", 1, 2, 3)
+	if err != nil {
 		t.Fatal(err)
 	}
 	f := lambdaevents.Kinesis(func(_ context.Context, record kinesis.Record[int]) error {
@@ -91,18 +91,17 @@ func TestStreamCheckpoints(t *testing.T) {
 		return nil
 	}, lambdaevents.Config{})
 	r, err := f(t.Context(), k)
-	if err != nil || len(r.BatchItemFailures) != 1 || r.BatchItemFailures[0].ItemIdentifier != "2" {
+	if err != nil || !slices.Equal(lambdatest.KinesisCheckpoints(r), []string{"2"}) {
 		t.Fatal(r, err)
 	}
-	var d events.DynamoDBEvent
+	var records []lambdatest.DynamoDBRecord
 	for i := 1; i <= 3; i++ {
-		var record events.DynamoDBEventRecord
-		err := json.Unmarshal(fmt.Appendf(nil, `{"eventSource":"aws:dynamodb","eventID":"id%d","eventName":"INSERT","dynamodb":{"SequenceNumber":"%d","Keys":{"count":{"N":"%d"}}}}`, i, i, i), &record)
-		if err != nil {
-			t.Fatal(err)
-		}
-		d.Records = append(d.Records, record)
+		records = append(records, lambdatest.DynamoDBRecord{
+			Operation: dynamodbstreams.Insert,
+			Keys:      map[string]events.DynamoDBAttributeValue{"count": events.NewNumberAttribute(strconv.Itoa(i))},
+		})
 	}
+	d := lambdatest.DynamoDBStream("stream", records...)
 	type item struct {
 		Count int `dynamodbav:"count"`
 	}
@@ -116,7 +115,7 @@ func TestStreamCheckpoints(t *testing.T) {
 		return nil
 	}, lambdaevents.Config{})
 	dr, err := g(t.Context(), d)
-	if err != nil || len(dr.BatchItemFailures) != 1 || dr.BatchItemFailures[0].ItemIdentifier != "2" {
+	if err != nil || !slices.Equal(lambdatest.DynamoDBCheckpoints(dr), []string{"2"}) {
 		t.Fatal(dr, err)
 	}
 }
@@ -131,4 +130,48 @@ func FuzzSQS(f *testing.F) {
 		handle := lambdaevents.SQS(func(context.Context, queue.Message[any]) error { return nil }, lambdaevents.SQSOptions{})
 		_, _ = handle(t.Context(), event)
 	})
+}
+
+func TestSQSMalformedRecords(t *testing.T) {
+	event, err := lambdatest.SQS("arn:aws:sqs:us-east-1:123456789012:orders.fifo", 1, 2, 3, 4, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	event.Records[0].Attributes["MessageGroupId"] = "healthy"
+	event.Records[1].EventSourceARN = ""
+	event.Records[2].Attributes["MessageGroupId"] = "blocked"
+	event.Records[2].EventSource = "invalid"
+	event.Records[3].Attributes["MessageGroupId"] = "blocked"
+	var processed []int
+	handler := lambdaevents.SQS(func(_ context.Context, msg queue.Message[int]) error {
+		processed = append(processed, msg.Body)
+		return nil
+	}, lambdaevents.SQSOptions{})
+	response, err := handler(t.Context(), event)
+	if err != nil || !slices.Equal(lambdatest.FailedIDs(response), []string{"2", "3", "4", "5"}) || !slices.Equal(processed, []int{1}) {
+		t.Fatal(response, processed, err)
+	}
+
+	event.Records[4].MessageId = ""
+	processed = nil
+	response, err = handler(t.Context(), event)
+	if err == nil || len(response.BatchItemFailures) != 0 || len(processed) != 0 {
+		t.Fatal(response, processed, err)
+	}
+}
+
+func TestDynamoDBRemoveFixture(t *testing.T) {
+	keys := map[string]events.DynamoDBAttributeValue{"id": events.NewStringAttribute("42")}
+	record := lambdatest.DynamoDBRecord{Operation: "REMOVE", Keys: keys, OldImage: keys}
+	stream := lambdatest.DynamoDBStream("stream", record, record)
+	consume := lambdaevents.DynamoDBStream(func(_ context.Context, change dynamodbstreams.Change[map[string]string]) error {
+		if change.Old == nil || (*change.Old)["id"] != "42" {
+			t.Error(change)
+		}
+		return errors.New("retry")
+	}, lambdaevents.DefaultConfig())
+	checkpoint, err := consume(t.Context(), stream)
+	if err != nil || !slices.Equal(lambdatest.DynamoDBCheckpoints(checkpoint), []string{"1"}) {
+		t.Fatal(checkpoint, err)
+	}
 }

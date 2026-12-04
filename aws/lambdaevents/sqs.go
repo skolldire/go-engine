@@ -2,6 +2,7 @@ package lambdaevents
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,15 +32,11 @@ func SQS[T any](handler func(context.Context, queue.Message[T]) error, opts SQSO
 		}
 		groups := make(map[string][]int)
 		for i, record := range event.Records {
-			if record.MessageId == "" || record.EventSource != "aws:sqs" || record.EventSourceARN == "" {
-				return response, invalid("SQS")
+			if strings.TrimSpace(record.MessageId) == "" {
+				return response, fmt.Errorf("SQS record at index %d is missing MessageId", i)
 			}
 			key := strconv.Itoa(i)
-			if strings.HasSuffix(record.EventSourceARN, ".fifo") {
-				group := record.Attributes["MessageGroupId"]
-				if group == "" {
-					return response, invalid("SQS FIFO")
-				}
+			if group := record.Attributes["MessageGroupId"]; strings.HasSuffix(record.EventSourceARN, ".fifo") && group != "" {
 				key = record.EventSourceARN + "#" + group
 			}
 			groups[key] = append(groups[key], i)
@@ -75,6 +72,12 @@ func SQS[T any](handler func(context.Context, queue.Message[T]) error, opts SQSO
 }
 
 func handleSQS[T any](ctx context.Context, record events.SQSMessage, handler func(context.Context, queue.Message[T]) error, opts SQSOptions) error {
+	if record.EventSource != "aws:sqs" || strings.TrimSpace(record.EventSourceARN) == "" ||
+		(strings.HasSuffix(record.EventSourceARN, ".fifo") && strings.TrimSpace(record.Attributes["MessageGroupId"]) == "") {
+		err := invalid("SQS record metadata")
+		opts.report(err)
+		return err
+	}
 	attrs := make(map[string]string, len(record.MessageAttributes))
 	for key, val := range record.MessageAttributes {
 		if val.StringValue != nil {
