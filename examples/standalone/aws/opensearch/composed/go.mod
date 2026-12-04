@@ -5,8 +5,8 @@ go 1.27.0
 replace github.com/skolldire/go-engine/aws/opensearch => ../../../../../aws/opensearch
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/aws/opensearch v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/opensearch v0.1.0
 )
 
 require (

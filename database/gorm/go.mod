@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/database/gorm
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/database/atomic v0.0.0
+	github.com/skolldire/go-engine/database/atomic v0.1.0
 	gorm.io/gorm v1.31.2
 )
 

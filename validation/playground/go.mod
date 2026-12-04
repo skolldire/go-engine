@@ -15,7 +15,7 @@ require (
 
 require (
 	github.com/go-playground/validator/v10 v10.30.6
-	github.com/skolldire/go-engine/validation v0.0.0
+	github.com/skolldire/go-engine/validation v0.1.0
 )
 
 replace github.com/skolldire/go-engine/validation => ..

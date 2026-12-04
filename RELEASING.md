@@ -64,3 +64,16 @@ created coordinated tag set at HEAD. The default remains strictly ahead. The
 real workflow never uses this exception. All tagging dry runs occur in a
 remote-free disposable clone, which is removed on exit. No tag is created,
 moved or deleted in the real repository by these verification commands.
+
+
+## Automatic module releases
+
+Merging a pull request into `master` starts post-merge validation. The version
+workflow confirms that the validated SHA is the result of that pull request
+merge. It then waits for CI Pipeline, Lint Code, Integration Tests and
+Makefile CI to pass for that merge result on `master` before reading the
+approved independent versions from `modules.tsv`. Direct pushes do not
+qualify for module releases. It publishes module
+tags in dependency order and creates a GitHub Release for each tag using that
+module's release notes when present. Running it again can complete a missing
+release for an existing tag.

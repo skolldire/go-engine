@@ -3,8 +3,8 @@ module example.com/client-otel-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/client v0.0.0
-	github.com/skolldire/go-engine/client/otel v0.0.0
+	github.com/skolldire/go-engine/client v0.1.0
+	github.com/skolldire/go-engine/client/otel v0.1.0
 	go.opentelemetry.io/otel/metric v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0
 )

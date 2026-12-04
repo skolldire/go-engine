@@ -5,16 +5,16 @@ go 1.27.0
 require (
 	github.com/go-sql-driver/mysql v1.10.2
 	github.com/jackc/pgx/v5 v5.11.0
-	github.com/skolldire/go-engine/database/atomic v0.0.0
-	github.com/skolldire/go-engine/idempotency v0.0.0
-	github.com/skolldire/go-engine/idempotency/mysql v0.0.0
-	github.com/skolldire/go-engine/idempotency/postgres v0.0.0
-	github.com/skolldire/go-engine/inbox v0.0.0
-	github.com/skolldire/go-engine/inbox/mysql v0.0.0
-	github.com/skolldire/go-engine/inbox/postgres v0.0.0
-	github.com/skolldire/go-engine/outbox v0.0.0
-	github.com/skolldire/go-engine/outbox/mysql v0.0.0
-	github.com/skolldire/go-engine/outbox/postgres v0.0.0
+	github.com/skolldire/go-engine/database/atomic v0.1.0
+	github.com/skolldire/go-engine/idempotency v0.1.0
+	github.com/skolldire/go-engine/idempotency/mysql v0.1.0
+	github.com/skolldire/go-engine/idempotency/postgres v0.1.0
+	github.com/skolldire/go-engine/inbox v0.1.0
+	github.com/skolldire/go-engine/inbox/mysql v0.1.0
+	github.com/skolldire/go-engine/inbox/postgres v0.1.0
+	github.com/skolldire/go-engine/outbox v0.1.0
+	github.com/skolldire/go-engine/outbox/mysql v0.1.0
+	github.com/skolldire/go-engine/outbox/postgres v0.1.0
 )
 
 require (

@@ -1,15 +1,14 @@
 name: Version Modules
 
-# Runs after every required workflow finishes on a push to master/main.
-# Each completion fires this workflow, so the gate checks every required
-# workflow for the same commit and only proceeds when all of them succeeded.
+# Runs after validations complete on master. The gate resolves the PR merge
+# first, then checks each required post-merge workflow for that merge SHA.
 # Versions are never computed here: modules.tsv is the approved source.
-# This workflow only tags catalog versions that are not tagged yet.
+# Each approved module version gets an immutable tag and its own GitHub Release.
 on:
   workflow_run:
     workflows: ["CI Pipeline", "Lint Code", "Integration Tests", "Makefile CI"]
     types: [completed]
-    branches: [master, main]
+    branches: [master]
   workflow_dispatch:
     inputs:
       sha:
@@ -19,9 +18,10 @@ on:
 permissions:
   contents: write
   actions: read
+  pull-requests: read
 
 concurrency:
-  group: version-modules
+  group: version-modules-${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -35,6 +35,7 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
       sha: ${{ steps.check.outputs.sha }}
+      branch: ${{ steps.check.outputs.branch }}
     steps:
       - name: Check required workflow results
         id: check
@@ -46,6 +47,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          case "$BRANCH" in
+            master) ;;
+            *) echo "::error::Module releases require a merge to master"; exit 1 ;;
+          esac
+
           # Only release the current head of the branch. An older commit is
           # skipped because the newer commit's run will release its catalog.
           head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
@@ -55,15 +61,26 @@ jobs:
             exit 0
           fi
 
-          runs=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&event=push&per_page=100" \
-            --jq '.workflow_runs')
+          prs=$(gh api --paginate --slurp "repos/$REPO/commits/$SHA/pulls")
+          if ! jq -e --arg sha "$SHA" --arg branch "$BRANCH" --arg repo "$REPO" '
+              any(.[][]; .merged_at != null and .merge_commit_sha == $sha
+                  and .base.ref == $branch and .base.repo.full_name == $repo)
+            ' <<< "$prs" >/dev/null; then
+            echo "::notice::$SHA is not the result of a pull request merged to $BRANCH; skipping"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          runs=$(gh api --method GET --paginate --slurp "repos/$REPO/actions/runs" \
+            -f "head_sha=$SHA" -f "branch=$BRANCH" -f event=push -F per_page=100 |
+            jq 'map(.workflow_runs) | add // []')
 
           ready=true
           IFS=',' read -ra required <<< "$REQUIRED_WORKFLOWS"
           for name in "${required[@]}"; do
             # The newest run of each workflow for this commit decides.
             run=$(jq -c --arg n "$name" \
-              '[.[] | select(.name == $n)] | sort_by(.created_at) | last // empty' <<< "$runs")
+              '[.[] | select(.name == $n)] | sort_by(.created_at, .run_attempt) | last // empty' <<< "$runs")
             if [ -z "$run" ]; then
               echo "::notice::$name has not started for $SHA"
               ready=false
@@ -83,11 +100,10 @@ jobs:
             fi
           done
 
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          printf 'ready=%s\nsha=%s\nbranch=%s\n' "$ready" "$SHA" "$BRANCH" >> "$GITHUB_OUTPUT"
 
   release:
-    name: Tag approved module versions
+    name: Publish approved module versions
     needs: gate
     if: needs.gate.outputs.ready == 'true'
     runs-on: ubuntu-latest
@@ -117,7 +133,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --tags --force --quiet
-          ./scripts/release-plan.sh --track independent > /tmp/approved.txt || true
+          ./scripts/release-plan.sh --track independent > /tmp/approved.txt
 
           # Order by dependency level so bases are published before consumers.
           python3 - <<'EOF' > /tmp/levels.txt
@@ -137,8 +153,10 @@ jobs:
           EOF
 
           : > /tmp/new.txt
+          : > /tmp/releases.txt
           while read -r level tag; do
             grep -qxF "$tag" /tmp/approved.txt || continue
+            echo "$level $tag" >> /tmp/releases.txt
             if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
               continue   # already released; tags are immutable
             fi
@@ -157,18 +175,27 @@ jobs:
         if: steps.plan.outputs.count != '0'
         env:
           SHA: ${{ needs.gate.outputs.sha }}
+          BRANCH: ${{ needs.gate.outputs.branch }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for level in $(cut -d' ' -f1 /tmp/new.txt | sort -nu); do
-            tags=$(awk -v l="$level" '$1==l{print $2}' /tmp/new.txt)
-            for tag in $tags; do
+          while read -r level; do
+            head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
+            if [ "$head" != "$SHA" ]; then
+              echo "::notice::$SHA is no longer the head of $BRANCH; stopping tag publication"
+              exit 1
+            fi
+            tags=()
+            while IFS= read -r tag; do
               git tag -a "$tag" -m "$tag" "$SHA"
-            done
+              tags+=("$tag")
+            done < <(awk -v l="$level" '$1==l{print $2}' /tmp/new.txt)
             # --atomic: a level is published completely or not at all.
-            git push --atomic origin $tags
-          done
+            git push --atomic origin "${tags[@]}"
+          done < <(cut -d' ' -f1 /tmp/new.txt | sort -nu)
 
       - name: Warm the Go module proxy
         if: steps.plan.outputs.count != '0'
@@ -188,20 +215,21 @@ jobs:
           done < /tmp/new.txt
           [ "$failed" = 0 ] || echo "::warning::Some modules are not on the proxy yet; they will be fetched on first use"
 
-      - name: Publish the repository release
-        if: steps.plan.outputs.count != '0'
+      - name: Publish a GitHub Release for each module tag
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ needs.gate.outputs.sha }}
         run: |
           set -euo pipefail
-          # The repository release uses a non-semver tag. A root vX.Y.Z tag
-          # would publish an empty root module above the legacy v0.x line.
-          name="release-$(date -u +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
-          {
-            echo "Modules released from ${SHA:0:12}:"
-            echo
-            while read -r _ tag; do echo "- \`$tag\`"; done < /tmp/new.txt
-          } > /tmp/notes.md
-          gh release create "$name" --target "$SHA" \
-            --title "go-engine $(date -u +%Y-%m-%d)" --notes-file /tmp/notes.md
+          git fetch --tags --quiet
+          while read -r _ tag; do
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null
+            if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+              continue
+            fi
+            dir=${tag%/v*}
+            if git show "refs/tags/$tag:$dir/RELEASE_NOTES.md" > /tmp/module-release-notes.md; then
+              gh release create "$tag" --verify-tag --title "$tag" --latest=false --notes-file /tmp/module-release-notes.md
+            else
+              gh release create "$tag" --verify-tag --title "$tag" --latest=false --generate-notes
+            fi
+          done < <(sort -k1,1n -k2,2 /tmp/releases.txt)

@@ -3,9 +3,9 @@ module github.com/skolldire/go-engine/engine/providers/mongodb
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/database/mongodb/native v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/database/mongodb/native v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
 )
 
 require (

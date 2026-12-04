@@ -3,11 +3,11 @@ module example.com/router-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/health v0.0.0
-	github.com/skolldire/go-engine/logging v0.0.0
-	github.com/skolldire/go-engine/router v0.0.0
-	github.com/skolldire/go-engine/router/errors v0.0.0
-	github.com/skolldire/go-engine/router/operations v0.0.0
+	github.com/skolldire/go-engine/health v0.1.0
+	github.com/skolldire/go-engine/logging v0.1.0
+	github.com/skolldire/go-engine/router v0.1.0
+	github.com/skolldire/go-engine/router/errors v0.1.0
+	github.com/skolldire/go-engine/router/operations v0.1.0
 )
 
 replace github.com/skolldire/go-engine/router => ../../../../router

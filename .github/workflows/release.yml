@@ -4,7 +4,7 @@ name: CD Pipeline
 # useful for re-publishing a release. The automated path does not rely on it,
 # because a workflow cannot trigger another one through the default
 # GITHUB_TOKEN, and pushing more than three tags at once produces no tag event
-# either — version.yml therefore creates its own release inline.
+# either. The version workflow publishes each module release directly.
 #
 # softprops/action-gh-release is idempotent, so the two paths cannot collide.
 on:

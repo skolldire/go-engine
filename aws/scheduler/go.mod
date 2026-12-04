@@ -7,7 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/iam v1.68.0
 	github.com/aws/aws-sdk-go-v2/service/scheduler v1.27.0
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.0
-	github.com/skolldire/go-engine/aws/core v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
 )
 
 require (

@@ -3,10 +3,10 @@ module github.com/skolldire/go-engine/engine/providers/aws/queue
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/aws/queue v0.0.0
-	github.com/skolldire/go-engine/concurrency v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.1.0
+	github.com/skolldire/go-engine/concurrency v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
 )
 
 require (

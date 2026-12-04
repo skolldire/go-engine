@@ -9,10 +9,10 @@ replace github.com/skolldire/go-engine/database/mongodb/native => ../../../../..
 replace github.com/skolldire/go-engine/engine => ../../../../../../engine
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/database/mongodb/native v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/mongodb v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/database/mongodb/native v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/mongodb v0.1.0
 )
 
 require (

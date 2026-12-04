@@ -2,7 +2,7 @@ module example.com/provider-rds-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/engine/providers/aws/rds v0.0.0
+require github.com/skolldire/go-engine/engine/providers/aws/rds v0.1.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.0 // indirect
@@ -25,12 +25,12 @@ require (
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/pgx/v5 v5.11.0 // indirect
 	github.com/jackc/puddle/v2 v2.2.2 // indirect
-	github.com/skolldire/go-engine/aws/core v0.0.0 // indirect
-	github.com/skolldire/go-engine/aws/rds v0.0.0 // indirect
-	github.com/skolldire/go-engine/config v0.0.0 // indirect
-	github.com/skolldire/go-engine/database/atomic v0.0.0 // indirect
-	github.com/skolldire/go-engine/database/postgres v0.0.0 // indirect
-	github.com/skolldire/go-engine/engine v0.0.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/rds v0.1.0 // indirect
+	github.com/skolldire/go-engine/config v0.1.0 // indirect
+	github.com/skolldire/go-engine/database/atomic v0.1.0 // indirect
+	github.com/skolldire/go-engine/database/postgres v0.1.0 // indirect
+	github.com/skolldire/go-engine/engine v0.1.0 // indirect
 	golang.org/x/sync v0.17.0 // indirect
 	golang.org/x/text v0.29.0 // indirect
 )

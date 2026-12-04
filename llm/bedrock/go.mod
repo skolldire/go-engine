@@ -4,9 +4,9 @@ go 1.27.0
 
 require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.27
-	github.com/skolldire/go-engine/aws/bedrock v0.0.0
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/llm v0.0.0
+	github.com/skolldire/go-engine/aws/bedrock v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/llm v0.1.0
 )
 
 require (

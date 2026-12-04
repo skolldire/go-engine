@@ -11,10 +11,10 @@ replace github.com/skolldire/go-engine/aws/rekognition => ../../../../../../../a
 replace github.com/skolldire/go-engine/engine => ../../../../../../../engine
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/aws/rekognition v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/rekognition v0.1.0
 )
 
 require (
@@ -34,7 +34,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.52.0 // indirect
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/skolldire/go-engine/aws/rekognition v0.0.0 // indirect
+	github.com/skolldire/go-engine/aws/rekognition v0.1.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/config => ../../../../../../../config

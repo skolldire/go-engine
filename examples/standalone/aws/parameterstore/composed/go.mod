@@ -3,9 +3,9 @@ module example.com/config-parameterstore-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/aws/parameterstore v0.0.0
-	github.com/skolldire/go-engine/config/viper v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/aws/parameterstore v0.1.0
+	github.com/skolldire/go-engine/config/viper v0.1.0
 )
 
 require (

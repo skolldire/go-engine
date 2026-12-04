@@ -9,10 +9,10 @@ replace github.com/skolldire/go-engine/aws/mail => ../../../../aws/mail
 replace github.com/skolldire/go-engine/engine => ../../../../engine
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.0.0
-	github.com/skolldire/go-engine/aws/mail v0.0.0
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
+	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/mail v0.1.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
 )
 
 require (

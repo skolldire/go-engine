@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/database/sqlite
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/database/atomic v0.0.0
+	github.com/skolldire/go-engine/database/atomic v0.1.0
 	modernc.org/sqlite v1.63.0
 )
 

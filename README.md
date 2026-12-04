@@ -7,8 +7,7 @@ configuration and explicit dependencies: nothing reads the environment, starts
 background work or registers global state on import.
 
 - **Go 1.27.0 or later.** See [Compatibility](COMPATIBILITY.md).
-- **Status:** every library module is currently *unreleased*. See
-  [Versions](#versions) before depending on it.
+- **Module versions:** see [Versions](#versions) for catalog approvals and published tags.
 
 ## Quickstart
 
@@ -259,8 +258,9 @@ contracts to design decisions, goes in the module README.
 
 ## Versions
 
-The current catalog lists library modules as **unreleased**. Use this checkout
-for evaluation. Published pre-v1 modules can change API across minor versions;
+The catalog records approved module versions. A version becomes installable
+when its module tag is published. Use this checkout to evaluate pending
+versions. Published pre-v1 modules can change API across minor versions, so
 pin the module versions your application uses. The
 [release guide](RELEASING.md) explains the release tracks,
 [Compatibility](COMPATIBILITY.md) covers Go versions and API stability, and

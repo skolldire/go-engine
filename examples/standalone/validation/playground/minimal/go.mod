@@ -16,8 +16,8 @@ require (
 replace github.com/skolldire/go-engine/validation => ../../../../../validation
 
 require (
-	github.com/skolldire/go-engine/validation v0.0.0
-	github.com/skolldire/go-engine/validation/playground v0.0.0
+	github.com/skolldire/go-engine/validation v0.1.0
+	github.com/skolldire/go-engine/validation/playground v0.1.0
 )
 
 replace github.com/skolldire/go-engine/validation/playground => ../../../../../validation/playground

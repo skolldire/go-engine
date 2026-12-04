@@ -3,10 +3,10 @@ module example.com/engine-provider-rabbitmq-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/config v0.0.0
-	github.com/skolldire/go-engine/engine v0.0.0
-	github.com/skolldire/go-engine/engine/providers/rabbitmq v0.0.0
-	github.com/skolldire/go-engine/messaging/rabbitmq v0.0.0
+	github.com/skolldire/go-engine/config v0.1.0
+	github.com/skolldire/go-engine/engine v0.1.0
+	github.com/skolldire/go-engine/engine/providers/rabbitmq v0.1.0
+	github.com/skolldire/go-engine/messaging/rabbitmq v0.1.0
 )
 
 require (
