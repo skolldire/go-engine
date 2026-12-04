@@ -180,3 +180,98 @@ func TestAWSEmulatorDeadLetter(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAWSEmulatorBatchConsumer(t *testing.T) {
+	endpoint := os.Getenv("GO_ENGINE_AWS_EMULATOR_ENDPOINT")
+	if endpoint == "" {
+		t.Skip("set GO_ENGINE_AWS_EMULATOR_ENDPOINT to verify SQS batch operations")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
+	defer cancel()
+	cfg := core.DefaultConfig()
+	cfg.Region, cfg.Endpoint = "us-east-1", endpoint
+	session, err := core.Load(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf("batch-orders-%d", time.Now().UnixNano())
+	dead, err := New(session, Config{Name: name + "-dead"}, Dependencies{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, stop := context.WithCancel(ctx)
+	defer stop()
+	var received, deleted, extended atomic.Int32
+	source, err := New(session, Config{Name: name}, Dependencies{Wrap: func(operation string, call func(context.Context) error) func(context.Context) error {
+		return func(ctx context.Context) error {
+			err := call(ctx)
+			if err != nil {
+				return err
+			}
+			switch operation {
+			case "receive messages":
+				received.Add(1)
+			case "acknowledge message batch":
+				deleted.Add(1)
+				stop()
+			case "extend message visibility batch":
+				extended.Add(1)
+			}
+			return nil
+		}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, client := range []*Client{source, dead} {
+		created, err := client.Raw().CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String(client.cfg.Name)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if _, err := client.Raw().DeleteQueue(ctx, &sqs.DeleteQueueInput{QueueUrl: created.QueueUrl}); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	outgoing := make([]Outgoing, 10)
+	for i := range outgoing {
+		outgoing[i] = Outgoing{Body: []byte(fmt.Sprint(i)), Attributes: map[string]string{"kind": "order"}}
+	}
+	if _, err := source.SendBatch(ctx, outgoing); err != nil {
+		t.Fatal(err)
+	}
+	opts := DefaultConsumeOptions()
+	opts.Workers, opts.Poll, opts.Visibility = 10, time.Second, 2*time.Second
+	opts.AckWindow = 250 * time.Millisecond
+	opts.DeadLetter = func(ctx context.Context, record DeadLetterDelivery) error {
+		_, err := dead.Send(ctx, record.Body, record.Attributes)
+		return err
+	}
+	var handled atomic.Int32
+	err = ConsumeJSON(worker, source, func(ctx context.Context, record Message[int]) error {
+		handled.Add(1)
+		timer := time.NewTimer(1300 * time.Millisecond)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		if record.Body == 2 {
+			return Permanent(errors.New("invalid order"))
+		}
+		return nil
+	}, opts)
+	if !errors.Is(err, context.Canceled) || handled.Load() != 10 || received.Load() != 1 || deleted.Load() != 1 || extended.Load() == 0 {
+		t.Fatalf("handled=%d receives=%d deletes=%d extensions=%d err=%v", handled.Load(), received.Load(), deleted.Load(), extended.Load(), err)
+	}
+	deadURL, err := dead.queueURL(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := dead.Raw().ReceiveMessage(ctx, &sqs.ReceiveMessageInput{QueueUrl: aws.String(deadURL), WaitTimeSeconds: 2, MessageAttributeNames: []string{"All"}})
+	if err != nil || len(result.Messages) != 1 || aws.ToString(result.Messages[0].Body) != "2" || stringAttributes(result.Messages[0].MessageAttributes)["kind"] != "order" {
+		t.Fatal(result, err)
+	}
+}

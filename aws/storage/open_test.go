@@ -119,3 +119,38 @@ func TestOpenKeepsStreamAliveAfterMiddlewareReturns(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+func TestOpenWithOptionsPinsConfirmedObject(t *testing.T) {
+	t.Setenv("AWS_ACCESS_KEY_ID", "testing")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "testing")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("versionId") == "confirmed" {
+			_, _ = io.WriteString(w, "original")
+			return
+		}
+		if r.Header.Get("If-Match") != "\"original\"" {
+			t.Errorf("missing condition: %v", r.Header.Get("If-Match"))
+		}
+		w.WriteHeader(http.StatusPreconditionFailed)
+	}))
+	defer server.Close()
+	session, err := core.Load(t.Context(), core.Config{Region: "us-east-1", Endpoint: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := New(session, Config{Bucket: "receipts"}, Dependencies{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := client.OpenWithOptions(t.Context(), "receipt", OpenOptions{VersionID: "confirmed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(got.Body)
+	if closeErr := got.Body.Close(); err != nil || closeErr != nil || string(body) != "original" {
+		t.Fatal(string(body), err, closeErr)
+	}
+	if _, err := client.OpenWithOptions(t.Context(), "receipt", OpenOptions{IfMatch: "\"original\""}); !errors.Is(err, ErrObjectChanged) {
+		t.Fatal(err)
+	}
+}

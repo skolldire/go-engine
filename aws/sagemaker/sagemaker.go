@@ -65,12 +65,32 @@ const (
 	maxPayloadBytes = 6 << 20
 )
 
+// InvokeOptions bounds the JSON request and response. Zero selects the default.
+type InvokeOptions struct {
+	MaxRequestBytes, MaxResponseBytes int
+}
+
 // InvokeJSON encodes a Go value and decodes the endpoint response into Output.
 func InvokeJSON[Input, Output any](ctx context.Context, c *Client, input Input) (Output, error) {
+	return InvokeJSONWithOptions[Input, Output](ctx, c, input, InvokeOptions{})
+}
+
+// InvokeJSONWithOptions applies application-specific JSON size limits.
+func InvokeJSONWithOptions[Input, Output any](ctx context.Context, c *Client, input Input, opts InvokeOptions) (Output, error) {
+
 	var zero Output
+	if opts.MaxRequestBytes < 0 || opts.MaxRequestBytes > maxPayloadBytes || opts.MaxResponseBytes < 0 || opts.MaxResponseBytes > maxPayloadBytes {
+		return zero, &ConfigError{Field: "limits", Reason: "requires request and response limits from 0 to 6 MiB"}
+	}
+	if opts.MaxRequestBytes == 0 {
+		opts.MaxRequestBytes = maxPayloadBytes
+	}
+	if opts.MaxResponseBytes == 0 {
+		opts.MaxResponseBytes = maxPayloadBytes
+	}
 	body, err := json.Marshal(input)
-	if err != nil || len(body) > maxPayloadBytes || bytes.Equal(body, []byte("null")) {
-		return zero, &ConfigError{Field: "input", Reason: "requires non-null JSON of at most 6 MiB"}
+	if err != nil || len(body) > opts.MaxRequestBytes || bytes.Equal(body, []byte("null")) {
+		return zero, &ConfigError{Field: "input", Reason: "requires non-null JSON within the configured request limit"}
 	}
 	result, err := core.Call(ctx, c.session, nil, "invoke endpoint", c.endpoint, func(ctx context.Context) (*sdk.InvokeEndpointOutput, error) {
 		return c.native.InvokeEndpoint(ctx, &sdk.InvokeEndpointInput{
@@ -79,6 +99,9 @@ func InvokeJSON[Input, Output any](ctx context.Context, c *Client, input Input) 
 	})
 	if err != nil {
 		return zero, err
+	}
+	if len(result.Body) > opts.MaxResponseBytes {
+		return zero, ErrInvalidResponse
 	}
 	return decode[Output](result.Body, aws.ToString(result.ContentType))
 }

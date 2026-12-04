@@ -68,7 +68,7 @@ type Request[T any] struct {
 
 // ConverseJSON asks a provider for one JSON object, decodes it into T and validates it.
 func ConverseJSON[T any](ctx context.Context, provider Provider, req Request[T]) (T, error) {
-	var zero, value T
+	var zero T
 	if ctx == nil || provider == nil || req.Validate == nil {
 		return zero, &ConfigError{"request", "requires a context, provider and result validator"}
 	}
@@ -79,6 +79,11 @@ func ConverseJSON[T any](ctx context.Context, provider Provider, req Request[T])
 	if err != nil {
 		return zero, err
 	}
+	return decodeResult(body, req.Validate)
+}
+
+func decodeResult[T any](body []byte, validate func(T) error) (T, error) {
+	var zero, value T
 	body = bytes.TrimSpace(body)
 	if len(body) == 0 || len(body) > 64<<10 || body[0] != '{' || !utf8.Valid(body) {
 		return zero, ErrInvalidResponse
@@ -88,7 +93,7 @@ func ConverseJSON[T any](ctx context.Context, provider Provider, req Request[T])
 	if decoder.Decode(&value) != nil || decoder.Decode(new(any)) != io.EOF {
 		return zero, ErrInvalidResponse
 	}
-	if err := req.Validate(value); err != nil {
+	if err := validate(value); err != nil {
 		return zero, errors.Join(ErrInvalidResponse, err)
 	}
 	return value, nil

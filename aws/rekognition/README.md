@@ -21,3 +21,7 @@ in AWS Emulator. The test verifies a composition label, rather than evaluating
 the accuracy of object detection in photographs.
 
 For unit tests, use [`rekognitiontest.Detector`](rekognitiontest/fake.go) and supply callbacks for the operations under test.
+
+`DetectModerationLabels` returns the moderation taxonomy for an S3 image,
+with optional version pinning, scores and hierarchy. The application
+chooses its own moderation thresholds and policy.

@@ -6,7 +6,7 @@ replace github.com/skolldire/go-engine/aws/transcribe => ../../../../../aws/tran
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/transcribe v0.1.0
+	github.com/skolldire/go-engine/aws/transcribe v0.2.0
 )
 
 require (

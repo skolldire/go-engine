@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -156,11 +157,23 @@ func (c *Client) post(ctx context.Context, endpoint string, input any) (*http.Re
 	}
 	res, err := c.http.Do(req)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, errors.Join(llm.ErrTimeout, err)
+		}
 		return nil, err
 	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		_ = res.Body.Close()
 		status := &StatusError{Code: res.StatusCode}
+		defer func() { _ = res.Body.Close() }()
+		if res.StatusCode == http.StatusBadRequest {
+			var failure struct{ Error struct{ Code string } }
+			if json.NewDecoder(io.LimitReader(res.Body, 16<<10)).Decode(&failure) == nil {
+				switch strings.ToLower(failure.Error.Code) {
+				case "unsupported_parameter", "unsupported_value", "model_not_supported", "operationnotsupported":
+					return nil, &llm.Failure{Class: llm.ErrUnsupported, Cause: status}
+				}
+			}
+		}
 		if res.StatusCode == http.StatusTooManyRequests {
 			return nil, &llm.ThrottleError{RetryAfter: retryDelay(res.Header, time.Now()), Cause: status}
 		}
@@ -175,9 +188,11 @@ type message struct {
 }
 
 type request struct {
-	Model    string    `json:"model"`
-	Messages []message `json:"messages"`
-	Format   format    `json:"response_format"`
+	Model       string    `json:"model"`
+	Messages    []message `json:"messages"`
+	Format      format    `json:"response_format"`
+	MaxTokens   *int32    `json:"max_completion_tokens,omitempty"`
+	Temperature *float64  `json:"temperature,omitempty"`
 }
 
 type format struct {
@@ -205,27 +220,62 @@ func (c *Client) request(in llm.Input) request {
 }
 
 func readResponse(r io.Reader) (json.RawMessage, error) {
+	body, _, err := readStructured(r, "")
+	if errors.Is(err, llm.ErrTruncated) || errors.Is(err, llm.ErrFiltered) || errors.Is(err, llm.ErrRefused) {
+		return nil, errors.Join(llm.ErrInvalidResponse, err)
+	}
+	return body, err
+}
+
+// ConverseStructured requests JSON and returns completion metadata.
+func (c *Client) ConverseStructured(ctx context.Context, in llm.Input, opts llm.GenerationOptions) (json.RawMessage, llm.Summary, error) {
+	if ctx == nil {
+		return nil, llm.Summary{}, &llm.ConfigError{Field: "context", Reason: "is required"}
+	}
+	if err := c.validateChat(); err != nil {
+		return nil, llm.Summary{}, err
+	}
+	if err := in.Validate(); err != nil {
+		return nil, llm.Summary{}, err
+	}
+	if err := opts.Validate(); err != nil {
+		return nil, llm.Summary{}, err
+	}
+	input := c.request(in)
+	input.MaxTokens, input.Temperature = opts.MaxTokens, opts.Temperature
+	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
+	defer cancel()
+	res, err := c.post(ctx, c.cfg.Endpoint, input)
+	if err != nil {
+		return nil, llm.Summary{}, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	return readStructured(res.Body, c.cfg.Model)
+}
+
+func readStructured(r io.Reader, model string) (json.RawMessage, llm.Summary, error) {
+	summary := llm.Summary{Model: model}
 	body, err := io.ReadAll(io.LimitReader(r, responseLimit+1))
 	if err != nil {
-		return nil, err
+		return nil, summary, err
 	}
-	var response struct {
-		Choices []struct {
-			FinishReason string `json:"finish_reason"`
-			Message      struct {
-				Content string `json:"content"`
-				Refusal string `json:"refusal"`
-			} `json:"message"`
-		} `json:"choices"`
+	var out chatOutput
+	if len(body) > responseLimit || json.Unmarshal(body, &out) != nil || len(out.Choices) != 1 {
+		return nil, summary, llm.ErrInvalidResponse
 	}
-	if len(body) > responseLimit || json.Unmarshal(body, &response) != nil || len(response.Choices) != 1 {
-		return nil, llm.ErrInvalidResponse
+	out.update(&summary)
+	choice := out.Choices[0]
+	switch {
+	case choice.Finish == "length":
+		return nil, summary, llm.ErrTruncated
+	case choice.Finish == "content_filter":
+		return nil, summary, llm.ErrFiltered
+	case choice.Message.Refusal != "":
+		return nil, summary, llm.ErrRefused
+	case choice.Finish != "stop" || choice.Message.Text == "":
+		return nil, summary, llm.ErrInvalidResponse
 	}
-	choice := response.Choices[0]
-	if choice.FinishReason != "stop" || choice.Message.Refusal != "" || choice.Message.Content == "" {
-		return nil, llm.ErrInvalidResponse
-	}
-	return json.RawMessage(choice.Message.Content), nil
+	return json.RawMessage(choice.Message.Text), summary, nil
 }
 
 func retryDelay(header http.Header, now time.Time) time.Duration {

@@ -12,7 +12,7 @@ replace github.com/skolldire/go-engine/concurrency => ../../../../../../../concu
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/queue v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.2.0
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine/providers/aws/queue v0.1.0
 )

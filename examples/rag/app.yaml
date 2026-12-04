@@ -1,0 +1,12 @@
+aws:
+  region: us-east-1
+backend: fixture
+store: pgvector
+dimension: 2
+table: embeddings
+bucket: ""
+index: ""
+model: ""
+endpoint: ""
+embedding_model: ""
+embedding_endpoint: ""

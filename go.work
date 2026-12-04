@@ -42,6 +42,7 @@ use (
 	./httpclient/resty
 	./harness/legacy-inventory
 	./harness/messaging-trace
+	./harness/lambdaevents
 	./router/otel
 	./telemetry/otlpgrpc
 	./telemetry/otlphttp
@@ -53,6 +54,7 @@ use (
 	./rpc/grpc
 	./aws/core
 	./aws/queue
+	./aws/lambdaevents
 	./engine/providers/aws/queue
 	./database/gorm
 	./engine
@@ -151,4 +153,14 @@ use (
 	./llm/openai
 	./llm/bedrock
 	./azure/core
+	./aws/guardrails
+	./llm/otel
+	./aws/bedrockagent
+	./aws/knowledgebase
+	./aws/durable
+	./vector
+	./vector/pgvector
+	./vector/s3
+	./examples/document-ai
+	./examples/rag
 )

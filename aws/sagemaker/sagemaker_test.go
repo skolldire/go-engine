@@ -31,3 +31,16 @@ func FuzzDecode(f *testing.F) {
 		_, _ = decode[prediction](body, "application/json")
 	})
 }
+
+func TestInvokeLimitsRejectBeforeRequest(t *testing.T) {
+	for _, opts := range []InvokeOptions{{MaxRequestBytes: 1}, {MaxResponseBytes: -1}} {
+		if _, err := InvokeJSONWithOptions[string, prediction](t.Context(), nil, "request", opts); err == nil {
+			t.Fatal(opts)
+		} else {
+			var cfg *ConfigError
+			if !errors.As(err, &cfg) {
+				t.Fatal(err)
+			}
+		}
+	}
+}

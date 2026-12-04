@@ -287,3 +287,14 @@ func (c *Client[M]) hits(ctx context.Context, input sdk.QueryVectorsInput, limit
 	}
 	return hits, nil
 }
+
+// Delete removes the supplied vector if present.
+func (c *Client[M]) Delete(ctx context.Context, key string) error {
+	if err := validateVectorKey(key); err != nil {
+		return err
+	}
+	_, err := core.Call(ctx, c.session, c.deps.Wrap, "delete vector", c.cfg.Index, func(ctx context.Context) (*sdk.DeleteVectorsOutput, error) {
+		return c.native.DeleteVectors(ctx, &sdk.DeleteVectorsInput{VectorBucketName: aws.String(c.cfg.Bucket), IndexName: aws.String(c.cfg.Index), Keys: []string{key}})
+	})
+	return err
+}

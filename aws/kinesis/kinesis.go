@@ -173,7 +173,7 @@ func Consume[T any](ctx context.Context, c *Client, checkpoints CheckpointStore,
 					return err
 				}
 				position := Position{Shard: state.shard, Sequence: aws.ToString(item.SequenceNumber)}
-				record, err := decode[T](item.Data, aws.ToString(item.PartitionKey), position)
+				record, err := DecodeRecord[T](item.Data, aws.ToString(item.PartitionKey), position)
 				if err != nil {
 					return err
 				}
@@ -260,7 +260,8 @@ func (c *Client) openCursor(ctx context.Context, state *cursor) error {
 	return nil
 }
 
-func decode[T any](payload []byte, key string, position Position) (Record[T], error) {
+// DecodeRecord decodes a record published by PublishJSON.
+func DecodeRecord[T any](payload []byte, key string, position Position) (Record[T], error) {
 	record := Record[T]{Key: key, Position: position}
 	body, headers, err := splitRecord(payload)
 	if err != nil || bytes.Equal(bytes.TrimSpace(body), []byte("null")) || json.Unmarshal(body, &record.Value) != nil {

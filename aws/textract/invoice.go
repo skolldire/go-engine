@@ -10,11 +10,26 @@ import (
 // Invoice holds the normalized field names reported for one invoice or receipt.
 // Date uses the text printed on the source document.
 type Invoice struct {
-	Index    int32      `json:"index"`
-	Supplier string     `json:"supplier,omitempty"`
-	Date     string     `json:"date,omitempty"`
-	Total    *Amount    `json:"total,omitempty"`
-	Items    []LineItem `json:"items"`
+	Index    int32          `json:"index"`
+	Supplier string         `json:"supplier,omitempty"`
+	Date     string         `json:"date,omitempty"`
+	Total    *Amount        `json:"total,omitempty"`
+	Items    []LineItem     `json:"items"`
+	Subtotal *Amount        `json:"subtotal,omitempty"`
+	Tax      *Amount        `json:"tax,omitempty"`
+	TaxID    string         `json:"tax_id,omitempty"`
+	Currency string         `json:"currency,omitempty"`
+	Fields   []ExpenseField `json:"fields,omitempty"`
+}
+
+// ExpenseField retains source text and optional service metadata.
+type ExpenseField struct {
+	Type       string   `json:"type"`
+	Text       string   `json:"text"`
+	Label      string   `json:"label,omitempty"`
+	Page       *int32   `json:"page,omitempty"`
+	Confidence *float32 `json:"confidence,omitempty"`
+	Currency   string   `json:"currency,omitempty"`
 }
 
 // Amount preserves exact recognized text and the currency code when detected.
@@ -76,7 +91,9 @@ func mapExpenses(documents []types.ExpenseDocument) []Invoice {
 		invoice := Invoice{
 			Index: aws.ToInt32(doc.ExpenseIndex), Supplier: summary["VENDOR_NAME"].amount.Text,
 			Date: summary["INVOICE_RECEIPT_DATE"].amount.Text, Total: summary["TOTAL"].optionalAmount(),
-			Items: make([]LineItem, 0),
+			Items: make([]LineItem, 0), Subtotal: summary["SUBTOTAL"].optionalAmount(), Tax: summary["TAX"].optionalAmount(),
+			TaxID: summary["VENDOR_VAT_NUMBER"].amount.Text, Currency: summary["TOTAL"].amount.Currency,
+			Fields: expenseFields(doc.SummaryFields),
 		}
 		for _, group := range doc.LineItemGroups {
 			for _, row := range group.LineItems {
@@ -91,4 +108,24 @@ func mapExpenses(documents []types.ExpenseDocument) []Invoice {
 		invoices = append(invoices, invoice)
 	}
 	return invoices
+}
+
+// expenseFields keeps every reported summary field, including labels not normalized above.
+func expenseFields(fields []types.ExpenseField) []ExpenseField {
+	var out []ExpenseField
+	for _, field := range fields {
+		if field.Type == nil || field.ValueDetection == nil {
+			continue
+		}
+		value := ExpenseField{Type: aws.ToString(field.Type.Text), Text: aws.ToString(field.ValueDetection.Text),
+			Page: field.PageNumber, Confidence: field.ValueDetection.Confidence}
+		if field.LabelDetection != nil {
+			value.Label = aws.ToString(field.LabelDetection.Text)
+		}
+		if field.Currency != nil {
+			value.Currency = aws.ToString(field.Currency.Code)
+		}
+		out = append(out, value)
+	}
+	return out
 }

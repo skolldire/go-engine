@@ -51,3 +51,10 @@ The adapter sends one batch and reorders the returned vectors by input index.
 For keyless Azure authentication, pass the scoped token callback from
 [azure/core](../../azure/core/README.md) to `Dependencies.Credentials` and leave
 `APIKeyHeader` false. Azure Identity manages the token cache and renewal.
+
+`ConverseStructured` returns schema-mode or JSON-mode results with reported
+usage and completion metadata. `CompleteTurn` and `StreamTurn` map function
+tools, HTTPS or inline image inputs, and named inline PDFs to Chat
+Completions. Endpoint and model support varies. The adapter passes image
+references to the provider and performs no attachment downloads. Embeddings
+send the entire batch in one request and reject missing or duplicate indices.

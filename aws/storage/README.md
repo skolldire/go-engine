@@ -93,3 +93,8 @@ single-PUT uploads.
 ## Behavior notes
 
 For `Open`, the retry and middleware context only bounds opening the response. The returned stream keeps its own deadline, derived from the client timeout, and stays tied to the caller's context after that. The composite SHA-256 checksum of a multipart upload is accepted with or without the `-<parts>` suffix some endpoints append.
+
+For asynchronous processing, keep the `VersionID` or `ETag` from
+`ConfirmUpload`. Pass it to `OpenWithOptions` as `VersionID` or `IfMatch`
+to read the confirmed object. `ErrObjectChanged` identifies a failed ETag
+precondition. Reading a historical version requires `s3:GetObjectVersion`.

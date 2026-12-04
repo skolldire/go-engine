@@ -1,6 +1,7 @@
 package table
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -33,9 +34,10 @@ func TestAWSEmulator(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err = client.Raw().CreateTable(ctx, &dynamodb.CreateTableInput{TableName: aws.String(name),
-		BillingMode:          types.BillingModePayPerRequest,
-		KeySchema:            []types.KeySchemaElement{{AttributeName: aws.String("ID"), KeyType: types.KeyTypeHash}},
-		AttributeDefinitions: []types.AttributeDefinition{{AttributeName: aws.String("ID"), AttributeType: types.ScalarAttributeTypeS}},
+		BillingMode:            types.BillingModePayPerRequest,
+		KeySchema:              []types.KeySchemaElement{{AttributeName: aws.String("ID"), KeyType: types.KeyTypeHash}},
+		AttributeDefinitions:   []types.AttributeDefinition{{AttributeName: aws.String("ID"), AttributeType: types.ScalarAttributeTypeS}, {AttributeName: aws.String("Item"), AttributeType: types.ScalarAttributeTypeS}},
+		GlobalSecondaryIndexes: []types.GlobalSecondaryIndex{{IndexName: aws.String("items-index"), KeySchema: []types.KeySchemaElement{{AttributeName: aws.String("Item"), KeyType: types.KeyTypeHash}}, Projection: &types.Projection{ProjectionType: types.ProjectionTypeAll}}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +74,51 @@ func TestAWSEmulator(t *testing.T) {
 	if seen != 1 {
 		t.Fatal(seen)
 	}
+	stale := order{ID: "42", Item: "stale"}
+	if err := client.TransactionConditional(ctx, "", ConditionalWrite[order]{Write: Write[order]{Put: &stale}, Condition: Condition{Attribute: "Item", Equals: "book"}}); !errors.Is(err, ErrConditionFailed) {
+		t.Fatal(err)
+	}
+	second := order{ID: "43", Item: "pen"}
+	if err := client.TransactionConditional(ctx, "", ConditionalWrite[order]{Write: Write[order]{Put: &second}, Condition: Condition{Attribute: "ID", Absent: true}}); err != nil {
+		t.Fatal(err)
+	}
+	opts := PageOptions{QueryOptions: QueryOptions{PageSize: 1}, Index: &Index{Name: "items-index", PartitionKey: "Item"}}
+	first, err := client.QueryPage(ctx, "pen", opts)
+	if err != nil || len(first.Items) != 1 || first.Next == "" {
+		t.Fatal(first, err)
+	}
+	opts.Cursor = first.Next
+	if _, err := client.QueryPage(ctx, "book", opts); !errors.Is(err, core.ErrInvalidInput) {
+		t.Fatal(err)
+	}
+	next, err := client.QueryPage(ctx, "pen", opts)
+	if err != nil || len(next.Items) != 1 || next.Items[0].ID == first.Items[0].ID {
+		t.Fatal(next, err)
+	}
+
+	start := make(chan struct{})
+	outcomes := make(chan error, 2)
+	for _, item := range []string{"new-a", "new-b"} {
+		go func() {
+			<-start
+			value := order{ID: "42", Item: item}
+			outcomes <- client.TransactionConditional(ctx, "", ConditionalWrite[order]{Write: Write[order]{Put: &value}, Condition: Condition{Attribute: "Item", Equals: "pen"}})
+		}()
+	}
+	close(start)
+	applied := 0
+	for range 2 {
+		err := <-outcomes
+		if err == nil {
+			applied++
+		} else if !errors.Is(err, ErrConditionFailed) {
+			t.Fatal(err)
+		}
+	}
+	if applied != 1 {
+		t.Fatal("successful concurrent writes:", applied)
+	}
+
 	if err := client.Delete(ctx, key); err != nil {
 		t.Fatal(err)
 	}

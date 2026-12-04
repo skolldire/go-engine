@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/textract v0.1.0
+	github.com/skolldire/go-engine/aws/textract v0.2.0
 )
 
 require (

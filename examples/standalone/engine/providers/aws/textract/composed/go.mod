@@ -34,7 +34,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/textract v1.50.0 // indirect
 	github.com/aws/smithy-go v1.28.9 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/skolldire/go-engine/aws/textract v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/textract v0.2.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/config => ../../../../../../../config

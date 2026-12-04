@@ -195,12 +195,18 @@ func ConsumeJSON[T any](ctx context.Context, q Queue, handler func(context.Conte
 	if handler == nil {
 		return &ConfigError{"Handler", "is required"}
 	}
+	if err := opts.Envelope.Validate(); err != nil {
+		return err
+	}
 	return q.Consume(ctx, func(ctx context.Context, message Message[[]byte]) error {
-		var body T
-		if err := json.Unmarshal(message.Body, &body); err != nil {
-			return errors.Join(core.ErrInvalidInput, err)
+		decoded, err := DecodeJSON[T](message, opts.Envelope)
+		if err != nil {
+			return err
 		}
-		return handler(ctx, Message[T]{message.ID, body, message.Attributes, message.ReceiveCount})
+		if client, ok := q.(*Client); ok && (opts.Envelope == EventBridge || opts.Envelope == SNS) && client.deps.ExtractHeaders != nil {
+			ctx = client.deps.ExtractHeaders(ctx, decoded.Attributes)
+		}
+		return handler(ctx, decoded)
 	}, opts)
 }
 

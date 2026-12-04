@@ -3,10 +3,10 @@ module example.com/llm-bedrock-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/bedrock v0.1.0
+	github.com/skolldire/go-engine/aws/bedrock v0.2.0
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/llm v0.1.0
-	github.com/skolldire/go-engine/llm/bedrock v0.1.0
+	github.com/skolldire/go-engine/llm v0.2.0
+	github.com/skolldire/go-engine/llm/bedrock v0.2.0
 )
 
 require (
@@ -26,6 +26,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.5 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.52.0 // indirect
 	github.com/aws/smithy-go v1.28.9 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
+	golang.org/x/text v0.14.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/llm/bedrock => ../../../../../llm/bedrock

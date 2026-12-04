@@ -6,7 +6,7 @@ replace github.com/skolldire/go-engine/aws/s3vectors => ../../../../../aws/s3vec
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/s3vectors v0.1.0
+	github.com/skolldire/go-engine/aws/s3vectors v0.2.0
 )
 
 require (

@@ -78,7 +78,7 @@ func TestChatAndStreaming(t *testing.T) {
 	})
 	if err != nil || text.String() != reply.Text || got.Usage == nil || *got.Usage != *reply.Usage ||
 		got.FinishReason != "stop" || got.Model != reply.Model {
-		t.Fatalf("stream = %q %+v, err = %v", text.String(), got, err)
+		t.Fatalf("stream = %q %+v, err = %v, cause = %v", text.String(), got, err, errors.Unwrap(err))
 	}
 }
 

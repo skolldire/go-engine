@@ -17,3 +17,7 @@ The application's AWS identity needs `comprehend:DetectSentiment`. The
 the endpoint and the typed response for synthetic support messages.
 
 For unit tests, use [`comprehendtest.Detector`](comprehendtest/fake.go) and supply callbacks for the operations under test.
+
+`DetectPII` reports entity types, character offsets and confidence for
+English or Spanish input. It does not return detected substrings or decide
+whether to redact them.

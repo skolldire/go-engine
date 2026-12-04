@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -95,21 +96,37 @@ const (
 // ConverseJSON requests one tool call and validates its arguments as a Go value.
 // The tool is a response format. It is never executed by the client.
 func ConverseJSON[T any](ctx context.Context, c *Client, req Request[T]) (T, error) {
+	value, _, err := ConverseJSONWithMetadata(ctx, c, req, GenerationOptions{})
+	return value, err
+}
+
+// GenerationOptions applies per-request inference settings.
+type GenerationOptions struct {
+	MaxTokens   *int32
+	Temperature *float32
+}
+
+// ConverseJSONWithMetadata returns validated tool arguments and model metadata.
+func ConverseJSONWithMetadata[T any](ctx context.Context, c *Client, req Request[T], opts GenerationOptions) (T, TextResult, error) {
 	var zero T
 	if strings.TrimSpace(req.Prompt) == "" || len(req.Prompt)+len(req.System) > maxInputBytes || !utf8.ValidString(req.Prompt) || !utf8.ValidString(req.System) {
-		return zero, &ConfigError{Field: "prompt", Reason: "requires UTF-8 input totaling at most 64 KiB"}
+		return zero, TextResult{}, &ConfigError{Field: "prompt", Reason: "requires UTF-8 input totaling at most 64 KiB"}
 	}
 	if req.Validate == nil {
-		return zero, &ConfigError{Field: "validate", Reason: "a result validator is required"}
+		return zero, TextResult{}, &ConfigError{Field: "validate", Reason: "a result validator is required"}
 	}
 	var schema map[string]any
 	if len(req.Schema) > maxSchemaBytes || json.Unmarshal(req.Schema, &schema) != nil || schema["type"] != "object" {
-		return zero, &ConfigError{Field: "schema", Reason: "requires a JSON object schema of at most 16 KiB"}
+		return zero, TextResult{}, &ConfigError{Field: "schema", Reason: "requires a JSON object schema of at most 16 KiB"}
+	}
+	maxTokens := opts.MaxTokens
+	if maxTokens == nil {
+		maxTokens = aws.Int32(c.cfg.MaxTokens)
 	}
 	input := &sdk.ConverseInput{
 		ModelId:         aws.String(c.cfg.ModelID),
 		Messages:        []types.Message{{Role: types.ConversationRoleUser, Content: []types.ContentBlock{&types.ContentBlockMemberText{Value: req.Prompt}}}},
-		InferenceConfig: &types.InferenceConfiguration{MaxTokens: aws.Int32(c.cfg.MaxTokens)},
+		InferenceConfig: &types.InferenceConfiguration{MaxTokens: maxTokens, Temperature: opts.Temperature},
 		ToolConfig: &types.ToolConfiguration{
 			Tools: []types.Tool{&types.ToolMemberToolSpec{Value: types.ToolSpecification{
 				Name: aws.String(resultTool), Description: aws.String("Return the final result using the requested response schema."),
@@ -125,13 +142,15 @@ func ConverseJSON[T any](ctx context.Context, c *Client, req Request[T]) (T, err
 		return c.native.Converse(ctx, input)
 	})
 	if err != nil {
-		return zero, err
+		return zero, TextResult{}, err
 	}
+	meta := TextResult{Model: c.cfg.ModelID, StopReason: string(out.StopReason), Usage: tokenUsage(out.Usage)}
 	body, err := toolPayload(out)
 	if err != nil {
-		return zero, err
+		return zero, meta, err
 	}
-	return decode(body, req.Validate)
+	value, err := decode(body, req.Validate)
+	return value, meta, err
 }
 
 func toolPayload(out *sdk.ConverseOutput) ([]byte, error) {
@@ -170,3 +189,12 @@ func decode[T any](body []byte, validate func(T) error) (T, error) {
 	}
 	return value, nil
 }
+
+// ModelID returns the configured model or inference profile.
+func (c *Client) ModelID() string { return c.cfg.ModelID }
+
+// RequestTimeout returns the configured AWS session timeout.
+func (c *Client) RequestTimeout() time.Duration { return c.session.Timeout() }
+
+// MaxTokens returns the configured default generation budget.
+func (c *Client) MaxTokens() int32 { return c.cfg.MaxTokens }

@@ -32,3 +32,14 @@ func FuzzText(f *testing.F) {
 		}
 	})
 }
+
+func TestPIIOffsetsAndLimits(t *testing.T) {
+	entities := []types.PiiEntity{{Type: "NAME", BeginOffset: aws.Int32(1), EndOffset: aws.Int32(3), Score: aws.Float32(0.9)}}
+	out, err := decodePII(entities, 3)
+	if err != nil || len(out) != 1 || out[0].Start != 1 || out[0].End != 3 {
+		t.Fatal(out, err)
+	}
+	if _, err := decodePII(entities, 2); !errors.Is(err, ErrInvalidResponse) {
+		t.Fatal(err)
+	}
+}

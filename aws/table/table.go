@@ -295,32 +295,13 @@ func (c *Client[T]) Update(ctx context.Context, key Key, patch map[string]any) e
 func (c *Client[T]) Query(ctx context.Context, pk any, opts QueryOptions) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		var zero T
-		value, err := keyValue(pk)
+		in, err := c.queryInput(pk, opts, nil)
 		if err != nil {
 			yield(zero, err)
 			return
 		}
-		if opts.PageSize < 0 || opts.PageSize > 1000 || opts.SortPrefix != "" && c.sk == "" {
-			yield(zero, &ConfigError{Field: "QueryOptions", Reason: "invalid page size or sort prefix"})
-			return
-		}
-		expression := "#pk = :pk"
-		names := map[string]string{"#pk": c.pk}
-		values := map[string]types.AttributeValue{":pk": value}
-		if opts.SortPrefix != "" {
-			expression += " AND begins_with(#sk, :sk)"
-			names["#sk"] = c.sk
-			values[":sk"] = &types.AttributeValueMemberS{Value: opts.SortPrefix}
-		}
-		in := dynamodb.QueryInput{TableName: aws.String(c.name), KeyConditionExpression: aws.String(expression),
-			ExpressionAttributeNames: names, ExpressionAttributeValues: values, ScanIndexForward: aws.Bool(!opts.Descending)}
-		if opts.PageSize > 0 {
-			in.Limit = aws.Int32(int32(min(opts.PageSize, 1000)))
-		}
 		for {
-			out, err := core.CallRead(ctx, c.session, c.wrap, "query table", c.name, func(ctx context.Context) (*dynamodb.QueryOutput, error) {
-				return c.native.Query(ctx, &in)
-			})
+			out, err := c.query(ctx, in)
 			if err != nil {
 				yield(zero, err)
 				return
@@ -345,6 +326,10 @@ func (c *Client[T]) Query(ctx context.Context, pk any, opts QueryOptions) iter.S
 
 // Transaction atomically applies all writes on this table.
 func (c *Client[T]) Transaction(ctx context.Context, writes ...Write[T]) error {
+	return c.transaction(ctx, writes, nil, "")
+}
+
+func (c *Client[T]) transaction(ctx context.Context, writes []Write[T], conditions []Condition, token string) error {
 	if len(writes) == 0 || len(writes) > 100 {
 		return &ConfigError{Field: "Writes", Reason: "requires 1 to 100 writes"}
 	}
@@ -372,8 +357,17 @@ func (c *Client[T]) Transaction(ctx context.Context, writes ...Write[T]) error {
 			actions = append(actions, types.TransactWriteItem{Delete: &types.Delete{TableName: aws.String(c.name), Key: key}})
 		}
 	}
+	for i, condition := range conditions {
+		if err := applyCondition(&actions[i], condition); err != nil {
+			return err
+		}
+	}
+	input := &dynamodb.TransactWriteItemsInput{TransactItems: actions}
+	if token != "" {
+		input.ClientRequestToken = aws.String(token)
+	}
 	_, err := core.Call(ctx, c.session, c.wrap, "write transaction", c.name, func(ctx context.Context) (*dynamodb.TransactWriteItemsOutput, error) {
-		return c.native.TransactWriteItems(ctx, &dynamodb.TransactWriteItemsInput{TransactItems: actions})
+		return c.native.TransactWriteItems(ctx, input)
 	})
-	return err
+	return classifyCondition(err)
 }
