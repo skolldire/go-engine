@@ -9,3 +9,5 @@ Publishing this module requires versions of `aws/queue`, `aws/kinesis` and
 `aws/dynamodbstreams` that contain the shared wire decoders. The development
 module and standalone consumers use local replacements until those versions
 are published.
+- Optional routing for functions with multiple event sources. The router
+  dispatches on AWS envelope metadata and preserves typed handler responses.

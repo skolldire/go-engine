@@ -13,7 +13,9 @@ lambda.Start(handler)
 records with bounded concurrency. FIFO groups preserve order and leave each
 group's remaining records unprocessed after its first failure. `Kinesis` and
 `DynamoDBStream` use the first failed sequence as the checkpoint for the
-shard-scoped invocation. DynamoDB's event format does not provide a shard ID.
+shard-scoped invocation. A malformed stream record without a usable sequence
+fails the invocation before dispatch. DynamoDB's event format does not provide
+a shard ID.
 
 Enable `ReportBatchItemFailures` on each SQS or streams event source mapping.
 An optional startup call to `Config.ValidateMapping` uses a caller-provided
@@ -39,6 +41,25 @@ writes and source acknowledgement can be separated by a crash, so use a
 stable deduplication key at the sink.
 
 Use `lambdatest` for contract tests with typed event fixtures.
+
+## Routing multiple sources
+
+Use the optional `Router` when one Lambda function receives several AWS event
+types. Register the same typed handlers you would pass directly to
+`lambda.Start`.
+
+```go
+lambda.Start(lambdaevents.Router(lambdaevents.Routes{
+    SQS: lambdaevents.SQS(processOrder, lambdaevents.SQSOptions{}),
+    HTTP: lambdaevents.HTTP(httpHandler),
+}))
+```
+
+The router uses exact record source markers for SQS, SNS, S3, Kinesis and
+DynamoDB Streams. It recognizes EventBridge version 0 metadata and HTTP v2
+request context. Mixed batches, conflicting envelopes, unknown formats and
+unconfigured routes return an error. Responses from the typed adapters,
+including partial batch failures, pass through unchanged.
 
 ## Integration coverage
 
