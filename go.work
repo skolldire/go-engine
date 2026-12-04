@@ -153,4 +153,14 @@ use (
 	./llm/openai
 	./llm/bedrock
 	./azure/core
+	./aws/guardrails
+	./llm/otel
+	./aws/bedrockagent
+	./aws/knowledgebase
+	./aws/durable
+	./vector
+	./vector/pgvector
+	./vector/s3
+	./examples/document-ai
+	./examples/rag
 )

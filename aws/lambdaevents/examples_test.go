@@ -3,6 +3,7 @@ package lambdaevents_test
 import (
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 
 	"github.com/aws/aws-lambda-go/events"
@@ -91,7 +92,7 @@ func ExampleS3() {
 
 func ExampleHTTP() {
 	handler := lambdaevents.HTTP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, r.URL.Query().Get("id"))
+		fmt.Fprint(w, html.EscapeString(r.URL.Query().Get("id")))
 	}))
 	event := events.APIGatewayV2HTTPRequest{Version: "2.0", RawPath: "/orders", RawQueryString: "id=42"}
 	event.RequestContext.HTTP.Method = http.MethodGet

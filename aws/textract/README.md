@@ -22,3 +22,15 @@ explicit line-item table. In the tested emulator, the PDF probe returned the
 summary fields and did not detect the table.
 
 For unit tests, use [`textracttest.Analyzer`](textracttest/fake.go) and supply callbacks for the operations under test.
+
+`AnalyzeExpense` handles the synchronous single-page case. For a multi-page
+document, call `StartExpenseAnalysis` with an S3 key and optional version
+and request token. Use `WaitExpenseAnalysis` for bounded local polling,
+then pass each page's continuation token to `GetExpenseAnalysis` until
+exhausted. A cancelled wait leaves the service job running. Inspect the
+terminal status before treating partial results as complete.
+
+The invoice preserves recognized subtotal, tax, reported vendor VAT ID and
+currency when present. Summary fields retain original text and optional
+page and confidence information. The application interprets fiscal fields
+and ambiguous number formats.

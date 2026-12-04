@@ -66,3 +66,9 @@ opts.Workers = 20
 opts.BatchSize = 10
 err := queue.ConsumeJSON(ctx, orders, processOrder, opts)
 ```
+
+`MessageTimeout` optionally bounds handler and FIFO waiting time per received
+delivery. Expired deliveries are left for redelivery. `TransportAttempts`
+limits retries of transient poll and visibility request failures and ACK
+attempts. Zero uses the existing policy. Individual visibility failures
+continue to cancel only their affected deliveries.

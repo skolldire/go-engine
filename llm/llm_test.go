@@ -72,3 +72,16 @@ func FuzzConverseJSON(f *testing.F) {
 		}
 	})
 }
+
+func TestToolsValidateModelArgumentsAgainstSchema(t *testing.T) {
+	in := TurnRequest{Tools: []Tool{{Name: "lookup", Schema: []byte(`{"type":"object","properties":{"id":{"type":"integer"}},"required":["id"],"additionalProperties":false}`)}}}
+	for _, tc := range []struct {
+		args string
+		ok   bool
+	}{{`{"id":1}`, true}, {`{"id":"1"}`, false}, {`{"id":1,"tenant":"forged"}`, false}, {`{}`, false}} {
+		err := in.ValidateToolCalls([]ToolCall{{ID: "id-1", Name: "lookup", Arguments: []byte(tc.args)}})
+		if (err == nil) != tc.ok {
+			t.Fatal(tc.args, err)
+		}
+	}
+}

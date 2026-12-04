@@ -57,7 +57,7 @@ func TestHTTPV2(t *testing.T) {
 		if r.Method != "POST" || r.URL.Path != "/orders" || r.URL.Query().Get("page") != "2" || r.Header.Get("Cookie") != "tenant=a" || r.ContentLength != 2 {
 			t.Error(r)
 		}
-		http.SetCookie(w, &http.Cookie{Name: "hello", Value: "world"})
+		http.SetCookie(w, &http.Cookie{Name: "hello", Value: "world", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte{255})
 	}))

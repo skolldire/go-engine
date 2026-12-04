@@ -19,3 +19,6 @@ The [builder example](../../examples/assembled-app) tests deployment and two
 predictions from a synthetic model in AWS Emulator.
 
 For unit tests, use [`sagemakertest.Predictor`](sagemakertest/fake.go) and supply callbacks for the operations under test.
+
+`InvokeJSONWithOptions` accepts smaller request and response size limits
+while preserving typed JSON decoding. Zero limits use the existing defaults.

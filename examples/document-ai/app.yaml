@@ -1,0 +1,9 @@
+aws:
+  region: us-east-1
+bucket: receipt-ai
+queue: receipt-ai
+table: receipt-ai
+backend: fixture
+extractor: fixture
+model: ""
+endpoint: ""

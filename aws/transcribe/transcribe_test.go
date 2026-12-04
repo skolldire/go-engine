@@ -1,6 +1,7 @@
 package transcribe
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -59,6 +60,20 @@ func TestStartAndStatus(t *testing.T) {
 	if err != nil || job.State != Completed || job.OutputKey != "transcripts/voice-1.json" {
 		t.Fatalf("status %+v %v", job, err)
 	}
+	job, err = client.Wait(ctx, "voice-1", DefaultWaitOptions())
+	if err != nil || job.State != Completed {
+		t.Fatal(job, err)
+	}
+	transcript, err := client.Result(ctx, "voice-1", func(_ context.Context, key string) ([]byte, error) {
+		if key != "transcripts/voice-1.json" {
+			t.Error(key)
+		}
+		return []byte(`{"jobName":"voice-1","status":"COMPLETED","results":{"transcripts":[{"transcript":"verified object"}]}}`), nil
+	})
+	if err != nil || transcript.Text != "verified object" {
+		t.Fatal(transcript, err)
+	}
+
 }
 func TestDecodeTranscript(t *testing.T) {
 	got, err := DecodeTranscript([]byte(`{"jobName":"voice-1","status":"COMPLETED","results":{"transcripts":[{"transcript":"Check my order."}]}}`))

@@ -46,6 +46,7 @@ func RunHandler[T any](ctx context.Context, message T, handler func(context.Cont
 // Envelope selects the wire format of a JSON delivery.
 type Envelope string
 
+// Supported delivery envelope formats.
 const (
 	Direct      Envelope = ""
 	SNS         Envelope = "sns"

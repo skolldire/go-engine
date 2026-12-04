@@ -224,3 +224,35 @@ func TestConsumerBackoffAndDeadLetterFailure(t *testing.T) {
 		t.Fatal(calls, err)
 	}
 }
+
+func TestConsumerTimeoutDoesNotAcknowledge(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	var received int
+	client := testSQSClient(t, func(r *http.Request) (*http.Response, error) {
+		if r.Header.Get("X-Amz-Target") != "AmazonSQS.ReceiveMessage" {
+			t.Error("expired delivery reached an acknowledgement operation")
+			stop()
+			return nil, context.Canceled
+		}
+		received++
+		if received == 1 {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return sqsResponse(t, map[string]any{"Messages": []map[string]string{
+			{"MessageId": "expired", "ReceiptHandle": "expired", "Body": "{}"},
+		}})
+	})
+	opts := DefaultConsumeOptions()
+	opts.TransportAttempts = 2
+	opts.MessageTimeout = 20 * time.Millisecond
+	var observed error
+	opts.OnHandlerError = func(err error) { observed = err; stop() }
+	err := client.Consume(ctx, func(ctx context.Context, _ Message[[]byte]) error {
+		<-ctx.Done()
+		return nil
+	}, opts)
+	if !errors.Is(err, context.Canceled) || !errors.Is(observed, ErrMessageTimeout) || received != 2 {
+		t.Fatal(received, observed, err)
+	}
+}

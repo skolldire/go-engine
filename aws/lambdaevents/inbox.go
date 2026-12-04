@@ -16,11 +16,11 @@ type Inbox interface {
 // DeduplicateWithInbox wraps a record with the application's transaction and inbox.
 func DeduplicateWithInbox(consumerID string, store Inbox, transaction func(context.Context, func(context.Context) error) error) (func(context.Context, Delivery, func(context.Context) error) error, error) {
 	if consumerID == "" || store == nil || transaction == nil {
-		return nil, errors.New("Lambda inbox requires a consumer, store and transaction")
+		return nil, errors.New("lambda inbox requires a consumer, store and transaction")
 	}
 	return func(ctx context.Context, delivery Delivery, run func(context.Context) error) error {
 		if delivery.ID == "" || delivery.Source == "" {
-			return errors.New("Lambda inbox requires a stable delivery identity")
+			return errors.New("lambda inbox requires a stable delivery identity")
 		}
 		key := sha256.Sum256([]byte(delivery.Source + "\x00" + delivery.ARN + "\x00" + delivery.ID))
 		fingerprint := sha256.Sum256(delivery.Body)

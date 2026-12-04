@@ -17,7 +17,7 @@ var (
 	// ErrAmbiguousEvent identifies conflicting envelope or batch source markers.
 	ErrAmbiguousEvent = errors.New("ambiguous Lambda event")
 	// ErrUnconfiguredRoute identifies a recognized source without a handler.
-	ErrUnconfiguredRoute = errors.New("Lambda event route is not configured")
+	ErrUnconfiguredRoute = errors.New("lambda event route is not configured")
 )
 
 // Routes selects the handlers that can receive autodetected events.

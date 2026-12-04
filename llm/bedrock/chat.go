@@ -3,6 +3,7 @@ package bedrock
 import (
 	"context"
 	"errors"
+	"strings"
 
 	awsbedrock "github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/aws/core"
@@ -76,9 +77,21 @@ func summary(result awsbedrock.TextResult) llm.Summary {
 }
 
 func conversationError(err error) error {
+	var api interface {
+		ErrorCode() string
+		ErrorMessage() string
+	}
+	if errors.As(err, &api) && api.ErrorCode() == "ValidationException" {
+		detail := strings.ToLower(api.ErrorMessage())
+		if strings.Contains(detail, "not supported") || strings.Contains(detail, "does not support") {
+			return &llm.Failure{Class: llm.ErrUnsupported, Cause: err}
+		}
+	}
 	switch {
 	case errors.Is(err, awsbedrock.ErrInvalidResponse):
 		return errors.Join(llm.ErrInvalidResponse, err)
+	case errors.Is(err, core.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
+		return errors.Join(llm.ErrTimeout, err)
 	case errors.Is(err, core.ErrThrottled):
 		return &llm.ThrottleError{Cause: err}
 	default:

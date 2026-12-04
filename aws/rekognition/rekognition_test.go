@@ -28,3 +28,15 @@ func FuzzMapLabels(f *testing.F) {
 		}
 	})
 }
+
+func TestModerationUsesServiceTaxonomy(t *testing.T) {
+	data := []types.ModerationLabel{{Name: aws.String("Category"), ParentName: aws.String("Parent"), Confidence: aws.Float32(92), TaxonomyLevel: aws.Int32(2)}}
+	result, err := mapModeration(data)
+	if err != nil || len(result) != 1 || result[0].Parent != "Parent" || result[0].Confidence != 92 || result[0].Level == nil || *result[0].Level != 2 {
+		t.Fatal(result, err)
+	}
+	data[0].Confidence = aws.Float32(101)
+	if _, err := mapModeration(data); !errors.Is(err, ErrInvalidResponse) {
+		t.Fatal(err)
+	}
+}

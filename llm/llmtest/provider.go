@@ -12,19 +12,24 @@ import (
 
 // Replies specifies the responses used by a fake provider.
 type Replies struct {
-	JSON       json.RawMessage
-	Chat       llm.ChatResponse
-	Chunks     []string
-	Embeddings llm.EmbeddingResponse
-	Err        error
+	StructuredSummary llm.Summary
+	Turn              llm.TurnResult
+	Fragments         []llm.Fragment
+	JSON              json.RawMessage
+	Chat              llm.ChatResponse
+	Chunks            []string
+	Embeddings        llm.EmbeddingResponse
+	Err               error
 }
 
 // Calls contains requests grouped by method in arrival order.
 type Calls struct {
-	Structured []llm.Input
-	Chat       []llm.ChatRequest
-	Stream     []llm.ChatRequest
-	Embeddings []llm.EmbeddingRequest
+	StructuredWithUsage []StructuredCall
+	Turns, TurnStreams  []llm.TurnRequest
+	Structured          []llm.Input
+	Chat                []llm.ChatRequest
+	Stream              []llm.ChatRequest
+	Embeddings          []llm.EmbeddingRequest
 }
 
 // Provider records calls and returns the responses configured by the test.
@@ -40,6 +45,9 @@ var _ llm.Embedder = (*Provider)(nil)
 
 // New copies the responses into a concurrent-safe fake.
 func New(replies Replies) *Provider {
+	replies.StructuredSummary = copySummary(replies.StructuredSummary)
+	replies.Turn = copyResult(replies.Turn)
+	replies.Fragments = copyFragments(replies.Fragments)
 	replies.JSON = slices.Clone(replies.JSON)
 	replies.Chat.Summary = copySummary(replies.Chat.Summary)
 	replies.Chunks = slices.Clone(replies.Chunks)
@@ -107,6 +115,21 @@ func (p *Provider) Calls() Calls {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	out := Calls{Structured: slices.Clone(p.calls.Structured), Chat: slices.Clone(p.calls.Chat), Stream: slices.Clone(p.calls.Stream), Embeddings: slices.Clone(p.calls.Embeddings)}
+	out.StructuredWithUsage = slices.Clone(p.calls.StructuredWithUsage)
+	for i := range out.StructuredWithUsage {
+		call := &out.StructuredWithUsage[i]
+		call.Input.Schema = slices.Clone(call.Input.Schema)
+		call.Options = copyOptions(call.Options)
+	}
+	out.Turns = slices.Clone(p.calls.Turns)
+	for i := range out.Turns {
+		out.Turns[i] = copyTurn(out.Turns[i])
+	}
+	out.TurnStreams = slices.Clone(p.calls.TurnStreams)
+	for i := range out.TurnStreams {
+		out.TurnStreams[i] = copyTurn(out.TurnStreams[i])
+	}
+
 	for i := range out.Structured {
 		out.Structured[i].Schema = slices.Clone(out.Structured[i].Schema)
 	}

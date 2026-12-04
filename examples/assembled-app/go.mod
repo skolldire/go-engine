@@ -84,6 +84,7 @@ require (
 	github.com/redis/go-redis/v9 v9.23.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/skolldire/go-engine/aws/elasticache v0.1.0 // indirect
 	github.com/skolldire/go-engine/aws/sts v0.1.0 // indirect
 	github.com/skolldire/go-engine/client v0.1.0 // indirect

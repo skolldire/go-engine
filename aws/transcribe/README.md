@@ -18,3 +18,7 @@ Provision both buckets and configure permissions before use. The default
 language is `en-US`. The application controls storage and when to poll.
 
 For unit tests, use [`transcribetest.Transcriber`](transcribetest/fake.go) and supply callbacks for the operations under test.
+
+Use `Wait` for bounded local polling and `Result` with an injected reader
+for the configured output bucket. The decoder verifies the expected job ID.
+Waiting cancellation leaves the remote job running.

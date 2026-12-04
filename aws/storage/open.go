@@ -34,14 +34,36 @@ type Download struct {
 	ContentRange string // The S3 Content-Range header, empty for a full download.
 }
 
+// ErrObjectChanged indicates that the current object does not match the expected ETag.
+var ErrObjectChanged = errors.New("S3 object changed")
+
+// OpenOptions selects the confirmed version, ETag or byte range for a download.
+type OpenOptions struct {
+	VersionID string
+	IfMatch   string
+	Range     *ByteRange
+}
+
 // Open streams an object or a single byte range. Pass nil for the full object.
 // The caller must close the body. The caller's context and session timeout
 // govern the stream until it closes. MaxObjectBytes applies to buffered Get.
 func (c *Client) Open(ctx context.Context, key string, span *ByteRange) (*Download, error) {
+	return c.OpenWithOptions(ctx, key, OpenOptions{Range: span})
+}
+
+// OpenWithOptions streams the requested object with the supplied read preconditions.
+func (c *Client) OpenWithOptions(ctx context.Context, key string, opts OpenOptions) (*Download, error) {
+	span := opts.Range
 	if err := validateKey(key); err != nil {
 		return nil, err
 	}
 	input := &s3.GetObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key)}
+	if opts.VersionID != "" {
+		input.VersionId = aws.String(opts.VersionID)
+	}
+	if opts.IfMatch != "" {
+		input.IfMatch = aws.String(opts.IfMatch)
+	}
 	if span != nil {
 		if span.Start < 0 || (span.End != nil && *span.End < span.Start) {
 			return nil, &ConfigError{Field: "Range", Reason: "requires a nonnegative start and an end at or after start"}
@@ -61,6 +83,9 @@ func (c *Client) Open(ctx context.Context, key string, span *ByteRange) (*Downlo
 			cancel()
 			var code interface{ ErrorCode() string }
 			var status interface{ HTTPStatusCode() int }
+			if (errors.As(err, &code) && code.ErrorCode() == "PreconditionFailed") || (errors.As(err, &status) && status.HTTPStatusCode() == http.StatusPreconditionFailed) {
+				return nil, errors.Join(ErrObjectChanged, err)
+			}
 			if (errors.As(err, &code) && code.ErrorCode() == "InvalidRange") ||
 				(errors.As(err, &status) && status.HTTPStatusCode() == http.StatusRequestedRangeNotSatisfiable) {
 				return nil, errors.Join(ErrRangeNotSatisfiable, err)

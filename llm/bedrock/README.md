@@ -22,3 +22,11 @@ with support for both operations when streaming is needed. Text and provider
 metadata are returned through the neutral port, including final token usage if
 reported. Use a Titan Text Embeddings V2 client for `llm.Embedder`. The adapter
 invokes Titan once per input in order and aggregates reported token counts.
+
+`ConverseStructured` preserves the structured response and returns Bedrock
+completion metadata. `CompleteTurn` and `StreamTurn` support application
+tool requests and inline JPEG, PNG, GIF, WebP and PDF inputs for compatible
+models. Documents require an accompanying text part. The adapter supplies
+a neutral document name and rejects URL references. A zero output budget
+is rejected explicitly. A batch of N Titan embeddings invokes the model
+N times in order. Any failure rejects the logical batch.

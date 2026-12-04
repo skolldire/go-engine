@@ -59,12 +59,12 @@ func (c Config) ValidateMapping(ctx context.Context) error {
 			return nil
 		}
 	}
-	return errors.New("Lambda event source mapping must enable ReportBatchItemFailures")
+	return errors.New("lambda event source mapping must enable ReportBatchItemFailures")
 }
 
 func (c Config) validate() error {
 	if c.Workers < 0 || c.Workers > 64 || c.DeadlineMargin < 0 {
-		return errors.New("Lambda workers must be between 0 and 64 and deadline margin must be nonnegative")
+		return errors.New("lambda workers must be between 0 and 64 and deadline margin must be nonnegative")
 	}
 	return nil
 }

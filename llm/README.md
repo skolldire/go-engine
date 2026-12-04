@@ -76,3 +76,19 @@ Use the same model and dimensions for indexing and querying an index.
 Use [llmtest](llmtest/provider.go) for fixed structured replies, text streams
 and embeddings. `Calls()` records the submitted prompts and conversation
 history for assertions.
+
+## Structured metadata and advanced turns
+
+Use `ConverseJSONWithUsage` with a `StructuredProvider` for the validated Go
+value and reported model, stop reason and usage. A nil usage means the
+provider did not report counts. `GenerationOptions` distinguishes omitted
+options from explicit zero. The JSON Schema is compiled locally with
+external schema locations disabled. The original `ConverseJSON` entry point
+retains its existing contract.
+
+Use `TurnProvider` for multi-part turns and tool requests. A tool schema
+validates argument objects before the complete tool call is returned.
+An optional local validator can impose extra application requirements.
+Streaming argument fragments are provisional. Execute an action only after
+validating and authorizing its complete returned call. In the next request,
+send the assistant call and its tool result with the original ID.

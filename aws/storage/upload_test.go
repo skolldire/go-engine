@@ -99,6 +99,17 @@ func testDirectUpload(t *testing.T, c *Client) {
 	if resp.StatusCode != http.StatusOK || !bytes.Equal(downloaded, data) {
 		t.Fatalf("direct download: HTTP %d, %q", resp.StatusCode, downloaded)
 	}
+	if err := c.Put(ctx, key, strings.NewReader("replacement")); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := c.OpenWithOptions(ctx, key, OpenOptions{IfMatch: got.ETag})
+	if changed != nil {
+		_ = changed.Body.Close()
+	}
+	if !errors.Is(err, ErrObjectChanged) {
+		t.Fatal(err)
+	}
+
 }
 
 func TestPresignVerifiedUpload(t *testing.T) {

@@ -2,10 +2,11 @@ package queue
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
-	"math/rand/v2"
+	"math/big"
 	"net"
 	"strconv"
 	"time"
@@ -24,10 +25,15 @@ func retryDelay(count int, base, maximum time.Duration) time.Duration {
 	}
 	upper := int64(delay / time.Second)
 	lower := max(1, upper/2)
-	return time.Duration(lower+rand.Int64N(upper-lower+1)) * time.Second
+	offset, err := rand.Int(rand.Reader, big.NewInt(upper-lower+1))
+	if err != nil {
+		return delay
+	}
+	return time.Duration(lower+offset.Int64()) * time.Second
 }
 
-func (c *Client) extendBatch(ctx context.Context, url string, active map[int]delivery, visibility time.Duration) {
+func (c *Client) extendBatch(ctx context.Context, url string, active map[int]delivery, opts ConsumeOptions) {
+	visibility := opts.Visibility
 	if len(active) == 0 {
 		return
 	}
@@ -38,10 +44,12 @@ func (c *Client) extendBatch(ctx context.Context, url string, active map[int]del
 	var output *sqs.ChangeMessageVisibilityBatchOutput
 	callCtx, cancel := context.WithTimeout(ctx, visibility/2)
 	defer cancel()
-	err := c.call(callCtx, "extend message visibility batch", func(ctx context.Context) error {
-		var err error
-		output, err = c.sdk.ChangeMessageVisibilityBatch(ctx, &sqs.ChangeMessageVisibilityBatchInput{QueueUrl: aws.String(url), Entries: entries})
-		return err
+	err := retryTransport(callCtx, opts.TransportAttempts, func() error {
+		return c.call(callCtx, "extend message visibility batch", func(ctx context.Context) error {
+			var err error
+			output, err = c.sdk.ChangeMessageVisibilityBatch(ctx, &sqs.ChangeMessageVisibilityBatchInput{QueueUrl: aws.String(url), Entries: entries})
+			return err
+		})
 	})
 	if ctx.Err() != nil {
 		return
@@ -107,7 +115,7 @@ func (c *Client) flushAcks(ctx context.Context, url string, in <-chan delivery, 
 			deadline = shutdownDeadline
 		}
 		ackCtx, cancel := context.WithDeadline(context.WithoutCancel(ctx), deadline)
-		err := c.deleteBatch(ackCtx, url, take(entries))
+		err := c.deleteBatch(ackCtx, url, take(entries), opts.TransportAttempts)
 		cancel()
 		if !stopping && ctx.Err() != nil {
 			shutdownDeadline = deadline
@@ -122,7 +130,7 @@ func (c *Client) flushAcks(ctx context.Context, url string, in <-chan delivery, 
 	return failures
 }
 
-func (c *Client) deleteBatch(ctx context.Context, url string, messages []types.Message) error {
+func (c *Client) deleteBatch(ctx context.Context, url string, messages []types.Message, maxAttempts int) error {
 	entries := make([]types.DeleteMessageBatchRequestEntry, len(messages))
 	for i, msg := range messages {
 		entries[i] = types.DeleteMessageBatchRequestEntry{Id: aws.String(strconv.Itoa(i)), ReceiptHandle: msg.ReceiptHandle}
@@ -160,6 +168,9 @@ func (c *Client) deleteBatch(ctx context.Context, url string, messages []types.M
 			entries = pending
 		}
 		if len(entries) > 0 {
+			if maxAttempts > 0 && attempt+1 >= maxAttempts {
+				return errors.Join(failures, fmt.Errorf("SQS acknowledgement left %d entries pending after %d attempts", len(entries), maxAttempts), err)
+			}
 			timer := time.NewTimer(time.Duration(1<<min(attempt, 4)) * 25 * time.Millisecond)
 			select {
 			case <-ctx.Done():
@@ -178,4 +189,20 @@ func retryAcknowledgement(err error) bool {
 	return errors.Is(err, core.ErrThrottled) || errors.Is(err, core.ErrTimeout) ||
 		errors.Is(err, io.ErrUnexpectedEOF) || errors.As(err, &networkErr) ||
 		errors.As(err, &apiErr) && apiErr.ErrorFault() == smithy.FaultServer
+}
+
+func retryTransport(ctx context.Context, attempts int, call func() error) error {
+	for i := 1; ; i++ {
+		err := call()
+		if err == nil || i >= attempts || !retryAcknowledgement(err) {
+			return err
+		}
+		timer := time.NewTimer(time.Duration(1<<min(i-1, 4)) * 25 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return errors.Join(err, ctx.Err())
+		case <-timer.C:
+		}
+	}
 }

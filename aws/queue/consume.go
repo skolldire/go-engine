@@ -14,6 +14,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs/types"
 )
 
+// ErrMessageTimeout indicates that a delivery exhausted its processing budget.
+var ErrMessageTimeout = errors.New("SQS message processing budget expired")
+
 // ConsumeOptions controls worker concurrency, long polling and visibility.
 type ConsumeOptions struct {
 	Workers    int
@@ -25,6 +28,11 @@ type ConsumeOptions struct {
 	DeadLetter func(context.Context, DeadLetterDelivery) error
 	Poll       time.Duration
 	Visibility time.Duration
+	// MessageTimeout bounds delivery processing from receipt, including FIFO wait.
+	MessageTimeout time.Duration
+	// TransportAttempts limits retryable polling, visibility and acknowledgement calls.
+	// Zero preserves the default policy for each operation.
+	TransportAttempts int
 	// OnHandlerError optionally observes individual failures. It must be concurrency-safe.
 	OnHandlerError func(error)
 }
@@ -42,6 +50,8 @@ func DefaultConsumeOptions() ConsumeOptions {
 
 func (o ConsumeOptions) validate(timeout time.Duration) error {
 	switch {
+	case o.MessageTimeout < 0 || o.TransportAttempts < 0 || o.TransportAttempts > 10:
+		return &ConfigError{"Transport", "requires a nonnegative message timeout and 0 to 10 attempts"}
 	case o.BatchSize < 0 || o.BatchSize > 10:
 		return &ConfigError{"BatchSize", "must be between 0 and 10"}
 	case o.AckWindow < 0 || o.AckWindow >= o.Visibility/2:
@@ -102,16 +112,18 @@ func (c *Client) consumeBatch(ctx context.Context, url string, handler func(cont
 		defer release()
 	}
 	var messages []types.Message
-	err := c.call(ctx, "receive messages", func(ctx context.Context) error {
-		out, err := c.sdk.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
-			QueueUrl: aws.String(url), MaxNumberOfMessages: int32(limit), WaitTimeSeconds: seconds32(opts.Poll),
-			VisibilityTimeout: seconds32(opts.Visibility), MessageAttributeNames: []string{"All"},
-			MessageSystemAttributeNames: []types.MessageSystemAttributeName{types.MessageSystemAttributeNameApproximateReceiveCount, types.MessageSystemAttributeNameMessageGroupId},
+	err := retryTransport(ctx, opts.TransportAttempts, func() error {
+		return c.call(ctx, "receive messages", func(ctx context.Context) error {
+			out, err := c.sdk.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
+				QueueUrl: aws.String(url), MaxNumberOfMessages: int32(min(10, max(1, limit))), WaitTimeSeconds: seconds32(opts.Poll),
+				VisibilityTimeout: seconds32(opts.Visibility), MessageAttributeNames: []string{"All"},
+				MessageSystemAttributeNames: []types.MessageSystemAttributeName{types.MessageSystemAttributeNameApproximateReceiveCount, types.MessageSystemAttributeNameMessageGroupId},
+			})
+			if err == nil {
+				messages = out.Messages
+			}
+			return err
 		})
-		if err == nil {
-			messages = out.Messages
-		}
-		return err
 	})
 	if err != nil || len(messages) == 0 {
 		return err
@@ -132,8 +144,13 @@ func (c *Client) processBatch(ctx context.Context, url string, messages []types.
 	groups := make(map[string][]int, len(messages))
 	var mu sync.Mutex
 	for i, msg := range messages {
-		msgCtx, cancel := context.WithCancelCause(ctx)
-		items[i] = delivery{i, msg, msgCtx, cancel}
+		parent := ctx
+		stop := func() {}
+		if opts.MessageTimeout > 0 {
+			parent, stop = context.WithTimeoutCause(ctx, opts.MessageTimeout, ErrMessageTimeout)
+		}
+		msgCtx, cancel := context.WithCancelCause(parent)
+		items[i] = delivery{i, msg, msgCtx, func(err error) { cancel(err); stop() }}
 		active[i] = items[i]
 		group := strconv.Itoa(i)
 		if strings.HasSuffix(c.cfg.Name, ".fifo") {
@@ -153,7 +170,7 @@ func (c *Client) processBatch(ctx context.Context, url string, messages []types.
 				return
 			case <-ticker.C:
 				mu.Lock()
-				c.extendBatch(heartbeatCtx, url, active, opts.Visibility)
+				c.extendBatch(heartbeatCtx, url, active, opts)
 				mu.Unlock()
 			}
 		}
@@ -195,12 +212,13 @@ func (c *Client) processBatch(ctx context.Context, url string, messages []types.
 		var messages []types.Message
 		mu.Lock()
 		for _, item := range items {
-			if _, ok := active[item.index]; ok {
+			if _, ok := active[item.index]; ok && !errors.Is(context.Cause(item.ctx), ErrMessageTimeout) {
 				messages = append(messages, item.message)
 				delete(active, item.index)
 			} else {
 				visibilityErrors = append(visibilityErrors, context.Cause(item.ctx))
 			}
+			delete(active, item.index)
 			item.cancel(nil)
 		}
 		mu.Unlock()
