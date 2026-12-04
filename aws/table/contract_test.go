@@ -65,7 +65,7 @@ func tableContract(t *testing.T, client rangeTable) {
 	} {
 		opts := table.PageOptions{QueryOptions: table.QueryOptions{PageSize: 1}}
 		if len(tc.want) == 1 {
-			opts.QueryOptions.PageSize = 0
+			opts.PageSize = 0
 		}
 		sort := table.SortCondition{Operator: tc.operator, Value: "b", End: tc.end}
 		var got string
