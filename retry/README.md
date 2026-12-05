@@ -52,3 +52,14 @@ value, err := retry.Do(ctx, cfg, func(err error) retry.Decision {
 ```
 
 Run `make check-retry-quick`, `check-retry-stress`, `check-retry-fuzz`, `check-retry-bench` and `check-retry` from the repository root. See RELEASE_NOTES.md for executed evidence; example consumers run offline with GOWORK=off, inside the dependency boundary declared in modules.tsv.
+
+## Provider-directed waits
+
+Use `retry.WithRetryAfter(err, delay)` to attach a minimum wait to an
+operation error while preserving its cause. The classifier still decides
+whether another attempt is safe. After `DecisionRetry`, retry waits for
+the greater of the jittered backoff and the supplied delay. `MaxBackoff`
+bounds the local backoff. If the hinted retry would reach or exceed the
+deadline, retry returns the last result and error immediately. The hint
+applies only to the error from the latest attempt. For HTTP, parse the
+`Retry-After` header in the transport adapter and pass a duration.

@@ -1,3 +1,7 @@
+# v0.2.0
+
+Honor retry.WithRetryAfter within the total operation budget. Release concurrency permits before waiting and reacquire them before the next attempt.
+
 # Resilience candidate
 
 Initial feature/split, HEAD 5762d7f (ratelimit), git status --porcelain empty. Go go1.27.4 darwin/arm64. Proposed resilience/v0.1.0, no publication authorized. Existing work untouched.

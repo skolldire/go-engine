@@ -3,6 +3,7 @@ package retry
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -432,6 +433,69 @@ func TestParentDeadlineCause(t *testing.T) {
 		got, err = Do(ctx, cfg, retryAll, func(context.Context) (int, error) { t.Fatal("expired parent called"); return 0, nil })
 		if got != 0 || !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, cause) || errors.Is(err, ErrInvalidCall) {
 			t.Fatal(got, err)
+		}
+	})
+}
+
+func TestRetryAfterPerAttempt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg := DefaultConfig()
+		cfg.MaxRetries = 3
+		cfg.Jitter = JitterNone
+		start := time.Now()
+		var calls []time.Duration
+		cause := &domainError{code: 429}
+		_, err := Do(t.Context(), cfg, func(err error) Decision {
+			var got *domainError
+			if !errors.As(err, &got) || !errors.Is(err, cause) {
+				t.Fatalf("lost provider error: %v", err)
+			}
+			return DecisionRetry
+		}, func(context.Context) (int, error) {
+			calls = append(calls, time.Since(start))
+			switch len(calls) {
+			case 1:
+				return 0, fmt.Errorf("provider: %w", WithRetryAfter(cause, 12*time.Second))
+			case 2:
+				return 0, WithRetryAfter(cause, time.Millisecond)
+			case 3:
+				return 0, cause
+			default:
+				return 1, nil
+			}
+		})
+		want := []time.Duration{0, 12 * time.Second, 12200 * time.Millisecond, 12600 * time.Millisecond}
+		if err != nil || !reflect.DeepEqual(calls, want) {
+			t.Fatalf("attempts %v, want %v, error %v", calls, want, err)
+		}
+	})
+}
+
+func TestRetryAfterCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancelCause(t.Context())
+		defer cancel(nil)
+		cause := errors.New("shutdown")
+		last := errors.New("provider busy")
+		cfg := DefaultConfig()
+		cfg.MaxRetries = 1
+		done := make(chan error, 1)
+		go func() {
+			calls := 0
+			_, err := Do(ctx, cfg, func(error) Decision { return DecisionRetry }, func(context.Context) (int, error) {
+				calls++
+				return 0, WithRetryAfter(last, time.Hour)
+			})
+			if calls != 1 {
+				t.Errorf("attempts = %d, want 1", calls)
+			}
+			done <- err
+		}()
+		synctest.Wait()
+		cancel(cause)
+		err := <-done
+		if !errors.Is(err, context.Canceled) || !errors.Is(err, cause) || !errors.Is(err, last) {
+			t.Fatalf("lost cancellation or provider error: %v", err)
 		}
 	})
 }

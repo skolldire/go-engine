@@ -7,8 +7,8 @@ require (
 	github.com/skolldire/go-engine/client/logging v0.1.0
 	github.com/skolldire/go-engine/httpclient v0.1.0
 	github.com/skolldire/go-engine/logging v0.1.0
-	github.com/skolldire/go-engine/resilience v0.1.0
-	github.com/skolldire/go-engine/retry v0.1.0
+	github.com/skolldire/go-engine/resilience v0.2.0
+	github.com/skolldire/go-engine/retry v0.2.0
 )
 
 replace github.com/skolldire/go-engine/client => ../../../../client

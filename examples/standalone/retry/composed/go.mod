@@ -2,7 +2,7 @@ module example.com/retry-composed
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/retry v0.1.0
+require github.com/skolldire/go-engine/retry v0.2.0
 
 replace github.com/skolldire/go-engine/retry => ../../../../retry
 

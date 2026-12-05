@@ -97,3 +97,11 @@ Retry deliberately remains concrete: it is the composition engine, and its value
 | gobreaker | Adapt execution to Run and forward callback context/error; return rejection without invoking callback | illustrative, no dependency/version pinned |
 
 The module suite uses only local foreign implementations. All previous concrete-tool tests, stress, fuzz seeds and benchmarks live in resilience/integration with its own go.mod and nonpublished harness catalog row. See that README and RELEASE_NOTES for the move map. No production consumer is required to adapt our tool values; one composed consumer's bare ErrOpen identity assertion changes to errors.Is for the mandated ErrRejected wrapper.
+
+## Provider-directed waits
+
+An operation can return `retry.WithRetryAfter(err, delay)`. When the
+classifier permits a retry, the delay is a minimum within the same total
+budget. The concurrency permit is released before the wait and reacquired
+for the next attempt. A classification of `DecisionReconcile` returns
+immediately, even if the error carries a delay.

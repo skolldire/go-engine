@@ -39,7 +39,7 @@ require (
 	github.com/skolldire/go-engine/health v0.1.0 // indirect
 	github.com/skolldire/go-engine/presets/aws v0.1.0 // indirect
 	github.com/skolldire/go-engine/presets/httpapi v0.1.0 // indirect
-	github.com/skolldire/go-engine/retry v0.1.0 // indirect
+	github.com/skolldire/go-engine/retry v0.2.0 // indirect
 	github.com/skolldire/go-engine/router v0.1.0 // indirect
 	github.com/skolldire/go-engine/router/operations v0.1.0 // indirect
 	github.com/skolldire/go-engine/router/otel v0.1.0 // indirect

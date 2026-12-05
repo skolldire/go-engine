@@ -1,3 +1,7 @@
+# v0.2.0
+
+Add WithRetryAfter to carry a per-attempt minimum wait while preserving the original error. Honor it only when the classifier permits another attempt and it fits within the remaining budget.
+
 # Retry candidate
 
 Initial state: branch feature/split; `git status --porcelain` empty. Go go1.27.4 darwin/arm64. No pre-existing work was changed. Proposed version: retry/v0.1.0. No publication authorized.

@@ -5,8 +5,8 @@ go 1.27.0
 require (
 	github.com/skolldire/go-engine/client v0.1.0
 	github.com/skolldire/go-engine/client/otel v0.1.0
-	github.com/skolldire/go-engine/resilience v0.1.0
-	github.com/skolldire/go-engine/retry v0.1.0
+	github.com/skolldire/go-engine/resilience v0.2.0
+	github.com/skolldire/go-engine/retry v0.2.0
 	github.com/skolldire/go-engine/telemetry/otel v0.1.0
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/sdk/metric v1.47.0
