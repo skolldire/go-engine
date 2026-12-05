@@ -92,7 +92,7 @@ require (
 	github.com/skolldire/go-engine/engine/providers/redis v0.1.0 // indirect
 	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.0 // indirect
 	github.com/skolldire/go-engine/health v0.1.0 // indirect
-	github.com/skolldire/go-engine/retry v0.1.0 // indirect
+	github.com/skolldire/go-engine/retry v0.2.0 // indirect
 	github.com/skolldire/go-engine/router/operations v0.1.0 // indirect
 	github.com/skolldire/go-engine/router/otel v0.1.0 // indirect
 	github.com/spf13/afero v1.15.0 // indirect

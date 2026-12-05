@@ -297,3 +297,83 @@ func TestBudgetsWithForeignImplementations(t *testing.T) {
 		}
 	})
 }
+
+func TestRetryAfterBudgetAndPermit(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		total     time.Duration
+		wantCalls int
+	}{
+		{"fits", 3 * time.Second, 2},
+		{"equal", 2 * time.Second, 1},
+		{"exceeds", time.Second, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				cfg := DefaultConfig()
+				cfg.TotalTimeout, cfg.Weight, cfg.Retry.MaxRetries = tc.total, 1, 1
+				start := time.Now()
+				last := errors.New("not executed")
+				var held atomic.Bool
+				var calls atomic.Int32
+				wrapped := mustWrap(t, func(context.Context) (int, error) {
+					if !held.Load() {
+						t.Error("attempt ran without permit")
+					}
+					if calls.Add(1) == 1 {
+						return 0, retry.WithRetryAfter(last, 2*time.Second)
+					}
+					return 1, nil
+				}, cfg, Dependencies{
+					Classify: func(error) retry.Decision { return retry.DecisionRetry },
+					Limiter: &foreignLimiter{func(context.Context, int64) (func(), error) {
+						if held.Swap(true) {
+							t.Error("previous permit still held")
+						}
+						return func() { held.Store(false) }, nil
+					}},
+				})
+				done := make(chan error, 1)
+				go func() { _, err := wrapped(t.Context()); done <- err }()
+				synctest.Wait()
+				if held.Load() || calls.Load() != 1 || time.Since(start) != 0 {
+					t.Fatalf("after first attempt: held=%t, calls=%d, elapsed=%v", held.Load(), calls.Load(), time.Since(start))
+				}
+				err := <-done
+				if int(calls.Load()) != tc.wantCalls || held.Load() {
+					t.Fatalf("calls=%d, held=%t", calls.Load(), held.Load())
+				}
+				if tc.wantCalls == 2 {
+					if err != nil || time.Since(start) != 2*time.Second {
+						t.Fatal(err, time.Since(start))
+					}
+				} else if !errors.Is(err, last) || time.Since(start) != 0 {
+					t.Fatal(err, time.Since(start))
+				}
+			})
+		})
+	}
+}
+
+func TestRetryAfterDoesNotRetryAmbiguousError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		cfg := DefaultConfig()
+		cfg.TotalTimeout, cfg.Retry.MaxRetries = 10*time.Second, 3
+		start := time.Now()
+		ambiguous := errors.New("provider may have executed")
+		calls := 0
+		wrapped := mustWrap(t, func(context.Context) (int, error) {
+			calls++
+			return 0, retry.WithRetryAfter(ambiguous, time.Second)
+		}, cfg, Dependencies{Classify: func(err error) retry.Decision {
+			if !errors.Is(err, ambiguous) {
+				t.Fatal(err)
+			}
+			return retry.DecisionReconcile
+		}})
+		_, err := wrapped(t.Context())
+		if calls != 1 || !errors.Is(err, retry.ErrReconciliationRequired) || !errors.Is(err, ambiguous) || time.Since(start) != 0 {
+			t.Fatal(calls, err, time.Since(start))
+		}
+	})
+}

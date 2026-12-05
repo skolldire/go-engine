@@ -21,7 +21,7 @@ require (
 	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
 	github.com/skolldire/go-engine/client v0.1.0 // indirect
 	github.com/skolldire/go-engine/config v0.1.0 // indirect
-	github.com/skolldire/go-engine/retry v0.1.0 // indirect
+	github.com/skolldire/go-engine/retry v0.2.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/aws/core => ../../../../../aws/core

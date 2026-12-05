@@ -69,6 +69,23 @@ type Config struct {
 // Classifier assigns a policy decision to an operation error. Implementations must be safe for concurrent use when shared.
 type Classifier func(error) Decision
 
+type retryAfterError struct {
+	err   error
+	delay time.Duration
+}
+
+func (e *retryAfterError) Error() string { return e.err.Error() }
+func (e *retryAfterError) Unwrap() error { return e.err }
+
+// WithRetryAfter attaches a minimum wait to err for an authorized retry.
+// A nil error or nonpositive delay is returned unchanged.
+func WithRetryAfter(err error, delay time.Duration) error {
+	if err == nil || delay <= 0 {
+		return err
+	}
+	return &retryAfterError{err: err, delay: delay}
+}
+
 // DefaultConfig returns the documented configuration defaults. Required dependencies and caller-specific fields must still be supplied before construction.
 func DefaultConfig() Config {
 	return Config{InitialBackoff: 100 * time.Millisecond, MaxBackoff: 10 * time.Second, Multiplier: 2, Jitter: JitterFull}
@@ -148,8 +165,16 @@ func Do[T any](ctx context.Context, cfg Config, classify Classifier, operation f
 		if cfg.Jitter == JitterFull {
 			delay = fullJitter(delay, rand.Uint64N)
 		}
-		if deadline, ok := ctx.Deadline(); ok && time.Now().Add(delay).After(deadline) {
-			return value, last
+		var hint *retryAfterError
+		hasHint := errors.As(last, &hint)
+		if hasHint {
+			delay = max(delay, hint.delay)
+		}
+		if deadline, ok := ctx.Deadline(); ok {
+			left := time.Until(deadline)
+			if delay > left || hasHint && delay == left {
+				return value, last
+			}
 		}
 		if err := wait(ctx, delay); err != nil {
 			return value, cancellation(ctx, last)

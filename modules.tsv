@@ -3,11 +3,11 @@ concurrency	github.com/skolldire/go-engine/concurrency	tool	independent	v0.1.0	p
 config	github.com/skolldire/go-engine/config	tool	independent	v0.1.0	production	github.com/go-viper/mapstructure/v2	-
 cache	github.com/skolldire/go-engine/cache	tool	independent	v0.1.0	production	golang.org/x/sync	-
 client	github.com/skolldire/go-engine/client	tool	independent	v0.1.0	production	stdlib	-
-retry	github.com/skolldire/go-engine/retry	tool	independent	v0.1.0	production	stdlib	-
+retry	github.com/skolldire/go-engine/retry	tool	independent	v0.2.0	production	stdlib	-
 circuitbreaker	github.com/skolldire/go-engine/circuitbreaker	tool	independent	v0.1.0	production	stdlib	-
 ratelimit	github.com/skolldire/go-engine/ratelimit	tool	independent	v0.1.0	production	stdlib	-
 ratelimit/redis	github.com/skolldire/go-engine/ratelimit/redis	tool	independent	v0.1.0	production	github.com/redis/go-redis/v9	-
-resilience	github.com/skolldire/go-engine/resilience	composition	independent	v0.1.0	production	client,retry	-
+resilience	github.com/skolldire/go-engine/resilience	composition	independent	v0.2.0	production	client,retry	-
 config/viper	github.com/skolldire/go-engine/config/viper	source	independent	v0.1.0	production	config,github.com/spf13/viper	-
 logging	github.com/skolldire/go-engine/logging	tool	independent	v0.1.0	production	stdlib	-
 client/logging	github.com/skolldire/go-engine/client/logging	composition	independent	v0.1.0	production	client	-
