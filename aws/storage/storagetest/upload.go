@@ -23,7 +23,7 @@ type directUpload struct {
 	until       time.Time
 }
 
-func (s *Store) save(key string, body []byte, contentType string) {
+func (s *Store) save(key string, body []byte, contentType string) string {
 	s.sequence++
 	sum := sha256.Sum256(body)
 	item := object{body: body, created: time.Now(), version: strconv.FormatUint(s.sequence, 10), etag: "\"" + hex.EncodeToString(sum[:]) + "\"", contentType: contentType}
@@ -32,6 +32,7 @@ func (s *Store) save(key string, body []byte, contentType string) {
 	}
 	s.versions[key][item.version] = item
 	s.objects[key] = item
+	return item.version
 }
 
 func (s *Store) find(ctx context.Context, key, version string) (object, error) {

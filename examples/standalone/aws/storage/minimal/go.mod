@@ -2,7 +2,7 @@ module example.com/aws-storage-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/aws/storage v0.3.2
+require github.com/skolldire/go-engine/aws/storage v0.4.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0 // indirect

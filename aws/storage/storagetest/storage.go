@@ -40,20 +40,25 @@ func New() *Store {
 
 // Put stores a copy of the object.
 func (s *Store) Put(ctx context.Context, key string, body io.Reader) error {
+	_, err := s.PutWithVersion(ctx, key, body)
+	return err
+}
+
+// PutWithVersion stores a copy of the object and returns its simulated version.
+func (s *Store) PutWithVersion(ctx context.Context, key string, body io.Reader) (string, error) {
 	if ctx == nil || key == "" || body == nil {
-		return core.ErrInvalidInput
+		return "", core.ErrInvalidInput
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return "", err
 	}
 	b, err := io.ReadAll(body)
 	if err != nil {
-		return err
+		return "", err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.save(key, b, "")
-	return nil
+	return s.save(key, b, ""), nil
 }
 
 // Get retrieves the named entry.
@@ -131,6 +136,18 @@ func (s *Store) PresignGetURL(ctx context.Context, key string, ttl time.Duration
 	return fakeURL(ctx, "get", key, ttl)
 }
 
+// PresignGetVersionURL returns a simulated URL for a distinct version.
+func (s *Store) PresignGetVersionURL(ctx context.Context, key, versionID string, ttl time.Duration) (string, error) {
+	if versionID == "" || versionID == "null" {
+		return "", core.ErrInvalidInput
+	}
+	signed, err := fakeURL(ctx, "get", key, ttl)
+	if err != nil {
+		return "", err
+	}
+	return signed + "?versionId=" + url.QueryEscape(versionID), nil
+}
+
 // PresignPutURL signs a temporary upload URL.
 func (s *Store) PresignPutURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
 	return fakeURL(ctx, "put", key, ttl)
@@ -181,5 +198,7 @@ func (s *Store) OpenWithOptions(ctx context.Context, key string, opts storage.Op
 	download.Body = io.NopCloser(bytes.NewReader(body))
 	return download, nil
 }
+
+var _ storage.VersionedStorage = (*Store)(nil)
 
 var _ storage.Streamer = (*Store)(nil)

@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -83,6 +85,38 @@ func uploadContract(t *testing.T, store verifiedStore, upload uploadRequest) {
 	}
 }
 
+func versionedDownloadContract(t *testing.T, store storage.VersionedStorage) string {
+	t.Helper()
+	ctx := t.Context()
+	const key = "invoice.xml"
+	for _, invalid := range []string{"", "null"} {
+		if _, err := store.PresignGetVersionURL(ctx, key, invalid, time.Minute); !errors.Is(err, core.ErrInvalidInput) {
+			t.Fatalf("sign with version %q: %v", invalid, err)
+		}
+	}
+	first, err := store.PutWithVersion(ctx, key, strings.NewReader("<invoice>original</invoice>"))
+	if err != nil || first == "" || first == "null" {
+		t.Fatalf("write original: version %q, %v", first, err)
+	}
+	signed, err := store.PresignGetVersionURL(ctx, key, first, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := url.Parse(signed)
+	if err != nil || parsed.Query().Get("versionId") != first {
+		t.Fatal("download URL did not pin the original version")
+	}
+	second, err := store.PutWithVersion(ctx, key, strings.NewReader("<invoice>updated</invoice>"))
+	if err != nil || second == "" || second == "null" || second == first {
+		t.Fatalf("overwrite: version %q, %v", second, err)
+	}
+	return signed
+}
+
+func TestFakeVersionedDownloadContract(t *testing.T) {
+	versionedDownloadContract(t, storagetest.New())
+}
+
 func TestFakeVerifiedUploadContract(t *testing.T) {
 	fake := storagetest.New()
 	uploadContract(t, fake, fake.PutPresigned)
@@ -143,6 +177,22 @@ func TestAWSEmulatorVerifiedUploadContract(t *testing.T) {
 			return fmt.Errorf("upload HTTP %d: %s", resp.StatusCode, message)
 		}
 		return nil
+	})
+	t.Run("versioned download after overwrite", func(t *testing.T) {
+		signed := versionedDownloadContract(t, client)
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, signed, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := session.Raw().HTTPClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		body, err := io.ReadAll(resp.Body)
+		if err != nil || resp.StatusCode != http.StatusOK || string(body) != "<invoice>original</invoice>" {
+			t.Fatalf("download after overwrite: HTTP %d, %q, %v", resp.StatusCode, body, err)
+		}
 	})
 }
 

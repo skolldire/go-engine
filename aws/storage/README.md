@@ -38,6 +38,13 @@ size, SHA-256, ETag and version ID when available. Compare errors with
 `ErrUploadChecksumUnavailable`. The last error covers absent or composite
 checksums. The size must fit the client's configured `MaxObjectBytes`.
 
+For a versioned bucket, use `PutWithVersion` to capture the version ID
+from the write itself. Persist it with the object key, then pass both to
+`PresignGetVersionURL`. The URL downloads that version even if a subsequent
+write uses the same key. The signer needs `s3:GetObjectVersion`. Enable bucket
+versioning before writing objects that need this guarantee. An empty or
+`"null"` version ID cannot be used to sign a version-pinned URL.
+
 The `Storage` port exposes `PresignGetURL` for downloads and `PresignPutURL`
 for basic uploads. Confirmation applies to the object returned
 by HEAD. Use a unique key per authorized upload if later requests must refer

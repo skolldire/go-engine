@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.2
-	github.com/skolldire/go-engine/aws/storage v0.3.2
+	github.com/skolldire/go-engine/aws/storage v0.4.0
 )
 
 require (
