@@ -3,8 +3,8 @@ module github.com/skolldire/go-engine/engine/providers/aws/opensearch
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/opensearch v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/opensearch v0.1.1
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
 )

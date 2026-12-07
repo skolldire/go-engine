@@ -2,7 +2,7 @@ module example.com/azure-core-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/azure/core v0.1.0
+require github.com/skolldire/go-engine/azure/core v0.1.1
 
 require (
 	github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0 // indirect

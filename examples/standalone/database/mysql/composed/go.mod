@@ -13,7 +13,7 @@ replace github.com/skolldire/go-engine/database/mysql => ../../../../../database
 replace github.com/skolldire/go-engine/database/atomic => ../../../../../database/atomic
 
 require (
-	github.com/skolldire/go-engine/database/mysql v0.1.0
+	github.com/skolldire/go-engine/database/mysql v0.1.1
 	github.com/skolldire/go-engine/health v0.1.0
 )
 

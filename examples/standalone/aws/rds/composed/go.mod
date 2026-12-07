@@ -3,8 +3,8 @@ module example.com/aws-rds-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/rds v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/rds v0.1.1
 )
 
 require (

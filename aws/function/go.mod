@@ -6,7 +6,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/service/iam v1.69.0
 	github.com/aws/aws-sdk-go-v2/service/lambda v1.118.3
-	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
 )
 
 require (

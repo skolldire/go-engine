@@ -2,7 +2,7 @@ module example.com/l12-postgres-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/gorm/postgres v0.1.0
+require github.com/skolldire/go-engine/database/gorm/postgres v0.1.1
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect

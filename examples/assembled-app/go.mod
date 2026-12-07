@@ -188,83 +188,83 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/verifiedpermissions v1.44.4
 	github.com/coder/websocket v1.8.16
 	github.com/golang-jwt/jwt/v5 v5.4.0
-	github.com/skolldire/go-engine/auth/jwt v0.1.0
-	github.com/skolldire/go-engine/auth/jwt/http v0.1.0
-	github.com/skolldire/go-engine/aws/appconfig v0.1.0
-	github.com/skolldire/go-engine/aws/appsync/events v0.1.0
-	github.com/skolldire/go-engine/aws/bedrock v0.2.0
-	github.com/skolldire/go-engine/aws/comprehend v0.2.0
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/dynamodbstreams v0.2.0
-	github.com/skolldire/go-engine/aws/eventbridge v0.1.0
-	github.com/skolldire/go-engine/aws/firehose v0.1.0
-	github.com/skolldire/go-engine/aws/function v0.1.0
-	github.com/skolldire/go-engine/aws/kinesis v0.2.0
-	github.com/skolldire/go-engine/aws/kms v0.1.0
-	github.com/skolldire/go-engine/aws/location/places v0.1.0
-	github.com/skolldire/go-engine/aws/location/routes v0.1.0
-	github.com/skolldire/go-engine/aws/opensearch v0.1.0
+	github.com/skolldire/go-engine/auth/jwt v0.1.1
+	github.com/skolldire/go-engine/auth/jwt/http v0.1.1
+	github.com/skolldire/go-engine/aws/appconfig v0.1.1
+	github.com/skolldire/go-engine/aws/appsync/events v0.1.1
+	github.com/skolldire/go-engine/aws/bedrock v0.2.1
+	github.com/skolldire/go-engine/aws/comprehend v0.2.1
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/dynamodbstreams v0.2.1
+	github.com/skolldire/go-engine/aws/eventbridge v0.1.1
+	github.com/skolldire/go-engine/aws/firehose v0.1.1
+	github.com/skolldire/go-engine/aws/function v0.1.1
+	github.com/skolldire/go-engine/aws/kinesis v0.2.1
+	github.com/skolldire/go-engine/aws/kms v0.1.1
+	github.com/skolldire/go-engine/aws/location/places v0.1.1
+	github.com/skolldire/go-engine/aws/location/routes v0.1.1
+	github.com/skolldire/go-engine/aws/opensearch v0.1.1
 	github.com/skolldire/go-engine/aws/parameterstore v0.1.0
-	github.com/skolldire/go-engine/aws/queue v0.2.0
-	github.com/skolldire/go-engine/aws/rekognition v0.2.0
-	github.com/skolldire/go-engine/aws/s3vectors v0.2.0
-	github.com/skolldire/go-engine/aws/sagemaker v0.2.0
-	github.com/skolldire/go-engine/aws/scheduler v0.1.0
-	github.com/skolldire/go-engine/aws/secrets v0.1.0
-	github.com/skolldire/go-engine/aws/secretsmanager v0.1.0
-	github.com/skolldire/go-engine/aws/stepfunctions v0.1.0
-	github.com/skolldire/go-engine/aws/storage v0.3.0
-	github.com/skolldire/go-engine/aws/table v0.3.0
-	github.com/skolldire/go-engine/aws/textract v0.2.0
-	github.com/skolldire/go-engine/aws/transcribe v0.2.0
-	github.com/skolldire/go-engine/aws/verifiedpermissions v0.1.0
-	github.com/skolldire/go-engine/azure/core v0.1.0
+	github.com/skolldire/go-engine/aws/queue v0.2.1
+	github.com/skolldire/go-engine/aws/rekognition v0.2.1
+	github.com/skolldire/go-engine/aws/s3vectors v0.2.1
+	github.com/skolldire/go-engine/aws/sagemaker v0.2.1
+	github.com/skolldire/go-engine/aws/scheduler v0.1.1
+	github.com/skolldire/go-engine/aws/secrets v0.1.1
+	github.com/skolldire/go-engine/aws/secretsmanager v0.1.1
+	github.com/skolldire/go-engine/aws/stepfunctions v0.1.1
+	github.com/skolldire/go-engine/aws/storage v0.3.1
+	github.com/skolldire/go-engine/aws/table v0.3.1
+	github.com/skolldire/go-engine/aws/textract v0.2.1
+	github.com/skolldire/go-engine/aws/transcribe v0.2.1
+	github.com/skolldire/go-engine/aws/verifiedpermissions v0.1.1
+	github.com/skolldire/go-engine/azure/core v0.1.1
 	github.com/skolldire/go-engine/config v0.1.0
-	github.com/skolldire/go-engine/config/viper v0.1.0
+	github.com/skolldire/go-engine/config/viper v0.1.1
 	github.com/skolldire/go-engine/database/atomic v0.1.0
-	github.com/skolldire/go-engine/database/redis/native v0.1.0
-	github.com/skolldire/go-engine/database/sqlite v0.1.0
+	github.com/skolldire/go-engine/database/redis/native v0.1.1
+	github.com/skolldire/go-engine/database/sqlite v0.1.1
 	github.com/skolldire/go-engine/engine v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/appconfig v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/appsync/events v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/bedrock v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/comprehend v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/dynamodbstreams v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/elasticache v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/firehose v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/function v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/kinesis v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/kms v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/location/places v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/location/routes v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/opensearch v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/queue v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/rekognition v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/s3vectors v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/sagemaker v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/sts v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/textract v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/transcribe v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/verifiedpermissions v0.1.0
-	github.com/skolldire/go-engine/engine/providers/sqlite v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/appconfig v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/appsync/events v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/bedrock v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/comprehend v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/dynamodbstreams v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/elasticache v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/firehose v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/function v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/kinesis v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/kms v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/location/places v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/location/routes v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/opensearch v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/queue v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/rekognition v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/s3vectors v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/sagemaker v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/sts v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/textract v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/transcribe v0.1.1
+	github.com/skolldire/go-engine/engine/providers/aws/verifiedpermissions v0.1.1
+	github.com/skolldire/go-engine/engine/providers/sqlite v0.1.1
 	github.com/skolldire/go-engine/health v0.1.0
 	github.com/skolldire/go-engine/idempotency v0.1.0
 	github.com/skolldire/go-engine/idempotency/sqlite v0.1.0
 	github.com/skolldire/go-engine/inbox v0.1.0
 	github.com/skolldire/go-engine/inbox/sqlite v0.1.0
-	github.com/skolldire/go-engine/llm v0.2.0
-	github.com/skolldire/go-engine/llm/bedrock v0.2.0
-	github.com/skolldire/go-engine/llm/openai v0.2.0
+	github.com/skolldire/go-engine/llm v0.2.1
+	github.com/skolldire/go-engine/llm/bedrock v0.2.1
+	github.com/skolldire/go-engine/llm/openai v0.2.1
 	github.com/skolldire/go-engine/outbox v0.1.0
 	github.com/skolldire/go-engine/outbox/sqlite v0.1.0
-	github.com/skolldire/go-engine/presets/aws v0.1.0
-	github.com/skolldire/go-engine/presets/full v0.1.0
+	github.com/skolldire/go-engine/presets/aws v0.1.1
+	github.com/skolldire/go-engine/presets/full v0.1.1
 	github.com/skolldire/go-engine/presets/httpapi v0.1.0
-	github.com/skolldire/go-engine/ratelimit/redis v0.1.0
+	github.com/skolldire/go-engine/ratelimit/redis v0.1.1
 	github.com/skolldire/go-engine/router v0.1.0
-	github.com/skolldire/go-engine/telemetry/otel v0.1.0
+	github.com/skolldire/go-engine/telemetry/otel v0.1.1
 	github.com/skolldire/go-engine/validation v0.1.0
-	github.com/skolldire/go-engine/validation/playground v0.1.0
+	github.com/skolldire/go-engine/validation/playground v0.1.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
@@ -323,15 +323,15 @@ require (
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/sagikazarmark/locafero v0.12.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	github.com/skolldire/go-engine/aws/elasticache v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/sts v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/elasticache v0.1.1 // indirect
+	github.com/skolldire/go-engine/aws/sts v0.1.1 // indirect
 	github.com/skolldire/go-engine/client v0.1.0 // indirect
 	github.com/skolldire/go-engine/concurrency v0.1.0 // indirect
-	github.com/skolldire/go-engine/engine/providers/redis v0.1.0 // indirect
-	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.0 // indirect
+	github.com/skolldire/go-engine/engine/providers/redis v0.1.1 // indirect
+	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.1 // indirect
 	github.com/skolldire/go-engine/retry v0.2.0 // indirect
 	github.com/skolldire/go-engine/router/operations v0.1.0 // indirect
-	github.com/skolldire/go-engine/router/otel v0.1.0 // indirect
+	github.com/skolldire/go-engine/router/otel v0.1.1 // indirect
 	github.com/spf13/afero v1.16.1 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect

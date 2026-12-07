@@ -12,9 +12,9 @@ replace github.com/skolldire/go-engine/config => ../../../../../../config
 
 require (
 	github.com/skolldire/go-engine/config v0.1.0
-	github.com/skolldire/go-engine/database/mysql v0.1.0
+	github.com/skolldire/go-engine/database/mysql v0.1.1
 	github.com/skolldire/go-engine/engine v0.1.0
-	github.com/skolldire/go-engine/engine/providers/mysql v0.1.0
+	github.com/skolldire/go-engine/engine/providers/mysql v0.1.1
 )
 
 require (

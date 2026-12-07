@@ -5,8 +5,8 @@ go 1.27.0
 replace github.com/skolldire/go-engine/aws/appsync/events => ../../../../../../aws/appsync/events
 
 require (
-	github.com/skolldire/go-engine/aws/appsync/events v0.1.0
-	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/appsync/events v0.1.1
+	github.com/skolldire/go-engine/aws/core v0.1.1
 )
 
 require (

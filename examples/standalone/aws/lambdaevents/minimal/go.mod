@@ -4,8 +4,8 @@ go 1.27.0
 
 require (
 	github.com/aws/aws-lambda-go v1.55.1
-	github.com/skolldire/go-engine/aws/lambdaevents v0.1.0
-	github.com/skolldire/go-engine/aws/queue v0.2.0
+	github.com/skolldire/go-engine/aws/lambdaevents v0.1.1
+	github.com/skolldire/go-engine/aws/queue v0.2.1
 )
 
 require (
@@ -31,9 +31,9 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/dynamodbstreams v0.2.0 // indirect
-	github.com/skolldire/go-engine/aws/kinesis v0.2.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.1 // indirect
+	github.com/skolldire/go-engine/aws/dynamodbstreams v0.2.1 // indirect
+	github.com/skolldire/go-engine/aws/kinesis v0.2.1 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 )

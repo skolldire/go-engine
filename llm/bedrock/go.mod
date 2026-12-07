@@ -7,9 +7,9 @@ require (
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29
 	github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.64.3
 	github.com/aws/smithy-go v1.28.13
-	github.com/skolldire/go-engine/aws/bedrock v0.2.0
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/llm v0.2.0
+	github.com/skolldire/go-engine/aws/bedrock v0.2.1
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/llm v0.2.1
 )
 
 require (

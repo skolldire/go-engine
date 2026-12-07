@@ -2,7 +2,7 @@ module example.com/rpc-grpc-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/rpc/grpc v0.1.0
+require github.com/skolldire/go-engine/rpc/grpc v0.1.1
 
 require (
 	golang.org/x/net v0.63.0 // indirect

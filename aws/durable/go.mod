@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/aws/durable
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/table v0.3.0
+	github.com/skolldire/go-engine/aws/table v0.3.1
 	github.com/skolldire/go-engine/outbox v0.1.0
 )
 
@@ -26,7 +26,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
-	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.1 // indirect
 )
 
 replace github.com/skolldire/go-engine/aws/table => ../table

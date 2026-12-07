@@ -2,7 +2,7 @@ module example.com/l12-sqlite-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/gorm/sqlite v0.1.0
+require github.com/skolldire/go-engine/database/gorm/sqlite v0.1.1
 
 require (
 	github.com/jinzhu/inflection v1.0.0 // indirect

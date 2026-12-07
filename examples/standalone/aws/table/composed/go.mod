@@ -3,8 +3,8 @@ module example.com/aws-table-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/table v0.3.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/table v0.3.1
 )
 
 require (

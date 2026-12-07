@@ -5,8 +5,8 @@ go 1.27.0
 replace github.com/skolldire/go-engine/aws/location/places => ../../../../../../aws/location/places
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/location/places v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/location/places v0.1.1
 )
 
 require (

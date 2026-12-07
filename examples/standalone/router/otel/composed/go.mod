@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/router v0.1.0
-	github.com/skolldire/go-engine/router/otel v0.1.0
+	github.com/skolldire/go-engine/router/otel v0.1.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0

@@ -6,11 +6,11 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/service/rds v1.136.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/rds v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/rds v0.1.1
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/database/atomic v0.1.0
-	github.com/skolldire/go-engine/database/postgres v0.1.0
+	github.com/skolldire/go-engine/database/postgres v0.1.1
 	github.com/skolldire/go-engine/engine v0.1.0
 )
 
