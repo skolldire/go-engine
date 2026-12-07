@@ -2,7 +2,7 @@ module example.com/l11-atomic-composed
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/sqlite v0.1.1
+require github.com/skolldire/go-engine/database/sqlite v0.1.2
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

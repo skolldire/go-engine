@@ -11,6 +11,8 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sdk "github.com/aws/aws-sdk-go-v2/service/transcribe"
+	"github.com/aws/aws-sdk-go-v2/service/transcribe/schemas"
+	"github.com/aws/smithy-go/transport/http/protocol/awsjson"
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/aws/storage"
 	"github.com/skolldire/go-engine/aws/transcribe"
@@ -31,7 +33,9 @@ func checkSupportTranscription(t *testing.T, ctx context.Context, session *core.
 		t.Fatalf("submit WAV: HTTP %d %s (%v)", status, body, err)
 	}
 	id := started.Job.ID
-	service := sdk.NewFromConfig(session.Raw())
+	service := sdk.NewFromConfig(session.Raw(), func(opts *sdk.Options) {
+		opts.Protocol = awsjson.New11(schemas.Transcribe)
+	})
 	deliveryCleanup(t, func(ctx context.Context) error {
 		_, err := service.DeleteTranscriptionJob(ctx, &sdk.DeleteTranscriptionJobInput{TranscriptionJobName: aws.String(string(id))})
 		return err

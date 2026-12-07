@@ -2,13 +2,12 @@ package transcribe
 
 import (
 	"context"
-	"io"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"path"
 	"testing"
 
-	"github.com/aws/smithy-go/encoding/cbor"
 	"github.com/skolldire/go-engine/aws/core"
 )
 
@@ -17,43 +16,36 @@ func TestStartAndStatus(t *testing.T) {
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "fixture-secret")
 	t.Setenv("AWS_SESSION_TOKEN", "")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/cbor")
-		w.Header().Set("Smithy-Protocol", "rpc-v2-cbor")
-		data, err := io.ReadAll(r.Body)
-		if err != nil {
+		if r.URL.Path != "/" || r.Header.Get("Content-Type") != "application/x-amz-json-1.1" {
+			t.Errorf("unexpected request protocol: %s %s", r.URL.Path, r.Header.Get("Content-Type"))
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-amz-json-1.1")
+		var req struct {
+			TranscriptionJobName, LanguageCode, MediaFormat, OutputBucketName, OutputKey string
+			Media                                                                        struct{ MediaFileURI string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
 			w.WriteHeader(400)
 			return
 		}
-		value, err := cbor.Decode(data)
-		req, ok := value.(cbor.Map)
-		if err != nil || !ok {
-			t.Errorf("invalid CBOR request: %v", err)
-			w.WriteHeader(400)
-			return
-		}
-		if req["TranscriptionJobName"] != cbor.String("voice-1") {
+		if req.TranscriptionJobName != "voice-1" {
 			t.Errorf("wrong job %+v", req)
 		}
-		job := cbor.Map{"TranscriptionJobName": cbor.String("voice-1"), "LanguageCode": cbor.String("en-US")}
-		switch path.Base(r.URL.Path) {
-		case "StartTranscriptionJob":
-			media, _ := req["Media"].(cbor.Map)
-			if media["MediaFileUri"] != cbor.String("s3://recordings/voice%20note.wav") ||
-				req["OutputBucketName"] != cbor.String("transcripts") || req["OutputKey"] != cbor.String("transcripts/voice-1.json") ||
-				req["LanguageCode"] != cbor.String("en-US") || req["MediaFormat"] != cbor.String("wav") {
+		switch r.Header.Get("X-Amz-Target") {
+		case "Transcribe.StartTranscriptionJob":
+			if req.Media.MediaFileURI != "s3://recordings/voice%20note.wav" || req.OutputBucketName != "transcripts" || req.OutputKey != "transcripts/voice-1.json" || req.LanguageCode != "en-US" || req.MediaFormat != "wav" {
 				t.Errorf("unexpected request %+v", req)
 			}
-			job["TranscriptionJobStatus"] = cbor.String("IN_PROGRESS")
-		case "GetTranscriptionJob":
-			job["TranscriptionJobStatus"] = cbor.String("COMPLETED")
-			job["Transcript"] = cbor.Map{"TranscriptFileUri": cbor.String("https://example.com/untrusted.json")}
+			fmt.Fprint(w, `{"TranscriptionJob":{"TranscriptionJobName":"voice-1","TranscriptionJobStatus":"IN_PROGRESS","LanguageCode":"en-US"}}`)
+		case "Transcribe.GetTranscriptionJob":
+			fmt.Fprint(w, `{"TranscriptionJob":{"TranscriptionJobName":"voice-1","TranscriptionJobStatus":"COMPLETED","LanguageCode":"en-US","Transcript":{"TranscriptFileUri":"https://example.com/untrusted.json"}}}`)
 		default:
 			t.Error("unexpected operation")
 			w.WriteHeader(400)
-			return
 		}
-		_, _ = w.Write(cbor.Encode(cbor.Map{"TranscriptionJob": job}))
 	}))
 	defer server.Close()
 	ctx := t.Context()

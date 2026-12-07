@@ -638,6 +638,30 @@ The AWS Emulator integration uses a synthetic recording of “Please check
 my order.” The image used by the test produces the completed JSON artifact
 with empty text. The adapter tests separately verify decoding nonempty text.
 
+#### Verify Transcribe against real AWS from staging
+
+This opt-in test uploads the same synthetic WAV to S3, runs a real
+Transcribe job, and checks the typed transcript for the job ID and the word
+`order`. Run it from the assembled app directory with staging credentials.
+
+```sh
+GO_ENGINE_TEST_AWS_TRANSCRIBE=1 \
+GO_ENGINE_TEST_AWS_REGION=us-east-1 \
+GO_ENGINE_TEST_TRANSCRIBE_INPUT_BUCKET=staging-transcribe-input \
+GO_ENGINE_TEST_TRANSCRIBE_OUTPUT_BUCKET=staging-transcribe-output \
+go test -race -count=1 -timeout 12m -run '^TestAWSStagingTranscription$' -v .
+```
+
+Use existing staging buckets in the selected region and the standard AWS
+credential chain. The staging role needs Transcribe start, get, and delete
+permissions. Grant S3 object read, write, and delete access to
+`voice/go-engine-staging-*.wav` and `transcripts/go-engine-staging-*.json`
+as applicable, including permissions required to read the input and write the
+output during transcription. The test ignores SDK endpoint overrides, uses a
+unique job ID, and attempts to clean up the job and objects when it finishes.
+Configure expiry on these prefixes to cover interrupted runs and noncurrent
+object versions. Running this test uses billable AWS resources.
+
 ### Look up delivery addresses
 
 Merge these settings into the existing YAML to enable the address routes.
