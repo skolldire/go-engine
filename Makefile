@@ -166,3 +166,11 @@ check-%: FORCE
 	@./scripts/modules/run-alias.sh "$@"
 bench-%: FORCE
 	@./scripts/modules/run-alias.sh "$@"
+
+.PHONY: coverage-check-affected
+coverage-check-affected:
+	@set -e; selected=""; \
+	for pkg in $(CRITICAL_PKGS); do \
+		if grep -Fxq -e "$$pkg" -e "$$pkg/integration" "$(AFFECTED_MODULES)"; then selected="$$selected $$pkg"; fi; \
+	done; \
+	if [ -n "$$selected" ]; then $(MAKE) coverage-check CRITICAL_PKGS="$$selected"; fi

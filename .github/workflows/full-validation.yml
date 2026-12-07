@@ -1,0 +1,24 @@
+name: Full Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI Pipeline
+    uses: ./.github/workflows/ci.yml
+
+  lint:
+    name: Lint Code
+    uses: ./.github/workflows/lint.yml
+
+  integration:
+    name: Integration Tests
+    uses: ./.github/workflows/integration.yml
+
+  makefile:
+    name: Makefile CI
+    uses: ./.github/workflows/makefile.yml

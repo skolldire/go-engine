@@ -66,6 +66,25 @@ remote-free disposable clone, which is removed on exit. No tag is created,
 moved or deleted in the real repository by these verification commands.
 
 
+## Pull request validation
+
+Unit and integration tests on pull requests use the changed paths and the
+reverse dependency graph of tracked Go modules. The selector compares the PR
+base SHA with the checked-out merge result and includes standalone consumers
+and harnesses. Shared changes such as the workspace, module catalog or CI
+scripts, and failures to resolve the impact, select the full validation.
+The selected unit tests run once with the race detector. Lint and vulnerability
+scanning retain their repository-wide scope.
+
+Post-merge workflows run full validation. PR results do not satisfy the
+release gate.
+
+To run all four validation workflows manually, open **Actions → Full
+Validation → Run workflow**, select the target branch in **Use workflow
+from**, and start the run. This uses the selected branch's commit for all
+four workflows. Manual validation runs are excluded from release gating,
+which only accepts post-merge push runs on master.
+
 ## Automatic module releases
 
 Merging a pull request into `master` starts post-merge validation. The version

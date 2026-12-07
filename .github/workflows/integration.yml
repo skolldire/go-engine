@@ -1,10 +1,15 @@
 name: Integration Tests
 
 on:
+  workflow_call:
   pull_request:
     branches: [main, master]
   push:
     branches: [main, master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   redis:
@@ -23,6 +28,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -30,22 +37,53 @@ jobs:
           go-version: '1.27.x'
           check-latest: true
 
+      - name: Select modules for this PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 scripts/affected-modules.py "$BASE_SHA" > "$RUNNER_TEMP/affected-modules" ||
+            printf '*\n' > "$RUNNER_TEMP/affected-modules"
+
       - name: Run Redis integration tests
         env:
           GO_ENGINE_TEST_REDIS_ADDR: 127.0.0.1:6379
         working-directory: database/redis/native
-        run: go test -race -count=1 -v ./...
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]] ||
+             grep -Fxq -e '*' -e 'database/redis/native' "$RUNNER_TEMP/affected-modules"; then
+            go test -race -count=1 -v ./...
+          fi
 
       - name: Verify shared Redis rate limits
         env:
           GO_ENGINE_TEST_REDIS_ADDR: 127.0.0.1:6379
         working-directory: ratelimit/redis
-        run: go test -race -count=1 -v ./...
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]] ||
+             grep -Fxq -e '*' -e 'ratelimit/redis' "$RUNNER_TEMP/affected-modules"; then
+            go test -race -count=1 -v ./...
+          fi
 
   example-e2e:
     name: AWS Emulator and YAML-driven orders application
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        if: github.event_name == 'pull_request'
+        with:
+          go-version: '1.27.x'
+          check-latest: true
+      - name: Select modules for this PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 scripts/affected-modules.py "$BASE_SHA" > "$RUNNER_TEMP/affected-modules" ||
+            printf '*\n' > "$RUNNER_TEMP/affected-modules"
+          echo "GO_ENGINE_AFFECTED_MODULES=$RUNNER_TEMP/affected-modules" >> "$GITHUB_ENV"
       - run: make example-e2e
       - run: make aws-emulator-test

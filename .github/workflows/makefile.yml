@@ -1,6 +1,7 @@
 name: Makefile CI
 
 on:
+  workflow_call:
   push:
     branches: [ "main", "master" ]
     # Only runs on merge to main/master, not on PRs

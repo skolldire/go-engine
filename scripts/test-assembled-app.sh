@@ -10,6 +10,17 @@ case "$mode" in
       echo "No modules registered for AWS Emulator suite $mode" >&2
       exit 1
     fi
+    if [[ -n "${GO_ENGINE_AFFECTED_MODULES:-}" ]]; then
+      if [[ ! -r "$GO_ENGINE_AFFECTED_MODULES" ]]; then
+        echo 'Affected module list unavailable; running the full suite.' >&2
+      elif ! grep -Fxq '*' "$GO_ENGINE_AFFECTED_MODULES"; then
+        module_dirs=$(awk 'FILENAME == ARGV[1] { selected[$0] = 1; next } $0 in selected'           "$GO_ENGINE_AFFECTED_MODULES" - <<< "$module_dirs")
+        if [[ -z "$module_dirs" ]]; then
+          echo "No affected modules in AWS Emulator suite $mode."
+          exit 0
+        fi
+      fi
+    fi
     ;;
   *) exit 2 ;;
 esac
