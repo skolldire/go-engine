@@ -1,6 +1,7 @@
 name: CI Pipeline
 
 on:
+  workflow_call:
   pull_request:
     branches: [main, master]
     # Runs on every PR to main/master
@@ -13,6 +14,10 @@ env:
   # into a non-reproducible one, and a new advisory can fail an unrelated PR.
   GOVULNCHECK_VERSION: v1.7.0
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Run Unit Tests with Coverage
@@ -20,6 +25,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -27,28 +34,59 @@ jobs:
           go-version: '1.27.x'
           check-latest: true
 
+      - name: Select modules for this PR
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 scripts/affected-modules.py "$BASE_SHA" > "$RUNNER_TEMP/affected-modules" ||
+            printf '*\n' > "$RUNNER_TEMP/affected-modules"
+          cat "$RUNNER_TEMP/affected-modules"
+          if grep -Fxq '*' "$RUNNER_TEMP/affected-modules"; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # go.work binds the modules together, so a change to the core is compiled
       # against every family in the same run.
       - name: Build every module
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: |
           modules=$(./scripts/modules.sh dirs)
           for m in $modules; do (cd "$m" && go build ./...); done
 
       # Offline checks run GOWORK=off and need each module's own build list cached.
       - name: Download module dependencies
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: ./scripts/modules.sh download
 
-      # Fuzz targets are discovered, not listed (D41). On a pull request the
-      # base branch is the baseline, so removing a target fails here instead of
-      # silently shrinking the fuzz campaign.
-      - name: Fetch the base branch for the fuzz baseline
-        if: github.event_name == 'pull_request'
-        run: git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
-
       - name: Check architectural constraints
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         env:
-          FUZZ_BASELINE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          FUZZ_BASELINE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: make catalog-check && make lint-arch && make lint-docs && make check-all-modules
+
+      - name: Validate affected modules
+        if: github.event_name == 'pull_request' && steps.scope.outputs.full != 'true'
+        env:
+          FUZZ_BASELINE_REF: ${{ github.event.pull_request.base.sha }}
+        run: |
+          make catalog-check lint-docs
+          go test ./scripts/modules/import-policy.go ./scripts/modules/import-policy_test.go
+          production=$(./scripts/modules.sh dirs --checks production)
+          workspace=$(./scripts/modules.sh dirs)
+          while IFS= read -r module; do
+            echo "==> validate $module"
+            if grep -Fxq "$module" <<< "$production"; then
+              (cd "$module" && export GOWORK=off && go mod download && go list -m all >/dev/null)
+              ./scripts/check-module.sh "$module" deps
+            fi
+            if grep -Fxq "$module" <<< "$workspace"; then
+              (cd "$module" && go test -race -count=1 ./...)
+            else
+              (cd "$module" && GOWORK=off go test -race -count=1 ./...)
+            fi
+          done < "$RUNNER_TEMP/affected-modules"
 
       # Catches a submodule requiring a core version that was never published.
       # Nothing else can: go.work and the replace directives make it build fine
@@ -63,20 +101,25 @@ jobs:
       # passes every unit test can still make an application impossible to
       # build; this is where that shows up.
       - name: Build and test the example service
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: make example
 
       - name: Report dependency footprint per module
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: make lint-deps
 
       - name: Run Tests with Race Detector
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: make test
 
       - name: Coverage (core module)
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: |
           go test -race -covermode=atomic -coverprofile=coverage.out ./engine/...
           go tool cover -func=coverage.out
 
       - name: Check Coverage File
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         run: |
           if [ ! -f coverage.out ]; then
             echo "Coverage report not found!"
@@ -84,9 +127,15 @@ jobs:
           fi
 
       - name: Enforce minimum coverage on critical packages
-        run: make coverage-check
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request || "${{ steps.scope.outputs.full }}" == true ]]; then
+            make coverage-check
+          else
+            make coverage-check-affected AFFECTED_MODULES="$RUNNER_TEMP/affected-modules"
+          fi
 
       - name: Upload Coverage Report
+        if: github.event_name != 'pull_request' || steps.scope.outputs.full == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: coverage-report
