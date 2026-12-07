@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -74,9 +75,20 @@ func TestAWSEmulatorPartialMapping(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cleanup(t, func(ctx context.Context) error {
-		_, err := sdk.DeleteEventSourceMapping(ctx, &lambdaSDK.DeleteEventSourceMappingInput{UUID: mapping.UUID})
-		return err
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := disableMapping(ctx, sdk, mapping.UUID); err != nil {
+			t.Error(err)
+			return
+		}
+		if err := pollMapping(ctx, "delete event source mapping", func() (bool, error) {
+			_, err := sdk.DeleteEventSourceMapping(ctx, &lambdaSDK.DeleteEventSourceMappingInput{UUID: mapping.UUID})
+			var busy *lambdaTypes.ResourceInUseException
+			return !errors.As(err, &busy), err
+		}); err != nil {
+			t.Error(err)
+		}
 	})
 	config := lambdaevents.DefaultConfig()
 	config.Dependencies.MappingResponses = func(ctx context.Context) ([]string, error) {
@@ -105,7 +117,7 @@ func TestAWSEmulatorPartialMapping(t *testing.T) {
 		t.Fatal(ctx.Err())
 	case <-time.After(10 * time.Second):
 	}
-	if _, err := sdk.UpdateEventSourceMapping(ctx, &lambdaSDK.UpdateEventSourceMappingInput{UUID: mapping.UUID, Enabled: aws.Bool(false)}); err != nil {
+	if err := disableMapping(ctx, sdk, mapping.UUID); err != nil {
 		t.Fatal(err)
 	}
 	output, err := queues.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
@@ -119,6 +131,40 @@ func TestAWSEmulatorPartialMapping(t *testing.T) {
 	count, _ := strconv.Atoi(msg.Attributes["ApproximateReceiveCount"])
 	if aws.ToString(msg.Body) != "retry" || count < 3 {
 		t.Fatalf("expected the failed record after repeated attempts, got body %q and count %d", aws.ToString(msg.Body), count)
+	}
+}
+
+func disableMapping(ctx context.Context, sdk *lambdaSDK.Client, id *string) error {
+	return pollMapping(ctx, "disable event source mapping", func() (bool, error) {
+		mapping, err := sdk.GetEventSourceMapping(ctx, &lambdaSDK.GetEventSourceMappingInput{UUID: id})
+		if err != nil {
+			return true, err
+		}
+		switch aws.ToString(mapping.State) {
+		case "Disabled":
+			return true, nil
+		case "Enabled":
+			_, err := sdk.UpdateEventSourceMapping(ctx, &lambdaSDK.UpdateEventSourceMappingInput{UUID: id, Enabled: aws.Bool(false)})
+			var busy *lambdaTypes.ResourceInUseException
+			return err != nil && !errors.As(err, &busy), err
+		default:
+			return false, nil
+		}
+	})
+}
+
+func pollMapping(ctx context.Context, operation string, check func() (bool, error)) error {
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		if done, err := check(); done {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%s: %w", operation, ctx.Err())
+		case <-ticker.C:
+		}
 	}
 }
 
