@@ -6,7 +6,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue v1.21.26
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.4
-	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
 )
 
 require (

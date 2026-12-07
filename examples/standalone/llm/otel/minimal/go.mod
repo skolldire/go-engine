@@ -3,8 +3,8 @@ module example.com/llm-otel-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/llm v0.2.0
-	github.com/skolldire/go-engine/llm/otel v0.1.0
+	github.com/skolldire/go-engine/llm v0.2.1
+	github.com/skolldire/go-engine/llm/otel v0.1.1
 	go.opentelemetry.io/otel/trace v1.48.0
 )
 

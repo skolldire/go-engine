@@ -161,7 +161,7 @@ jobs:
               continue   # already released; tags are immutable
             fi
             echo "$level $tag" >> /tmp/new.txt
-          done < /tmp/levels.txt
+          done < <(LC_ALL=C sort -k1,1n -k2,2 /tmp/levels.txt)
 
           count=$(wc -l < /tmp/new.txt | tr -d ' ')
           echo "count=$count" >> "$GITHUB_OUTPUT"
@@ -228,8 +228,8 @@ jobs:
             fi
             dir=${tag%/v*}
             if git show "refs/tags/$tag:$dir/RELEASE_NOTES.md" > /tmp/module-release-notes.md; then
-              gh release create "$tag" --verify-tag --title "$tag" --latest=false --notes-file /tmp/module-release-notes.md
+              gh release create "$tag" --verify-tag --title "$tag" --latest --notes-file /tmp/module-release-notes.md
             else
-              gh release create "$tag" --verify-tag --title "$tag" --latest=false --generate-notes
+              gh release create "$tag" --verify-tag --title "$tag" --latest --generate-notes
             fi
-          done < <(sort -k1,1n -k2,2 /tmp/releases.txt)
+          done < /tmp/releases.txt

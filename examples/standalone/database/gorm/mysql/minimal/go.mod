@@ -2,7 +2,7 @@ module example.com/l12-mysql-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/gorm/mysql v0.1.0
+require github.com/skolldire/go-engine/database/gorm/mysql v0.1.1
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect

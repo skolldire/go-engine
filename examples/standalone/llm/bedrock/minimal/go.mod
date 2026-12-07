@@ -3,9 +3,9 @@ module example.com/llm-bedrock-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/bedrock v0.2.0
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/llm/bedrock v0.2.0
+	github.com/skolldire/go-engine/aws/bedrock v0.2.1
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/llm/bedrock v0.2.1
 )
 
 require (
@@ -26,7 +26,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	github.com/skolldire/go-engine/llm v0.2.0 // indirect
+	github.com/skolldire/go-engine/llm v0.2.1 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )
 

@@ -10,7 +10,7 @@ replace github.com/skolldire/go-engine/aws/textract => ../../../../../../../aws/
 
 replace github.com/skolldire/go-engine/engine => ../../../../../../../engine
 
-require github.com/skolldire/go-engine/engine/providers/aws/textract v0.1.0
+require github.com/skolldire/go-engine/engine/providers/aws/textract v0.1.1
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0 // indirect
@@ -29,8 +29,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/textract v1.51.3 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/textract v0.2.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.1 // indirect
+	github.com/skolldire/go-engine/aws/textract v0.2.1 // indirect
 	github.com/skolldire/go-engine/config v0.1.0 // indirect
 	github.com/skolldire/go-engine/engine v0.1.0 // indirect
 )

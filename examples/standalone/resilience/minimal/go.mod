@@ -3,7 +3,7 @@ module example.com/resilience-minimal
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/resilience v0.2.0
+	github.com/skolldire/go-engine/resilience v0.2.1
 	github.com/skolldire/go-engine/retry v0.2.0
 )
 

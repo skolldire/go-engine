@@ -2,7 +2,7 @@ module example.com/l14-redis-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/database/redis/native v0.1.0
+require github.com/skolldire/go-engine/database/redis/native v0.1.1
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect

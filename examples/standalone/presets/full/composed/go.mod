@@ -25,25 +25,25 @@ require (
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/redis/go-redis/v9 v9.24.1 // indirect
-	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
-	github.com/skolldire/go-engine/aws/queue v0.2.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.1 // indirect
+	github.com/skolldire/go-engine/aws/queue v0.2.1 // indirect
 	github.com/skolldire/go-engine/client v0.1.0 // indirect
 	github.com/skolldire/go-engine/concurrency v0.1.0 // indirect
 	github.com/skolldire/go-engine/config v0.1.0 // indirect
 	github.com/skolldire/go-engine/database/atomic v0.1.0 // indirect
-	github.com/skolldire/go-engine/database/redis/native v0.1.0 // indirect
+	github.com/skolldire/go-engine/database/redis/native v0.1.1 // indirect
 	github.com/skolldire/go-engine/engine v0.1.0 // indirect
-	github.com/skolldire/go-engine/engine/providers/aws/queue v0.1.0 // indirect
-	github.com/skolldire/go-engine/engine/providers/redis v0.1.0 // indirect
-	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.0 // indirect
+	github.com/skolldire/go-engine/engine/providers/aws/queue v0.1.1 // indirect
+	github.com/skolldire/go-engine/engine/providers/redis v0.1.1 // indirect
+	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.1 // indirect
 	github.com/skolldire/go-engine/health v0.1.0 // indirect
-	github.com/skolldire/go-engine/presets/aws v0.1.0 // indirect
+	github.com/skolldire/go-engine/presets/aws v0.1.1 // indirect
 	github.com/skolldire/go-engine/presets/httpapi v0.1.0 // indirect
 	github.com/skolldire/go-engine/retry v0.2.0 // indirect
 	github.com/skolldire/go-engine/router v0.1.0 // indirect
 	github.com/skolldire/go-engine/router/operations v0.1.0 // indirect
-	github.com/skolldire/go-engine/router/otel v0.1.0 // indirect
-	github.com/skolldire/go-engine/telemetry/otel v0.1.0 // indirect
+	github.com/skolldire/go-engine/router/otel v0.1.1 // indirect
+	github.com/skolldire/go-engine/telemetry/otel v0.1.1 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.73.0 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect
@@ -94,6 +94,6 @@ replace github.com/skolldire/go-engine/telemetry/otel => ../../../../../telemetr
 
 replace github.com/skolldire/go-engine/client => ../../../../../client
 
-require github.com/skolldire/go-engine/presets/full v0.1.0
+require github.com/skolldire/go-engine/presets/full v0.1.1
 
 replace github.com/skolldire/go-engine/retry => ../../../../../retry

@@ -2,7 +2,7 @@ module example.com/otlpgrpc-minimal
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/telemetry/otlpgrpc v0.1.0
+require github.com/skolldire/go-engine/telemetry/otlpgrpc v0.1.1
 
 require (
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect

@@ -9,7 +9,7 @@ require (
 	github.com/skolldire/go-engine/concurrency v0.1.0
 	github.com/skolldire/go-engine/logging v0.1.0
 	github.com/skolldire/go-engine/ratelimit v0.1.0
-	github.com/skolldire/go-engine/resilience v0.2.0
+	github.com/skolldire/go-engine/resilience v0.2.1
 	github.com/skolldire/go-engine/retry v0.2.0
 )
 

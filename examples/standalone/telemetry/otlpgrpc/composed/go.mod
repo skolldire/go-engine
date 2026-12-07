@@ -5,7 +5,7 @@ go 1.27.0
 replace github.com/skolldire/go-engine/telemetry/otlpgrpc => ../../../../../telemetry/otlpgrpc
 
 require (
-	github.com/skolldire/go-engine/telemetry/otlpgrpc v0.1.0
+	github.com/skolldire/go-engine/telemetry/otlpgrpc v0.1.1
 	go.opentelemetry.io/otel/sdk v1.48.0
 )
 

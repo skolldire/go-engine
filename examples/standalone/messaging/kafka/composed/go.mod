@@ -2,7 +2,7 @@ module example.com/kafka-composed
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/messaging/kafka v0.1.0
+require github.com/skolldire/go-engine/messaging/kafka v0.1.1
 
 require (
 	github.com/klauspost/compress v1.20.5 // indirect

@@ -3,7 +3,7 @@ module github.com/skolldire/go-engine/vector/s3
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/aws/s3vectors v0.2.0
+	github.com/skolldire/go-engine/aws/s3vectors v0.2.1
 	github.com/skolldire/go-engine/vector v0.1.0
 )
 
@@ -23,7 +23,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.8 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
-	github.com/skolldire/go-engine/aws/core v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/core v0.1.1 // indirect
 )
 
 replace github.com/skolldire/go-engine/vector => ..

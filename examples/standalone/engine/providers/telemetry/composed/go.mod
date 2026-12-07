@@ -11,8 +11,8 @@ replace github.com/skolldire/go-engine/engine => ../../../../../../engine
 require (
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
-	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.0
-	github.com/skolldire/go-engine/telemetry/otel v0.1.0
+	github.com/skolldire/go-engine/engine/providers/telemetry v0.1.1
+	github.com/skolldire/go-engine/telemetry/otel v0.1.1
 )
 
 require (

@@ -9,8 +9,8 @@ replace github.com/skolldire/go-engine/aws/function => ../../../../aws/function
 replace github.com/skolldire/go-engine/engine => ../../../../engine
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
-	github.com/skolldire/go-engine/aws/function v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
+	github.com/skolldire/go-engine/aws/function v0.1.1
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
 )

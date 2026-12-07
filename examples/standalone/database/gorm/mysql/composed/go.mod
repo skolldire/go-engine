@@ -3,9 +3,9 @@ module example.com/l12-mysql-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/database/gorm v0.1.0
-	github.com/skolldire/go-engine/database/gorm/mysql v0.1.0
-	github.com/skolldire/go-engine/database/mysql v0.1.0
+	github.com/skolldire/go-engine/database/gorm v0.1.1
+	github.com/skolldire/go-engine/database/gorm/mysql v0.1.1
+	github.com/skolldire/go-engine/database/mysql v0.1.1
 	github.com/skolldire/go-engine/health v0.1.0
 	gorm.io/gorm v1.31.2
 )

@@ -3,9 +3,9 @@ module example.com/azure-core-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/azure/core v0.1.0
-	github.com/skolldire/go-engine/llm v0.2.0
-	github.com/skolldire/go-engine/llm/openai v0.2.0
+	github.com/skolldire/go-engine/azure/core v0.1.1
+	github.com/skolldire/go-engine/llm v0.2.1
+	github.com/skolldire/go-engine/llm/openai v0.2.1
 )
 
 require (

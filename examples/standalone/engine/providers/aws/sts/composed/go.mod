@@ -11,10 +11,10 @@ replace github.com/skolldire/go-engine/aws/sts => ../../../../../../../aws/sts
 replace github.com/skolldire/go-engine/aws/core => ../../../../../../../aws/core
 
 require (
-	github.com/skolldire/go-engine/aws/core v0.1.0
+	github.com/skolldire/go-engine/aws/core v0.1.1
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
-	github.com/skolldire/go-engine/engine/providers/aws/sts v0.1.0
+	github.com/skolldire/go-engine/engine/providers/aws/sts v0.1.1
 )
 
 require (
@@ -33,7 +33,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sts v1.54.0 // indirect
 	github.com/aws/smithy-go v1.28.13 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
-	github.com/skolldire/go-engine/aws/sts v0.1.0 // indirect
+	github.com/skolldire/go-engine/aws/sts v0.1.1 // indirect
 )
 
 replace github.com/skolldire/go-engine/config => ../../../../../../../config

@@ -94,5 +94,6 @@ Makefile CI to pass for that merge result on `master` before reading the
 approved independent versions from `modules.tsv`. Direct pushes do not
 qualify for module releases. It publishes module
 tags in dependency order and creates a GitHub Release for each tag using that
-module's release notes when present. Running it again can complete a missing
+module's release notes when present. Each newly created GitHub Release becomes
+the repository's Latest release. Running it again can complete a missing
 release for an existing tag.
