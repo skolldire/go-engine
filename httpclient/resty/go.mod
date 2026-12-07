@@ -7,6 +7,6 @@ require (
 	github.com/skolldire/go-engine/httpclient v0.1.0
 )
 
-require golang.org/x/net v0.62.0 // indirect
+require golang.org/x/net v0.63.0 // indirect
 
 replace github.com/skolldire/go-engine/httpclient => ..

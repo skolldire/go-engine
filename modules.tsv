@@ -96,7 +96,7 @@ aws/opensearch	github.com/skolldire/go-engine/aws/opensearch	tool	independent	v0
 aws/verifiedpermissions	github.com/skolldire/go-engine/aws/verifiedpermissions	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/verifiedpermissions	-
 aws/s3vectors	github.com/skolldire/go-engine/aws/s3vectors	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/s3vectors,github.com/aws/smithy-go	-
 aws/appsync/events	github.com/skolldire/go-engine/aws/appsync/events	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2	-
-aws/transcribe	github.com/skolldire/go-engine/aws/transcribe	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/transcribe	-
+aws/transcribe	github.com/skolldire/go-engine/aws/transcribe	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/transcribe,github.com/aws/smithy-go	-
 aws/location/places	github.com/skolldire/go-engine/aws/location/places	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/geoplaces	-
 aws/location/routes	github.com/skolldire/go-engine/aws/location/routes	tool	independent	v0.1.0	production	aws/core,github.com/aws/aws-sdk-go-v2/service/georoutes	-
 aws/sagemaker	github.com/skolldire/go-engine/aws/sagemaker	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/sagemakerruntime	-
