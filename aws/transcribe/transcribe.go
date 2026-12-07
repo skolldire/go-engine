@@ -12,7 +12,9 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	sdk "github.com/aws/aws-sdk-go-v2/service/transcribe"
+	"github.com/aws/aws-sdk-go-v2/service/transcribe/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/transcribe/types"
+	"github.com/aws/smithy-go/transport/http/protocol/awsjson"
 	"github.com/skolldire/go-engine/aws/core"
 )
 
@@ -67,7 +69,11 @@ func New(session *core.Session, cfg Config, deps Dependencies) (*Client, error) 
 	if cfg.Language == "" {
 		cfg.Language = DefaultConfig().Language
 	}
-	return &Client{session: session, native: sdk.NewFromConfig(session.Raw()), cfg: cfg, deps: deps}, nil
+	native := sdk.NewFromConfig(session.Raw(), func(opts *sdk.Options) {
+		// AWS Emulator supports Transcribe over AWS JSON 1.1.
+		opts.Protocol = awsjson.New11(schemas.Transcribe)
+	})
+	return &Client{session: session, native: native, cfg: cfg, deps: deps}, nil
 }
 
 // Raw exposes the SDK client for advanced operations.

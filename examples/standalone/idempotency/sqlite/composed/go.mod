@@ -3,7 +3,7 @@ module example.com/idempotency-sqlite-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/database/sqlite v0.1.1
+	github.com/skolldire/go-engine/database/sqlite v0.1.2
 	github.com/skolldire/go-engine/idempotency v0.1.0
 	github.com/skolldire/go-engine/idempotency/sqlite v0.1.0
 )

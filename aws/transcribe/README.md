@@ -17,6 +17,10 @@ explicit empty transcript and rejects a missing transcript field.
 Provision both buckets and configure permissions before use. The default
 language is `en-US`. The application controls storage and when to poll.
 
+The client uses AWS JSON 1.1 with Amazon Transcribe and AWS Emulator. The SDK
+handles request encoding and response decoding. Callers use typed jobs and
+transcripts through the same API in both environments.
+
 For unit tests, use [`transcribetest.Transcriber`](transcribetest/fake.go) and supply callbacks for the operations under test.
 
 Use `Wait` for bounded local polling and `Result` with an injected reader
