@@ -10,7 +10,7 @@ require (
 	github.com/skolldire/go-engine/aws/core v0.1.2
 	github.com/skolldire/go-engine/aws/durable v0.2.2
 	github.com/skolldire/go-engine/aws/queue v0.2.2
-	github.com/skolldire/go-engine/aws/storage v0.3.2
+	github.com/skolldire/go-engine/aws/storage v0.4.0
 	github.com/skolldire/go-engine/aws/table v0.3.2
 	github.com/skolldire/go-engine/aws/textract v0.2.2
 	github.com/skolldire/go-engine/config v0.1.0

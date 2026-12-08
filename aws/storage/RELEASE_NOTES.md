@@ -1,3 +1,8 @@
+# v0.4.0
+
+Add version IDs from server-side writes and presigned downloads pinned to a
+specific object version.
+
 # v0.3.0
 
 Add signed Content-Type, confirmation metadata and version-aware verified upload fakes.

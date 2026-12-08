@@ -60,6 +60,12 @@ type Storage interface {
 	PresignPutURL(context.Context, string, time.Duration) (string, error)
 }
 
+// VersionedStorage writes objects and signs downloads for a specific version.
+type VersionedStorage interface {
+	PutWithVersion(context.Context, string, io.Reader) (string, error)
+	PresignGetVersionURL(context.Context, string, string, time.Duration) (string, error)
+}
+
 // Dependencies contains optional operation middleware.
 type Dependencies struct{ Wrap core.Middleware }
 
@@ -107,20 +113,30 @@ func readBounded(r io.Reader, maxBytes int64) ([]byte, error) {
 
 // Put reads a bounded object before uploading it.
 func (c *Client) Put(ctx context.Context, key string, body io.Reader) error {
+	_, err := c.PutWithVersion(ctx, key, body)
+	return err
+}
+
+// PutWithVersion uploads an object and returns the version ID from that write.
+// An empty ID or "null" means the write did not create a distinct version.
+func (c *Client) PutWithVersion(ctx context.Context, key string, body io.Reader) (string, error) {
 	if err := validateKey(key); err != nil {
-		return err
+		return "", err
 	}
 	if body == nil {
-		return &ConfigError{Field: "Body", Reason: "is required"}
+		return "", &ConfigError{Field: "Body", Reason: "is required"}
 	}
 	b, err := readBounded(body, c.cfg.MaxObjectBytes)
 	if err != nil {
-		return err
+		return "", err
 	}
-	_, err = core.Call(ctx, c.session, c.deps.Wrap, "put object", key, func(ctx context.Context) (*s3.PutObjectOutput, error) {
-		return c.native.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), Body: bytes.NewReader(b)})
+	return core.Call(ctx, c.session, c.deps.Wrap, "put object", key, func(ctx context.Context) (string, error) {
+		out, err := c.native.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), Body: bytes.NewReader(b)})
+		if err != nil {
+			return "", err
+		}
+		return aws.ToString(out.VersionId), nil
 	})
-	return err
 }
 
 // Get downloads up to the configured byte limit.
@@ -200,11 +216,23 @@ func validateSign(key string, ttl time.Duration) error {
 
 // PresignGetURL signs a temporary download URL.
 func (c *Client) PresignGetURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
+	return c.presignGetURL(ctx, key, nil, ttl)
+}
+
+// PresignGetVersionURL signs a temporary download URL for a distinct version.
+func (c *Client) PresignGetVersionURL(ctx context.Context, key, versionID string, ttl time.Duration) (string, error) {
+	if versionID == "" || versionID == "null" {
+		return "", &ConfigError{Field: "VersionID", Reason: "must identify a distinct object version"}
+	}
+	return c.presignGetURL(ctx, key, &versionID, ttl)
+}
+
+func (c *Client) presignGetURL(ctx context.Context, key string, versionID *string, ttl time.Duration) (string, error) {
 	if err := validateSign(key, ttl); err != nil {
 		return "", err
 	}
 	return core.Call(ctx, c.session, c.deps.Wrap, "sign download", key, func(ctx context.Context) (string, error) {
-		out, err := c.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key)}, func(o *s3.PresignOptions) { o.Expires = ttl })
+		out, err := c.presign.PresignGetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), VersionId: versionID}, func(o *s3.PresignOptions) { o.Expires = ttl })
 		if err != nil {
 			return "", err
 		}
