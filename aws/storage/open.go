@@ -83,7 +83,7 @@ func (c *Client) OpenWithOptions(ctx context.Context, key string, opts OpenOptio
 			cancel()
 			var code interface{ ErrorCode() string }
 			var status interface{ HTTPStatusCode() int }
-			if (errors.As(err, &code) && code.ErrorCode() == "PreconditionFailed") || (errors.As(err, &status) && status.HTTPStatusCode() == http.StatusPreconditionFailed) {
+			if isPreconditionFailed(err) {
 				return nil, errors.Join(ErrObjectChanged, err)
 			}
 			if (errors.As(err, &code) && code.ErrorCode() == "InvalidRange") ||

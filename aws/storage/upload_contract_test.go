@@ -117,6 +117,42 @@ func TestFakeVersionedDownloadContract(t *testing.T) {
 	versionedDownloadContract(t, storagetest.New())
 }
 
+func recoverXMLContract(t *testing.T, store storage.ConditionalStorage, open func(context.Context, string, storage.OpenOptions) (*storage.Download, error)) {
+	t.Helper()
+	ctx := t.Context()
+	const key, xml = "pending/invoice.xml", "<invoice>signed</invoice>"
+	version, err := store.PutIfAbsent(ctx, key, strings.NewReader(xml))
+	if err != nil || version == "" || version == "null" {
+		t.Fatalf("write XML: version %q, %v", version, err)
+	}
+
+	// Simulate a restart with the key and checksum persisted, but no version ID.
+	retried, err := store.PutIfAbsent(ctx, key, strings.NewReader("<invoice>replacement</invoice>"))
+	if retried != "" || !errors.Is(err, core.ErrAlreadyExists) {
+		t.Fatalf("repeat write: version %q, %v", retried, err)
+	}
+	digest := sha256.Sum256([]byte(xml))
+	info, err := store.Head(ctx, key)
+	if err != nil || info.VersionID != version || info.Size != int64(len(xml)) ||
+		info.SHA256 != base64.StdEncoding.EncodeToString(digest[:]) {
+		t.Fatalf("recover metadata: %+v, %v", info, err)
+	}
+	download, err := open(ctx, key, storage.OpenOptions{VersionID: info.VersionID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = download.Body.Close() }()
+	body, err := io.ReadAll(download.Body)
+	if err != nil || string(body) != xml {
+		t.Fatalf("recovered XML: %q, %v", body, err)
+	}
+}
+
+func TestFakeRecoverXMLContract(t *testing.T) {
+	store := storagetest.New()
+	recoverXMLContract(t, store, store.OpenWithOptions)
+}
+
 func TestFakeVerifiedUploadContract(t *testing.T) {
 	fake := storagetest.New()
 	uploadContract(t, fake, fake.PutPresigned)
@@ -193,6 +229,9 @@ func TestAWSEmulatorVerifiedUploadContract(t *testing.T) {
 		if err != nil || resp.StatusCode != http.StatusOK || string(body) != "<invoice>original</invoice>" {
 			t.Fatalf("download after overwrite: HTTP %d, %q, %v", resp.StatusCode, body, err)
 		}
+	})
+	t.Run("recover XML after losing the write receipt", func(t *testing.T) {
+		recoverXMLContract(t, client, client.OpenWithOptions)
 	})
 }
 

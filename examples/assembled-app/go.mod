@@ -214,7 +214,7 @@ require (
 	github.com/skolldire/go-engine/aws/secrets v0.1.2
 	github.com/skolldire/go-engine/aws/secretsmanager v0.1.2
 	github.com/skolldire/go-engine/aws/stepfunctions v0.1.2
-	github.com/skolldire/go-engine/aws/storage v0.4.0
+	github.com/skolldire/go-engine/aws/storage v0.5.0
 	github.com/skolldire/go-engine/aws/table v0.3.2
 	github.com/skolldire/go-engine/aws/textract v0.2.2
 	github.com/skolldire/go-engine/aws/transcribe v0.2.2

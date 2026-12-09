@@ -4,6 +4,8 @@ package storage
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -120,6 +122,10 @@ func (c *Client) Put(ctx context.Context, key string, body io.Reader) error {
 // PutWithVersion uploads an object and returns the version ID from that write.
 // An empty ID or "null" means the write did not create a distinct version.
 func (c *Client) PutWithVersion(ctx context.Context, key string, body io.Reader) (string, error) {
+	return c.put(ctx, key, body, false)
+}
+
+func (c *Client) put(ctx context.Context, key string, body io.Reader, onlyIfAbsent bool) (string, error) {
 	if err := validateKey(key); err != nil {
 		return "", err
 	}
@@ -131,7 +137,16 @@ func (c *Client) PutWithVersion(ctx context.Context, key string, body io.Reader)
 		return "", err
 	}
 	return core.Call(ctx, c.session, c.deps.Wrap, "put object", key, func(ctx context.Context) (string, error) {
-		out, err := c.native.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), Body: bytes.NewReader(b)})
+		input := &s3.PutObjectInput{Bucket: aws.String(c.cfg.Bucket), Key: aws.String(key), Body: bytes.NewReader(b)}
+		if onlyIfAbsent {
+			input.IfNoneMatch = aws.String("*")
+			digest := sha256.Sum256(b)
+			input.ChecksumSHA256 = aws.String(base64.StdEncoding.EncodeToString(digest[:]))
+		}
+		out, err := c.native.PutObject(ctx, input)
+		if onlyIfAbsent && isPreconditionFailed(err) {
+			return "", errors.Join(core.ErrAlreadyExists, err)
+		}
 		if err != nil {
 			return "", err
 		}

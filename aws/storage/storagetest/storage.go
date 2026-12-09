@@ -19,9 +19,9 @@ import (
 )
 
 type object struct {
-	body                       []byte
-	created                    time.Time
-	version, contentType, etag string
+	body                               []byte
+	created                            time.Time
+	version, contentType, etag, sha256 string
 }
 
 // Store implements storage.Storage in memory.
@@ -46,6 +46,15 @@ func (s *Store) Put(ctx context.Context, key string, body io.Reader) error {
 
 // PutWithVersion stores a copy of the object and returns its simulated version.
 func (s *Store) PutWithVersion(ctx context.Context, key string, body io.Reader) (string, error) {
+	return s.put(ctx, key, body, false)
+}
+
+// PutIfAbsent stores an object only if its key has no current entry.
+func (s *Store) PutIfAbsent(ctx context.Context, key string, body io.Reader) (string, error) {
+	return s.put(ctx, key, body, true)
+}
+
+func (s *Store) put(ctx context.Context, key string, body io.Reader, onlyIfAbsent bool) (string, error) {
 	if ctx == nil || key == "" || body == nil {
 		return "", core.ErrInvalidInput
 	}
@@ -58,7 +67,22 @@ func (s *Store) PutWithVersion(ctx context.Context, key string, body io.Reader) 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.save(key, b, ""), nil
+	if _, exists := s.objects[key]; onlyIfAbsent && exists {
+		return "", core.ErrAlreadyExists
+	}
+	return s.save(key, b, "", onlyIfAbsent), nil
+}
+
+// Head returns metadata for the current simulated object.
+func (s *Store) Head(ctx context.Context, key string) (storage.ObjectMetadata, error) {
+	item, err := s.find(ctx, key, "")
+	if err != nil {
+		return storage.ObjectMetadata{}, err
+	}
+	return storage.ObjectMetadata{
+		VersionID: item.version, ETag: item.etag, Size: int64(len(item.body)),
+		SHA256: item.sha256,
+	}, nil
 }
 
 // Get retrieves the named entry.
@@ -202,3 +226,5 @@ func (s *Store) OpenWithOptions(ctx context.Context, key string, opts storage.Op
 var _ storage.VersionedStorage = (*Store)(nil)
 
 var _ storage.Streamer = (*Store)(nil)
+
+var _ storage.ConditionalStorage = (*Store)(nil)
