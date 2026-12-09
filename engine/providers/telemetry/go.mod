@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
-	github.com/skolldire/go-engine/telemetry/otel v0.1.1
+	github.com/skolldire/go-engine/telemetry/otel v0.1.2
 )
 
 require (
@@ -21,7 +21,7 @@ require (
 	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/telemetry/otel => ../../../telemetry/otel

@@ -2,10 +2,12 @@ module example.com/llm-composed
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/llm v0.2.1
+require github.com/skolldire/go-engine/llm v0.2.2
 
 require (
+	github.com/dlclark/regexp2 v1.12.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
+	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )
 

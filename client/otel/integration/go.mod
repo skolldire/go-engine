@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/skolldire/go-engine/client v0.1.0
 	github.com/skolldire/go-engine/client/otel v0.1.1
-	github.com/skolldire/go-engine/telemetry/otel v0.1.1
+	github.com/skolldire/go-engine/telemetry/otel v0.1.2
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/metric v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
@@ -20,7 +20,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/client => ../..
