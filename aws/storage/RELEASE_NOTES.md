@@ -1,3 +1,8 @@
+# v0.5.0
+
+Add create-only writes with version receipts and current-object metadata with
+full-object SHA-256 for recovery after a lost write response.
+
 # v0.4.0
 
 Add version IDs from server-side writes and presigned downloads pinned to a

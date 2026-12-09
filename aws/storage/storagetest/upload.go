@@ -23,10 +23,13 @@ type directUpload struct {
 	until       time.Time
 }
 
-func (s *Store) save(key string, body []byte, contentType string) string {
+func (s *Store) save(key string, body []byte, contentType string, storeChecksum bool) string {
 	s.sequence++
 	sum := sha256.Sum256(body)
 	item := object{body: body, created: time.Now(), version: strconv.FormatUint(s.sequence, 10), etag: "\"" + hex.EncodeToString(sum[:]) + "\"", contentType: contentType}
+	if storeChecksum {
+		item.sha256 = base64.StdEncoding.EncodeToString(sum[:])
+	}
 	if s.versions[key] == nil {
 		s.versions[key] = make(map[string]object)
 	}
@@ -115,7 +118,7 @@ func (s *Store) PutPresigned(ctx context.Context, url string, headers http.Heade
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.save(upload.key, body, headers.Get("Content-Type"))
+	s.save(upload.key, body, headers.Get("Content-Type"), true)
 	return nil
 }
 

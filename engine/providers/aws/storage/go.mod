@@ -10,7 +10,7 @@ replace github.com/skolldire/go-engine/engine => ../../../../engine
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.2
-	github.com/skolldire/go-engine/aws/storage v0.4.0
+	github.com/skolldire/go-engine/aws/storage v0.5.0
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/engine v0.1.0
 )

@@ -45,6 +45,16 @@ write uses the same key. The signer needs `s3:GetObjectVersion`. Enable bucket
 versioning before writing objects that need this guarantee. An empty or
 `"null"` version ID cannot be used to sign a version-pinned URL.
 
+Use `PutIfAbsent` for a create-only write that returns the version ID and
+stores a full-object SHA-256. A repeated write to an existing key returns
+`core.ErrAlreadyExists`. If you lose the write response, call `Head` and
+compare its size and Base64 SHA-256 with the values recorded before uploading.
+Use the returned version ID only after both match and the ID identifies a
+distinct version. Read that version with `OpenWithOptions`. This recovery
+assumes the key belongs to one attempt and stays protected from overwrites
+and deletes. `Head` reports the current object and leaves SHA-256 empty when
+a full-object checksum is unavailable.
+
 The `Storage` port exposes `PresignGetURL` for downloads and `PresignPutURL`
 for basic uploads. Confirmation applies to the object returned
 by HEAD. Use a unique key per authorized upload if later requests must refer
