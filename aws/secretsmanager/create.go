@@ -13,7 +13,7 @@ import (
 // ErrSecretConflict indicates that a secret name is already bound to a different value.
 var ErrSecretConflict = errors.New("secret name is already bound to a different value")
 
-var errSecretRequest = errors.New("Secrets Manager request failed")
+var errSecretRequest = errors.New("request to Secrets Manager failed")
 
 // CreateImmutable creates a named text secret and returns its name for Get.
 // An existing name with the same current text succeeds. A different value
