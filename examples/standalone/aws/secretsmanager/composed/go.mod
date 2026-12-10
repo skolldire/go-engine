@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/aws/core v0.1.3
-	github.com/skolldire/go-engine/aws/secretsmanager v0.2.0
+	github.com/skolldire/go-engine/aws/secretsmanager v0.2.1
 	github.com/skolldire/go-engine/config v0.1.0
 )
 

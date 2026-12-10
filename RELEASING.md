@@ -71,8 +71,10 @@ moved or deleted in the real repository by these verification commands.
 Unit and integration tests on pull requests use the changed paths and the
 reverse dependency graph of tracked Go modules. The selector compares the PR
 base SHA with the checked-out merge result and includes standalone consumers
-and harnesses. Shared changes such as the workspace, module catalog or CI
-scripts, and failures to resolve the impact, select the full validation.
+and harnesses. Version-only catalog changes select the listed modules, and new workspace
+checksums select consumers in the Go dependency graph. Changes to catalog
+structure, workspace configuration or CI scripts select the full validation,
+as do removed, replaced or unattributed checksums and graph resolution failures.
 The selected unit tests run once with the race detector. Lint and vulnerability
 scanning retain their repository-wide scope.
 

@@ -212,7 +212,7 @@ require (
 	github.com/skolldire/go-engine/aws/sagemaker v0.2.3
 	github.com/skolldire/go-engine/aws/scheduler v0.1.3
 	github.com/skolldire/go-engine/aws/secrets v0.1.3
-	github.com/skolldire/go-engine/aws/secretsmanager v0.2.0
+	github.com/skolldire/go-engine/aws/secretsmanager v0.2.1
 	github.com/skolldire/go-engine/aws/stepfunctions v0.1.3
 	github.com/skolldire/go-engine/aws/storage v0.5.1
 	github.com/skolldire/go-engine/aws/table v0.3.3
