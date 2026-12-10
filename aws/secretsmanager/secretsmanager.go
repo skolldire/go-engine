@@ -1,4 +1,4 @@
-// Package secretsmanager retrieves text secrets from AWS Secrets Manager.
+// Package secretsmanager creates and retrieves text secrets from AWS Secrets Manager.
 package secretsmanager
 
 import (
@@ -35,7 +35,7 @@ func (c Config) Validate() error {
 // Dependencies supplies optional operation middleware.
 type Dependencies struct{ Wrap core.Middleware }
 
-// Client reads the current text value of a secret.
+// Client creates and reads text secrets.
 type Client struct {
 	session *core.Session
 	native  *secretsmanager.Client
@@ -57,10 +57,17 @@ func New(session *core.Session, cfg Config, deps Dependencies) (*Client, error) 
 // Raw returns the native client.
 func (c *Client) Raw() *secretsmanager.Client { return c.native }
 
+func (c *Client) validateName(name string) error {
+	if !secretName.MatchString(name) || !strings.HasPrefix(name, c.cfg.Prefix) {
+		return &ConfigError{Field: "Name", Reason: "requires an allowed secret name"}
+	}
+	return nil
+}
+
 // Get reads a text secret by name using its current version.
 func (c *Client) Get(ctx context.Context, name string) (string, error) {
-	if !secretName.MatchString(name) || !strings.HasPrefix(name, c.cfg.Prefix) {
-		return "", &ConfigError{Field: "Name", Reason: "requires an allowed secret name"}
+	if err := c.validateName(name); err != nil {
+		return "", err
 	}
 	return core.CallRead(ctx, c.session, c.wrap, "read secret", "", func(ctx context.Context) (string, error) {
 		result, err := c.native.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{SecretId: aws.String(name)})
