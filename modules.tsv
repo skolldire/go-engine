@@ -60,7 +60,7 @@ engine/providers/kafka	github.com/skolldire/go-engine/engine/providers/kafka	com
 engine/providers/rabbitmq	github.com/skolldire/go-engine/engine/providers/rabbitmq	composition	independent	v0.1.1	production	config,engine,messaging/rabbitmq	-
 aws/storage	github.com/skolldire/go-engine/aws/storage	tool	independent	v0.5.1	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/s3	aws
 aws/secrets	github.com/skolldire/go-engine/aws/secrets	tool	independent	v0.1.3	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/ssm	aws
-aws/secretsmanager	github.com/skolldire/go-engine/aws/secretsmanager	tool	independent	v0.2.0	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/secretsmanager	aws
+aws/secretsmanager	github.com/skolldire/go-engine/aws/secretsmanager	tool	independent	v0.2.1	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/secretsmanager	aws
 aws/pubsub	github.com/skolldire/go-engine/aws/pubsub	tool	independent	v0.1.3	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/sns	aws
 aws/eventbridge	github.com/skolldire/go-engine/aws/eventbridge	tool	independent	v0.1.3	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/eventbridge,github.com/aws/aws-sdk-go-v2/service/sqs	aws
 aws/scheduler	github.com/skolldire/go-engine/aws/scheduler	tool	independent	v0.1.3	production	aws/core,github.com/aws/aws-sdk-go-v2,github.com/aws/aws-sdk-go-v2/service/iam,github.com/aws/aws-sdk-go-v2/service/scheduler,github.com/aws/aws-sdk-go-v2/service/sqs	aws

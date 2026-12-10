@@ -92,11 +92,11 @@ func TestAWSEmulatorCreateImmutable(t *testing.T) {
 	t.Run("lost response", func(t *testing.T) {
 		name := secretTestName(t, client)
 		retry := newSecretClient(t, session)
-		raw := session.Raw()
+		upstream := retry.native.Options().HTTPClient
 		var dropped atomic.Bool
-		retry.native = sdk.NewFromConfig(raw, func(o *sdk.Options) {
+		retry.native = sdk.NewFromConfig(session.Raw(), func(o *sdk.Options) {
 			o.HTTPClient = secretTransport(func(req *http.Request) (*http.Response, error) {
-				resp, err := raw.HTTPClient.Do(req)
+				resp, err := upstream.Do(req)
 				if err == nil && resp.StatusCode == http.StatusOK && strings.HasSuffix(req.Header.Get("X-Amz-Target"), ".CreateSecret") && dropped.CompareAndSwap(false, true) {
 					_, _ = io.Copy(io.Discard, resp.Body)
 					_ = resp.Body.Close()
@@ -112,6 +112,7 @@ func TestAWSEmulatorCreateImmutable(t *testing.T) {
 		if ref, err := retry.CreateImmutable(ctx, name, value, token); err != nil || ref != name {
 			t.Fatalf("retry after a lost response: %v", err)
 		}
+		assertSecret(t, ctx, client, name, value)
 	})
 }
 
