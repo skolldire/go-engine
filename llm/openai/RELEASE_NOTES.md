@@ -1,3 +1,7 @@
+# v0.2.4
+
+Rate limits use the shared Retry-After parser. A present standard header takes precedence over retry-after-ms, including malformed or repeated values.
+
 # v0.2.3
 
 The local fixtures run the shared chat, embedding and structured contracts. No runtime changes.

@@ -8,14 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/retryafter"
 )
 
 const responseLimit = 1 << 20
@@ -175,7 +174,7 @@ func (c *Client) post(ctx context.Context, endpoint string, input any) (*http.Re
 			}
 		}
 		if res.StatusCode == http.StatusTooManyRequests {
-			return nil, &llm.ThrottleError{RetryAfter: retryDelay(res.Header, time.Now()), Cause: status}
+			return nil, retryafter.Throttle(res.Header, true, time.Now(), status)
 		}
 		return nil, status
 	}
@@ -276,24 +275,4 @@ func readStructured(r io.Reader, model string) (json.RawMessage, llm.Summary, er
 		return nil, summary, llm.ErrInvalidResponse
 	}
 	return json.RawMessage(choice.Message.Text), summary, nil
-}
-
-func retryDelay(header http.Header, now time.Time) time.Duration {
-	value := header.Get("Retry-After")
-	if delay, ok := retryDuration(value, time.Second); ok {
-		return delay
-	}
-	if date, err := http.ParseTime(value); err == nil {
-		return max(0, date.Sub(now))
-	}
-	delay, _ := retryDuration(header.Get("retry-after-ms"), time.Millisecond)
-	return delay
-}
-
-func retryDuration(value string, unit time.Duration) (time.Duration, bool) {
-	n, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
-	if err != nil || n < 0 {
-		return 0, false
-	}
-	return time.Duration(min(n, math.MaxInt64/int64(unit))) * unit, true
 }

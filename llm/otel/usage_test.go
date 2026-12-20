@@ -3,10 +3,14 @@ package llmotel
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
+	"time"
 
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/llmtest"
+	"github.com/skolldire/go-engine/llm/retryafter"
+	"github.com/skolldire/go-engine/llm/routing"
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/metric/noop"
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
@@ -69,5 +73,32 @@ func TestTokenMetrics(t *testing.T) {
 	m.fail = true
 	if _, err := base.WithTokenUsage(m); err == nil {
 		t.Fatal("missing initialization error")
+	}
+}
+
+func TestUsageAcrossDestinations(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	meter := &tokenMeter{counts: make(map[string][]int64)}
+	dest := []routing.Destination{}
+	for _, id := range []string{"A", "B"} {
+		d, err := New(Config{"test", id}, tracenoop.NewTracerProvider().Tracer("fixture"), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err = d.WithTokenUsage(meter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reply := llmtest.Replies{Chunks: []string{"ok"}, Chat: llm.ChatResponse{Summary: llm.Summary{Usage: &llm.Usage{InputTokens: 3}}}}
+		if id == "A" {
+			reply = llmtest.Replies{Err: retryafter.Throttle(http.Header{"Retry-After": {"0"}}, false, time.Now(), nil)}
+		}
+		dest = append(dest, routing.Destination{ID: id, Client: d.Chat(llmtest.New(reply))})
+	}
+	var attempts string
+	_, err := routing.Stream(ctx, llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "private"}}}, dest, 2, func(_ context.Context, id string, _ error) error { attempts += id; return nil }, func(string) error { return nil })
+	if err != nil || attempts != "AB" || len(meter.counts["input"]) != 1 || meter.counts["input"][0] != 3 || len(meter.counts["output"]) != 0 {
+		t.Fatal(err, attempts, meter.counts)
 	}
 }

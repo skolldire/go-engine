@@ -8,7 +8,7 @@ require (
 	github.com/aws/smithy-go v1.31.2
 	github.com/skolldire/go-engine/aws/bedrock v0.3.0
 	github.com/skolldire/go-engine/aws/core v0.1.3
-	github.com/skolldire/go-engine/llm v0.3.0
+	github.com/skolldire/go-engine/llm v0.4.0
 )
 
 require (

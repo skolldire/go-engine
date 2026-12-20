@@ -11,9 +11,9 @@ require (
 	github.com/skolldire/go-engine/aws/s3vectors v0.2.3
 	github.com/skolldire/go-engine/config v0.1.0
 	github.com/skolldire/go-engine/config/yaml v0.1.0
-	github.com/skolldire/go-engine/llm v0.3.0
-	github.com/skolldire/go-engine/llm/bedrock v0.3.0
-	github.com/skolldire/go-engine/llm/openai v0.2.3
+	github.com/skolldire/go-engine/llm v0.4.0
+	github.com/skolldire/go-engine/llm/bedrock v0.4.0
+	github.com/skolldire/go-engine/llm/openai v0.2.4
 	github.com/skolldire/go-engine/vector v0.2.0
 	github.com/skolldire/go-engine/vector/pgvector v0.1.1
 	github.com/skolldire/go-engine/vector/s3 v0.1.4

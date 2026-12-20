@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/skolldire/go-engine/llm"
 )
@@ -93,4 +94,33 @@ func CheckStructured[T any](t testContext, p llm.StructuredProvider, req llm.Req
 		t.Fatal("structured generation ignored cancellation")
 	}
 	return result.Summary
+}
+
+// CheckStructuredFailure checks both structured ports against a deterministic
+// failing fixture, including cancellation and an already expired deadline.
+func CheckStructuredFailure(t testContext, p interface {
+	llm.Provider
+	llm.StructuredProvider
+}, want error) {
+	t.Helper()
+	in := llm.Input{Prompt: "test", Schema: []byte(`{"type":"object"}`)}
+	ctx := t.Context()
+	raw, err := p.Converse(ctx, in)
+	if len(raw) != 0 || !errors.Is(err, want) || llm.IsCorrectableResponse(err) {
+		t.Fatal("unexpected structured failure")
+	}
+	raw, _, err = p.ConverseStructured(ctx, in, llm.GenerationOptions{})
+	if len(raw) != 0 || !errors.Is(err, want) || llm.IsCorrectableResponse(err) {
+		t.Fatal("unexpected structured failure with usage")
+	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err = p.Converse(canceled, in); !errors.Is(err, context.Canceled) {
+		t.Fatal("cancellation lost")
+	}
+	expired, stop := context.WithDeadline(ctx, time.Unix(1, 0))
+	defer stop()
+	if _, err = p.Converse(expired, in); !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, llm.ErrTimeout) {
+		t.Fatal("deadline lost")
+	}
 }

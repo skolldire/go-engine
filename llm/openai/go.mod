@@ -2,7 +2,7 @@ module github.com/skolldire/go-engine/llm/openai
 
 go 1.27.0
 
-require github.com/skolldire/go-engine/llm v0.3.0
+require github.com/skolldire/go-engine/llm v0.4.0
 
 require (
 	github.com/dlclark/regexp2 v1.12.0 // indirect

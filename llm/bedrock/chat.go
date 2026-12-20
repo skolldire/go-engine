@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 	awsbedrock "github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/retryafter"
 )
 
 var _ llm.ChatProvider = (*Client)(nil)
@@ -20,6 +23,9 @@ func (c *Client) Chat(ctx context.Context, in llm.ChatRequest) (llm.ChatResponse
 	if err := in.Validate(); err != nil {
 		return llm.ChatResponse{}, err
 	}
+	if err := c.checkChat(Chat, in); err != nil {
+		return llm.ChatResponse{}, err
+	}
 	result, err := c.aws.ConverseText(ctx, nativeText(in))
 	return llm.ChatResponse{Text: result.Text, Summary: summary(result)}, conversationError(err)
 }
@@ -30,6 +36,9 @@ func (c *Client) Stream(ctx context.Context, in llm.ChatRequest, yield func(stri
 		return llm.Summary{}, &llm.ConfigError{Field: "stream", Reason: "requires a context and a text callback"}
 	}
 	if err := in.Validate(); err != nil {
+		return llm.Summary{}, err
+	}
+	if err := c.checkChat(Stream, in); err != nil {
 		return llm.Summary{}, err
 	}
 	var consumerErr error
@@ -93,6 +102,10 @@ func conversationError(err error) error {
 	case errors.Is(err, core.ErrTimeout), errors.Is(err, context.DeadlineExceeded):
 		return errors.Join(llm.ErrTimeout, err)
 	case errors.Is(err, core.ErrThrottled):
+		var response *smithyhttp.ResponseError
+		if errors.As(err, &response) && response.Response != nil && response.Response.Response != nil {
+			return retryafter.Throttle(response.Response.Header, false, time.Now(), err)
+		}
 		return &llm.ThrottleError{Cause: err}
 	default:
 		return err

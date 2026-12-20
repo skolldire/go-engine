@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/llmtest"
+	"github.com/skolldire/go-engine/llm/retryafter"
 )
 
 func route(id string, now time.Time, reply llmtest.Replies) candidate {
@@ -100,10 +102,11 @@ func TestFallbackBoundary(t *testing.T) {
 		err         error
 		limit, want int
 	}{
-		{"throttle", nil, &llm.ThrottleError{}, 2, 1},
+		{"missing", nil, &llm.ThrottleError{}, 2, 0},
+		{"explicit zero", nil, retryafter.Throttle(http.Header{"Retry-After": {"0"}}, false, now, nil), 2, 1},
 		{"delay", nil, &llm.ThrottleError{RetryAfter: time.Minute}, 2, 0},
-		{"visible", []string{"partial"}, &llm.ThrottleError{}, 2, 0},
-		{"budget", nil, &llm.ThrottleError{}, 1, 0},
+		{"visible", []string{"partial"}, retryafter.Throttle(http.Header{"Retry-After": {"0"}}, false, now, nil), 2, 0},
+		{"budget", nil, retryafter.Throttle(http.Header{"Retry-After": {"0"}}, false, now, nil), 1, 0},
 		{"timeout", nil, context.DeadlineExceeded, 2, 0},
 		{"blocked", nil, llm.ErrFiltered, 2, 0},
 		{"unknown", nil, errors.New("503"), 2, 0},

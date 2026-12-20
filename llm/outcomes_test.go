@@ -52,6 +52,10 @@ func TestDecodeToolArguments(t *testing.T) {
 	type query struct{ ID int }
 	tool := Tool{Name: "lookup", Schema: []byte(`{"type":"object","required":["ID"],"properties":{"ID":{"type":"integer","minimum":1}}}`)}
 	call := ToolCall{ID: "call-1", Name: "lookup", Arguments: []byte(`{"ID":7}`)}
+	request := TurnRequest{Tools: []Tool{tool}}
+	if err := request.ValidateToolCalls([]ToolCall{call, call}); !errors.Is(err, ErrInvalidResponse) {
+		t.Fatal("accepted duplicate tool call")
+	}
 	if q, err := DecodeToolArguments[query](tool, call); err != nil || q.ID != 7 {
 		t.Fatal(q, err)
 	}

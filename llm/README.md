@@ -130,3 +130,43 @@ It returns the first summary for optional metadata assertions. Use local
 fixtures only. The helper performs multiple calls. For quality comparisons
 use a held-out dataset and application scoring, as demonstrated in the
 [paired evaluation example](../examples/standalone/llm/composed/evaluation_test.go).
+
+## Throttling and controlled stream fallback
+
+Use `retryafter.Inspect(err)` from the optional `llm/retryafter` package.
+A zero duration alone cannot distinguish a missing header from an explicit
+zero. Only Immediate and Expired allow a new admission check. Pending
+reports a duration, Overflow saturates it, and Missing or Invalid require a
+separate decision. Adapters never sleep on this hint.
+
+Inspect walks the concrete error tree through both Unwrap signatures.
+Without a marker it returns Missing. A single marker keeps its state even
+among ordinary errors. Two occurrences return Invalid in either order,
+including repeated references to the same marker. Custom As projections
+cannot create evidence. Wrap the original error with %w to preserve it.
+
+```go
+now := time.Unix(1700000000, 0).UTC()
+zero := retryafter.Throttle(http.Header{"Retry-After": {"0"}}, false, now, nil)
+wait := retryafter.Throttle(http.Header{"Retry-After": {"3"}}, false, now, nil)
+fmt.Println(retryafter.Inspect(errors.Join(zero, wait))) // invalid
+fmt.Println(retryafter.Inspect(errors.Join(wait, zero))) // invalid
+
+blocked := errors.Join(zero, llm.ErrInvalidInput)
+fmt.Println(retryafter.Inspect(blocked)) // zero
+// routing.Stream still blocks fallback because the request is invalid.
+```
+
+The state describes timing only. A caller must never use it alone to resend.
+
+`routing.Stream` accepts a context with deadline, a valid chat request,
+unique destinations, a positive total attempt limit, a mandatory admission
+callback and a chunk callback. Check authorization, residency, controls,
+outstanding effects and reserve shared capacity on every admission. Give
+aliases of one destination the same ID. The limit counts adapter calls.
+Instrument the transport separately for SDK attempts. Never install a second
+retry loop around a visible stream. Count positive reported usage once per
+attempt. Keep absent usage unknown until external reconciliation.
+
+See the [consumer](../examples/standalone/llm/composed/routing.go) and
+[Bedrock configuration example](../examples/assembled-app/model_reload_test.go).

@@ -8,11 +8,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/llmtest"
+	"github.com/skolldire/go-engine/llm/retryafter"
+	"github.com/skolldire/go-engine/llm/routing"
 )
 
 func TestChatAndStreaming(t *testing.T) {
@@ -80,7 +83,9 @@ func TestChatAndStreaming(t *testing.T) {
 }
 
 func TestThrottleRetryAfter(t *testing.T) {
+	var a, b atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		a.Add(1)
 		w.Header().Set("Retry-After", "3")
 		w.WriteHeader(http.StatusTooManyRequests)
 	}))
@@ -99,9 +104,23 @@ func TestThrottleRetryAfter(t *testing.T) {
 		!errors.As(err, &status) || status.Code != 429 {
 		t.Fatal(err)
 	}
-	if delay := retryDelay(http.Header{"Retry-After-Ms": {"250"}}, time.Now()); delay != 250*time.Millisecond {
-		t.Fatal(delay)
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { b.Add(1); w.WriteHeader(503) }))
+	defer other.Close()
+	cfg.Endpoint = other.URL
+	alt, err := New(cfg, Dependencies{})
+	if err != nil {
+		t.Fatal(err)
 	}
+	if a.Swap(0) != 1 {
+		t.Fatal("unexpected chat attempts")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	_, err = routing.Stream(ctx, req, []routing.Destination{{ID: "A", Client: client}, {ID: "B", Client: alt}}, 2, func(context.Context, string, error) error { return nil }, func(string) error { return nil })
+	if a.Load() != 1 || b.Load() != 0 || !errors.As(err, &throttle) || throttle.RetryAfter != 3*time.Second || retryafter.Inspect(err) != retryafter.Pending || !errors.As(err, &status) || status.Code != 429 {
+		t.Fatal(a.Load(), b.Load(), err)
+	}
+
 }
 
 func TestStreamAbortAndTruncation(t *testing.T) {
@@ -121,4 +140,73 @@ func FuzzChatStream(f *testing.F) {
 	f.Fuzz(func(_ *testing.T, input string) {
 		_, _ = readStream(strings.NewReader(input), "test", func(string) error { return nil })
 	})
+}
+
+func TestFailureContract(t *testing.T) {
+	for _, tc := range []struct {
+		finish, refusal string
+		want            error
+	}{
+		{"length", "", llm.ErrTruncated}, {"content_filter", "", llm.ErrFiltered}, {"stop", "declined", llm.ErrRefused}, {"429", "", llm.ErrThrottled},
+	} {
+		t.Run(tc.finish, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tc.finish == "429" {
+					w.Header().Set("Retry-After", "3")
+					w.WriteHeader(429)
+					return
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": tc.finish, "message": map[string]string{"content": "{}", "refusal": tc.refusal}}}})
+			}))
+			defer srv.Close()
+			cfg := DefaultConfig()
+			cfg.Endpoint, cfg.Model = srv.URL, "deployment"
+			c, err := New(cfg, Dependencies{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			llmtest.CheckStructuredFailure(t, c, tc.want)
+		})
+	}
+}
+
+func TestSlowReaderCancellation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	closed := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(closed)
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: "+`{"choices":[{"delta":{"content":"first"}}]}`+"\n\n")
+		if err := http.NewResponseController(w).Flush(); err != nil {
+			t.Error(err)
+		}
+		select {
+		case <-r.Context().Done():
+		case <-time.After(2 * time.Second):
+			t.Error("client did not disconnect")
+		}
+	}))
+	defer srv.Close()
+	defer cancel()
+	cfg := DefaultConfig()
+	cfg.Endpoint, cfg.Model = srv.URL, "fixture"
+	client, err := New(cfg, Dependencies{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	_, err = client.Stream(ctx, llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "test"}}}, func(string) error {
+		count++
+		cancel()
+		select {
+		case <-closed:
+		case <-time.After(time.Second):
+			t.Error("transport still open")
+		}
+		return ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) || count != 1 {
+		t.Fatal(err, count)
+	}
 }

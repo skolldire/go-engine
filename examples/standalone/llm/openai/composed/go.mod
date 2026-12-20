@@ -3,8 +3,8 @@ module example.com/llm-openai-composed
 go 1.27.0
 
 require (
-	github.com/skolldire/go-engine/llm v0.3.0
-	github.com/skolldire/go-engine/llm/openai v0.2.3
+	github.com/skolldire/go-engine/llm v0.4.0
+	github.com/skolldire/go-engine/llm/openai v0.2.4
 )
 
 require (

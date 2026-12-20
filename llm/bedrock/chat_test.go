@@ -97,6 +97,9 @@ func writeEvent(t *testing.T, dst io.Writer, kind, payload string) {
 }
 
 func bedrockFixtureClient(t *testing.T, endpoint string) *bedrock.Client {
+	return fixtureStrategy(t, endpoint, bedrock.New)
+}
+func fixtureStrategy(t *testing.T, endpoint string, build func(*awsbedrock.Client) (*bedrock.Client, error)) *bedrock.Client {
 	t.Helper()
 	t.Setenv("AWS_ACCESS_KEY_ID", "testing")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "testing")
@@ -109,7 +112,7 @@ func bedrockFixtureClient(t *testing.T, endpoint string) *bedrock.Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := bedrock.New(native)
+	client, err := build(native)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +127,7 @@ func TestRateLimit(t *testing.T) {
 	}))
 	defer srv.Close()
 	client := bedrockFixtureClient(t, srv.URL)
+	llmtest.CheckStructuredFailure(t, client, llm.ErrThrottled)
 	_, err := client.Chat(t.Context(), llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "hello"}}})
 	if !errors.Is(err, llm.ErrThrottled) || !errors.Is(err, core.ErrThrottled) {
 		t.Fatal(err)
@@ -137,6 +141,7 @@ func TestPhysicalAttempts(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				sends.Add(1)
 				w.Header().Set("X-Amzn-Errortype", map[int]string{429: "ThrottlingException", 503: "ServiceUnavailableException"}[status])
+				w.Header().Set("Retry-After", "3")
 				w.WriteHeader(status)
 				_, _ = io.WriteString(w, `{"message":"unavailable"}`)
 			}))
@@ -146,6 +151,10 @@ func TestPhysicalAttempts(t *testing.T) {
 			turn := llm.TurnRequest{Turns: []llm.Turn{{Role: llm.RoleUser, Parts: []llm.Part{{Text: "hello"}}}}}
 			check := func(err error) {
 				t.Helper()
+				var throttle *llm.ThrottleError
+				if status == 429 && (!errors.As(err, &throttle) || throttle.RetryAfter != 3*time.Second || !errors.Is(err, core.ErrThrottled) || !errors.Is(err, llm.ErrThrottled)) {
+					t.Errorf("wrong throttle: %#v", throttle)
+				}
 				if n := sends.Swap(0); n != 1 || err == nil {
 					t.Fatalf("got %d sends, error %v", n, err)
 				}

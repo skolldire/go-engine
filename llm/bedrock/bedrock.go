@@ -14,6 +14,7 @@ import (
 type Client struct {
 	aws          *awsbedrock.Client
 	nativeSchema bool
+	validation   *validation
 }
 
 var _ llm.Provider = (*Client)(nil)
@@ -39,21 +40,8 @@ func NewWithJSONSchema(client *awsbedrock.Client) (*Client, error) {
 
 // Converse returns structured JSON from the configured model.
 func (c *Client) Converse(ctx context.Context, in llm.Input) (json.RawMessage, error) {
-	if c.nativeSchema {
-		body, _, err := c.ConverseStructured(ctx, in, llm.GenerationOptions{})
-		return body, err
-	}
-	if ctx == nil {
-		return nil, &llm.ConfigError{Field: "context", Reason: "is required"}
-	}
-	if err := in.Validate(); err != nil {
-		return nil, err
-	}
-	body, err := awsbedrock.ConverseJSON(ctx, c.aws, awsbedrock.Request[json.RawMessage]{
-		System: in.System, Prompt: in.Prompt, Schema: in.Schema,
-		Validate: func(json.RawMessage) error { return nil },
-	})
-	return body, conversationError(err)
+	body, _, err := c.ConverseStructured(ctx, in, llm.GenerationOptions{})
+	return body, err
 }
 
 // ConverseStructured returns structured output and completion metadata.
@@ -70,6 +58,15 @@ func (c *Client) ConverseStructured(ctx context.Context, in llm.Input, opts llm.
 	if opts.MaxTokens != nil && *opts.MaxTokens == 0 {
 		return nil, llm.Summary{}, llm.ErrUnsupported
 	}
+	if c.validation != nil {
+		var features []string
+		if in.System != "" {
+			features = append(features, "system")
+		}
+		if err := c.checkGeneration(Structured, opts, features...); err != nil {
+			return nil, llm.Summary{}, err
+		}
+	}
 	settings := awsbedrock.GenerationOptions{MaxTokens: opts.MaxTokens}
 	if opts.Temperature != nil {
 		temp := float32(*opts.Temperature)
@@ -85,6 +82,8 @@ func (c *Client) ConverseStructured(ctx context.Context, in llm.Input, opts llm.
 	details := summary(meta)
 	if err != nil {
 		switch details.FinishReason {
+		case "refusal", "refused":
+			err = errors.Join(llm.ErrRefused, err)
 		case "length":
 			err = errors.Join(llm.ErrTruncated, err)
 		case "content_filter":

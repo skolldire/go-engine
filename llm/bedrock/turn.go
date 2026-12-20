@@ -21,9 +21,12 @@ import (
 
 var _ llm.TurnProvider = (*Client)(nil)
 
-func (c *Client) turnInput(in llm.TurnRequest) (sdk.ConverseInput, error) {
+func (c *Client) turnInput(op Operation, in llm.TurnRequest) (sdk.ConverseInput, error) {
 	var out sdk.ConverseInput
 	if err := in.Validate(); err != nil {
+		return out, err
+	}
+	if err := c.checkTurn(op, in); err != nil {
 		return out, err
 	}
 	out.ModelId = aws.String(c.aws.ModelID())
@@ -169,7 +172,7 @@ func (c *Client) CompleteTurn(ctx context.Context, in llm.TurnRequest) (llm.Turn
 	if ctx == nil {
 		return llm.TurnResult{}, &llm.ConfigError{Field: "context", Reason: "is required"}
 	}
-	input, err := c.turnInput(in)
+	input, err := c.turnInput(Turn, in)
 	if err != nil {
 		return llm.TurnResult{}, err
 	}
@@ -232,7 +235,7 @@ func (c *Client) StreamTurn(ctx context.Context, in llm.TurnRequest, yield func(
 	if ctx == nil || yield == nil {
 		return llm.TurnResult{}, &llm.ConfigError{Field: "stream", Reason: "requires a context and callback"}
 	}
-	input, err := c.turnInput(in)
+	input, err := c.turnInput(StreamTurn, in)
 	if err != nil {
 		return llm.TurnResult{}, err
 	}

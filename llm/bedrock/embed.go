@@ -27,6 +27,9 @@ func (c *Client) Embed(ctx context.Context, in llm.EmbeddingRequest) (llm.Embedd
 		if err := ctx.Err(); err != nil {
 			return llm.EmbeddingResponse{}, err
 		}
+		if err := c.check(Embed, 0); err != nil {
+			return llm.EmbeddingResponse{}, err
+		}
 		embedding, err := c.aws.EmbedText(ctx, text)
 		if err != nil {
 			return llm.EmbeddingResponse{}, fmt.Errorf("embedding %d: %w", i, conversationError(err))

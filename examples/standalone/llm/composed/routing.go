@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"errors"
+	"strconv"
 	"sync/atomic"
 	"time"
 
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/routing"
 )
 
 // The application owns evidence and authorization. A route is bound to a
@@ -87,28 +89,18 @@ func (r *routes) publish(ctx context.Context, candidates ...candidate) error {
 	return nil
 }
 
-// Only a provider-declared throttle without a retry delay permits switching.
-// The shared deadline and call limit apply across candidates. No inner retries.
+// Use the same admission policy for the primary and every alternative.
 func (r *routes) stream(ctx context.Context, req llm.ChatRequest, limit int, yield func(string) error) (llm.Summary, error) {
-	var result llm.Summary
 	list := r.current.Load()
-	if _, ok := ctx.Deadline(); !ok || list == nil || limit < 1 || yield == nil {
-		return result, errors.New("requires deadline, route, budget and callback")
+	if list == nil {
+		return llm.Summary{}, llm.ErrInvalidInput
 	}
-	if err := req.Validate(); err != nil {
-		return result, err
+	destinations := make([]routing.Destination, len(*list))
+	byID := make(map[string]candidate)
+	for i, c := range *list {
+		id := strconv.Itoa(i)
+		byID[id] = c
+		destinations[i] = routing.Destination{ID: id, Client: c.provider}
 	}
-	var err error
-	for _, c := range (*list)[:min(limit, len(*list))] {
-		if e := r.check(ctx, c); e != nil {
-			return result, e
-		}
-		visible := false
-		result, err = c.provider.Stream(ctx, req, func(s string) error { visible = true; return yield(s) })
-		var throttle *llm.ThrottleError
-		if visible || ctx.Err() != nil || !errors.As(err, &throttle) || throttle.RetryAfter != 0 || errors.Is(err, llm.ErrFiltered) || errors.Is(err, llm.ErrRefused) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return result, err
-		}
-	}
-	return result, err
+	return routing.Stream(ctx, req, destinations, limit, func(ctx context.Context, id string, _ error) error { return r.check(ctx, byID[id]) }, yield)
 }

@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
+	"os"
+
 	awsbedrock "github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/bedrock"
-	"log"
-	"os"
 )
 
 type Reply struct {

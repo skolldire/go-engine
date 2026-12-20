@@ -114,3 +114,45 @@ func TestAsyncFailure(t *testing.T) {
 		t.Fatal(err, calls.Load())
 	}
 }
+
+func TestResumeAfterLocalDeadline(t *testing.T) {
+	var polls atomic.Int32
+	c := asyncFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.URL.Path != "/async-invoke/"+testARN {
+			t.Error("unexpected operation")
+		}
+		polls.Add(1)
+		_, _ = fmt.Fprintf(w, `{"invocationArn":%q,"status":"Completed","outputDataConfig":{"s3OutputDataConfig":{"s3Uri":"s3://example/out"}}}`, testARN)
+	})
+	ctx, cancel := context.WithDeadline(t.Context(), time.Unix(1, 0))
+	defer cancel()
+	if _, err := c.WaitAsync(ctx, testARN, time.Second); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatal(err)
+	}
+	got, err := c.GetAsync(t.Context(), testARN)
+	if err != nil || got.Status != "Completed" || polls.Load() != 1 {
+		t.Fatal(err, polls.Load())
+	}
+}
+
+func TestAsyncLostReceipt(t *testing.T) {
+	var sends atomic.Int32
+	c := asyncFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ ClientRequestToken string }
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ClientRequestToken != "intent-1" {
+			t.Error("missing original intent")
+		}
+		if sends.Add(1) == 1 {
+			panic(http.ErrAbortHandler)
+		}
+		_, _ = fmt.Fprintf(w, `{"invocationArn":%q}`, testARN)
+	})
+	req := AsyncRequest{Token: "intent-1", Input: map[string]any{"prompt": "private"}, OutputURI: "s3://example/out"}
+	if arn, err := c.StartAsync(t.Context(), req); err == nil || arn != "" || sends.Load() != 1 {
+		t.Fatal("uncertain submission was replayed or reported as successful")
+	}
+	// Simulate a destination that reconciles by the original token.
+	if arn, err := c.StartAsync(t.Context(), req); err != nil || arn != testARN || sends.Load() != 2 {
+		t.Fatal(arn, err, sends.Load())
+	}
+}

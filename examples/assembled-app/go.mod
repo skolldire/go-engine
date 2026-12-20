@@ -253,9 +253,9 @@ require (
 	github.com/skolldire/go-engine/idempotency/sqlite v0.1.0
 	github.com/skolldire/go-engine/inbox v0.1.0
 	github.com/skolldire/go-engine/inbox/sqlite v0.1.0
-	github.com/skolldire/go-engine/llm v0.3.0
-	github.com/skolldire/go-engine/llm/bedrock v0.3.0
-	github.com/skolldire/go-engine/llm/openai v0.2.3
+	github.com/skolldire/go-engine/llm v0.4.0
+	github.com/skolldire/go-engine/llm/bedrock v0.4.0
+	github.com/skolldire/go-engine/llm/openai v0.2.4
 	github.com/skolldire/go-engine/outbox v0.1.0
 	github.com/skolldire/go-engine/outbox/sqlite v0.1.0
 	github.com/skolldire/go-engine/presets/aws v0.1.3

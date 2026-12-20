@@ -1,3 +1,7 @@
+# v0.4.0
+
+NewValidated adds opt-in capability checks. Converse preserves terminal causes through metadata classification. Throttling retains Retry-After from the SDK response.
+
 # v0.3.0
 
 NewWithJSONSchema enables native output at construction. Keep New for forced tool choice. Select a compatible destination before switching strategies.

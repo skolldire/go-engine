@@ -1,3 +1,11 @@
+# v0.4.0
+
+retryafter.Inspect returns Invalid for multiple hint occurrences across the entire error tree, including equal or repeated hints. A single marker retains its state among ordinary errors.
+
+Routing requires a single throttle with an explicit zero or expired hint. Invalid input, multiple causes and nested throttles stop fallback.
+
+Optional routing and retryafter packages provide bounded chat stream fallback and typed header inspection. Existing provider interfaces stay unchanged.
+
 # v0.3.0
 
 llmtest.CheckStructured checks a deterministic local provider without adding requirements to StructuredProvider.

@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/skolldire/go-engine/aws/bedrock v0.3.0
 	github.com/skolldire/go-engine/aws/core v0.1.3
-	github.com/skolldire/go-engine/llm/bedrock v0.3.0
+	github.com/skolldire/go-engine/llm/bedrock v0.4.0
 )
 
 require (
@@ -27,7 +27,7 @@ require (
 	github.com/aws/smithy-go v1.31.2 // indirect
 	github.com/dlclark/regexp2 v1.12.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	github.com/skolldire/go-engine/llm v0.3.0 // indirect
+	github.com/skolldire/go-engine/llm v0.4.0 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )

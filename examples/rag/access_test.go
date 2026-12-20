@@ -112,3 +112,17 @@ func TestRevokedDuringGeneration(t *testing.T) {
 		}
 	}
 }
+
+func TestInventedCitation(t *testing.T) {
+	p := llmtest.New(llmtest.Replies{JSON: []byte(`{"answer":"30 days","source":"invented"}`)})
+	a := access{"a", "policies", "v1", func(string) bool { return true }}
+	store := search{query: func(q vector.Query) []vector.Hit {
+		m := a.filter()
+		m["source"] = "returns"
+		m["text"] = "30 days"
+		return []vector.Hit{{Key: "returns", Metadata: m}}
+	}}
+	if got := retrieve(t.Context(), p, store, []float32{1}, "window?", a); got.Source != "" || got.Answer != "Insufficient evidence." || len(p.Calls().StructuredWithUsage) != 1 {
+		t.Fatal("invented citation escaped")
+	}
+}

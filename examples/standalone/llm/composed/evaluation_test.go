@@ -73,14 +73,14 @@ func TestPairedEvaluation(t *testing.T) {
 				return []byte(`{"category":"billing"}`), nil
 			}
 			if id == "B" && calls == 4 {
-				return []byte(`{}`), nil
+				return []byte(`{"category":"billing"}`), nil
 			}
 			return []byte(`{"category":"access"}`), nil
 		})
 		got, err := e.run(t.Context(), provider, cases)
 		want := scores{4, 4, 4, 1, 0}
 		if id == "B" {
-			want = scores{3, 3, 4, .75, .25}
+			want = scores{4, 3, 4, .75, .25}
 		}
 		if err != nil || got != want {
 			t.Fatal(got, err)

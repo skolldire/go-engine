@@ -44,3 +44,7 @@ The evaluation test measures the mechanics of scoring. Its synthetic corpus
 cannot establish model quality. Replace fixtures with opt-in, approved
 providers in an isolated evaluation environment. Record model revision,
 prompt, schema, corpus version, rubric, repetitions and human disagreements.
+
+The stream example uses llm/routing. Missing or ambiguous Retry-After stops
+the operation. An explicit zero or past HTTP date permits another admission
+before visible output. Keep the original deadline across all destinations.

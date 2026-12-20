@@ -98,20 +98,42 @@ func FuzzConverseSchema(f *testing.F) {
 }
 
 func TestStructuredTerminalFailure(t *testing.T) {
-	for reason, want := range map[string]error{"max_tokens": llm.ErrTruncated, "guardrail_intervened": llm.ErrFiltered} {
-		t.Run(reason, func(t *testing.T) {
-			var requests atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				requests.Add(1)
-				_, _ = io.WriteString(w, `{"output":{"message":{"role":"assistant","content":[]}},"stopReason":"`+reason+`"}`)
-			}))
-			defer server.Close()
-			c := bedrockFixtureClient(t, server.URL)
-			body, _, err := c.ConverseStructured(t.Context(), llm.Input{Prompt: "test", Schema: []byte(`{"type":"object"}`)}, llm.GenerationOptions{})
-			if !errors.Is(err, want) || llm.IsCorrectableResponse(err) || len(body) != 0 || requests.Load() != 1 {
-				t.Fatal(err, requests.Load())
-			}
-		})
+	for name, build := range map[string]func(*awsbedrock.Client) (*bedrock.Client, error){"tool": bedrock.New, "schema": bedrock.NewWithJSONSchema} {
+		for reason, want := range map[string]error{"max_tokens": llm.ErrTruncated, "model_context_window_exceeded": llm.ErrTruncated, "guardrail_intervened": llm.ErrFiltered, "content_filtered": llm.ErrFiltered, "refusal": llm.ErrRefused, "end_turn": llm.ErrInvalidResponse} {
+			t.Run(name+"/"+reason, func(t *testing.T) {
+				for _, content := range []string{`[]`, `[{"text":"{}"}]`} {
+					if reason == "end_turn" && content != `[]` {
+						content = `[{"text":"{"}]`
+					}
+					var requests atomic.Int32
+					srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+						requests.Add(1)
+						_, _ = io.WriteString(w, `{"output":{"message":{"role":"assistant","content":`+content+`}},"stopReason":"`+reason+`","usage":{"inputTokens":2,"outputTokens":1,"totalTokens":3}}`)
+					}))
+					defer srv.Close()
+					c := fixtureStrategy(t, srv.URL, build)
+					ctx := t.Context()
+					req := llm.Request[map[string]any]{Input: llm.Input{Prompt: "test", Schema: []byte(`{"type":"object"}`)}, Validate: func(map[string]any) error { t.Fatal("invalid result delivered"); return nil }}
+					check := func(empty bool, err error) {
+						t.Helper()
+						if n := requests.Swap(0); !empty || n != 1 || !errors.Is(err, want) || llm.IsCorrectableResponse(err) != (want == llm.ErrInvalidResponse) {
+							t.Errorf("want %v, got %v, requests %d", want, err, n)
+						}
+					}
+					raw, err := c.Converse(ctx, req.Input)
+					check(len(raw) == 0, err)
+					raw, meta, err := c.ConverseStructured(ctx, req.Input, llm.GenerationOptions{})
+					check(len(raw) == 0 && meta.Usage != nil && meta.Usage.TotalTokens == 3, err)
+					v, err := llm.ConverseJSON(ctx, c, req)
+					check(v == nil, err)
+					out, err := llm.ConverseJSONWithUsage(ctx, c, req, llm.GenerationOptions{})
+					check(out.Value == nil && out.Usage != nil && out.Usage.TotalTokens == 3, err)
+					if want != llm.ErrInvalidResponse {
+						llmtest.CheckStructuredFailure(t, c, want)
+					}
+				}
+			})
+		}
 	}
 }
 

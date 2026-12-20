@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	awsbedrock "github.com/skolldire/go-engine/aws/bedrock"
 	"github.com/skolldire/go-engine/aws/core"
@@ -47,7 +48,8 @@ func TestEmbeddingsBatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := bedrock.New(native)
+	now := time.Unix(30, 0)
+	client, err := bedrock.NewValidated(native, bedrock.Requirements{bedrock.Embed: {}}, []bedrock.Evidence{fact(native.ModelID(), bedrock.Embed, "InvokeModel", now)}, func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
 	}
