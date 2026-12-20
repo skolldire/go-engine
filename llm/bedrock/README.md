@@ -30,3 +30,22 @@ models. Documents require an accompanying text part. The adapter supplies
 a neutral document name and rejects URL references. A zero output budget
 is rejected explicitly. A batch of N Titan embeddings invokes the model
 N times in order. Any failure rejects the logical batch.
+
+## Policy boundaries
+
+Chat and Stream delegate to the AWS text adapter. CompleteTurn and
+StreamTurn use the native runtime client with the session timeout and
+bypass session middleware. Apply mandatory checks above all ports. The SDK
+retryer configured by core.Load stays disabled. Do not restart a stream
+after a visible fragment. For structured output check truncation and
+filtering before matching a generic invalid response.
+
+## Choosing the structured response strategy
+
+For a model supporting Bedrock native JSON Schema, construct the provider
+with `bedrock.NewWithJSONSchema(awsClient)`. Existing `New` continues to
+force a result tool. Only the two structured operations change. Neither
+constructor probes a destination or retries a rejected request in another
+format. Select a reviewed strategy at assembly and pass the same
+`llm.StructuredProvider` to the application. Use
+`llm.ConverseJSONWithUsage` for local schema and business validation.

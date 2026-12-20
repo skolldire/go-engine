@@ -75,6 +75,9 @@ func copyResult(out llm.TurnResult) llm.TurnResult {
 // ConverseStructured records a structured request and returns configured metadata.
 func (p *Provider) ConverseStructured(ctx context.Context, in llm.Input, opts llm.GenerationOptions) (json.RawMessage, llm.Summary, error) {
 	in.Schema = slices.Clone(in.Schema)
+	if ctx == nil {
+		return nil, llm.Summary{}, llm.ErrInvalidInput
+	}
 	p.mu.Lock()
 	p.calls.StructuredWithUsage = append(p.calls.StructuredWithUsage, StructuredCall{in, copyOptions(opts)})
 	p.mu.Unlock()
@@ -86,6 +89,9 @@ func (p *Provider) ConverseStructured(ctx context.Context, in llm.Input, opts ll
 
 // CompleteTurn returns a configured multimodal or tool-enabled response.
 func (p *Provider) CompleteTurn(ctx context.Context, in llm.TurnRequest) (llm.TurnResult, error) {
+	if ctx == nil {
+		return llm.TurnResult{}, llm.ErrInvalidInput
+	}
 	p.mu.Lock()
 	p.calls.Turns = append(p.calls.Turns, copyTurn(in))
 	p.mu.Unlock()
@@ -97,6 +103,9 @@ func (p *Provider) CompleteTurn(ctx context.Context, in llm.TurnRequest) (llm.Tu
 
 // StreamTurn emits configured fragments before returning the final response.
 func (p *Provider) StreamTurn(ctx context.Context, in llm.TurnRequest, yield func(llm.Fragment) error) (llm.TurnResult, error) {
+	if ctx == nil || yield == nil {
+		return llm.TurnResult{}, llm.ErrInvalidInput
+	}
 	p.mu.Lock()
 	p.calls.TurnStreams = append(p.calls.TurnStreams, copyTurn(in))
 	p.mu.Unlock()

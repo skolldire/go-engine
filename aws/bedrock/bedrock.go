@@ -108,6 +108,17 @@ type GenerationOptions struct {
 
 // ConverseJSONWithMetadata returns validated tool arguments and model metadata.
 func ConverseJSONWithMetadata[T any](ctx context.Context, c *Client, req Request[T], opts GenerationOptions) (T, TextResult, error) {
+	return converseJSON(ctx, c, req, opts, false)
+}
+
+// ConverseJSONWithSchema explicitly requests Bedrock's native JSON Schema
+// output. It does not retry with tool choice or plain text. Use only with
+// a model supporting this format. Validate checks the decoded result locally.
+func ConverseJSONWithSchema[T any](ctx context.Context, c *Client, req Request[T], opts GenerationOptions) (T, TextResult, error) {
+	return converseJSON(ctx, c, req, opts, true)
+}
+
+func converseJSON[T any](ctx context.Context, c *Client, req Request[T], opts GenerationOptions, nativeSchema bool) (T, TextResult, error) {
 	var zero T
 	if strings.TrimSpace(req.Prompt) == "" || len(req.Prompt)+len(req.System) > maxInputBytes || !utf8.ValidString(req.Prompt) || !utf8.ValidString(req.System) {
 		return zero, TextResult{}, &ConfigError{Field: "prompt", Reason: "requires UTF-8 input totaling at most 64 KiB"}
@@ -127,13 +138,22 @@ func ConverseJSONWithMetadata[T any](ctx context.Context, c *Client, req Request
 		ModelId:         aws.String(c.cfg.ModelID),
 		Messages:        []types.Message{{Role: types.ConversationRoleUser, Content: []types.ContentBlock{&types.ContentBlockMemberText{Value: req.Prompt}}}},
 		InferenceConfig: &types.InferenceConfiguration{MaxTokens: maxTokens, Temperature: opts.Temperature},
-		ToolConfig: &types.ToolConfiguration{
+	}
+	payload := toolPayload
+	if nativeSchema {
+		input.OutputConfig = &types.OutputConfig{TextFormat: &types.OutputFormat{
+			Type:      types.OutputFormatTypeJsonSchema,
+			Structure: &types.OutputFormatStructureMemberJsonSchema{Value: types.JsonSchemaDefinition{Name: aws.String(resultTool), Schema: aws.String(string(req.Schema))}},
+		}}
+		payload = schemaPayload
+	} else {
+		input.ToolConfig = &types.ToolConfiguration{
 			Tools: []types.Tool{&types.ToolMemberToolSpec{Value: types.ToolSpecification{
 				Name: aws.String(resultTool), Description: aws.String("Return the final result using the requested response schema."),
 				InputSchema: &types.ToolInputSchemaMemberJson{Value: document.NewLazyDocument(schema)},
 			}}},
 			ToolChoice: &types.ToolChoiceMemberAny{},
-		},
+		}
 	}
 	if req.System != "" {
 		input.System = []types.SystemContentBlock{&types.SystemContentBlockMemberText{Value: req.System}}
@@ -145,12 +165,24 @@ func ConverseJSONWithMetadata[T any](ctx context.Context, c *Client, req Request
 		return zero, TextResult{}, err
 	}
 	meta := TextResult{Model: c.cfg.ModelID, StopReason: string(out.StopReason), Usage: tokenUsage(out.Usage)}
-	body, err := toolPayload(out)
+	body, err := payload(out)
 	if err != nil {
 		return zero, meta, err
 	}
 	value, err := decode(body, req.Validate)
 	return value, meta, err
+}
+
+func schemaPayload(out *sdk.ConverseOutput) ([]byte, error) {
+	message, ok := out.Output.(*types.ConverseOutputMemberMessage)
+	if !ok || out.StopReason != types.StopReasonEndTurn || message.Value.Role != types.ConversationRoleAssistant || len(message.Value.Content) != 1 {
+		return nil, ErrInvalidResponse
+	}
+	text, ok := message.Value.Content[0].(*types.ContentBlockMemberText)
+	if !ok || len(text.Value) > maxInputBytes {
+		return nil, ErrInvalidResponse
+	}
+	return []byte(text.Value), nil
 }
 
 func toolPayload(out *sdk.ConverseOutput) ([]byte, error) {

@@ -734,3 +734,13 @@ runs out of tokens, or `503` if Redis cannot check the quota.
 - An order that already exists without an ownership row is denied to every caller. Give it an owner through an explicit backfill.
 - The search projection always writes the current canonical order, so retrying an older event cannot regress it. The DynamoDB stream projection assigns the same value when the last uncheckpointed record is delivered again.
 - The application runs HTTP and the background event workers within one lifetime.
+
+### Verifying model configuration locally
+
+Run `GOWORK=off go test -race -run '^TestSupportModelConfiguration$' .`.
+The test passes two YAML documents through the application provider and
+compares them with direct injection against a loopback HTTP fixture.
+Changing only `aws.bedrock.instances.support.model_id` builds a new client.
+Previously injected clients keep their original model. The test verifies
+request routing and forced tool choice. It does not certify IAM, physical
+model identity behind profiles or model quality.

@@ -92,3 +92,41 @@ An optional local validator can impose extra application requirements.
 Streaming argument fragments are provisional. Execute an action only after
 validating and authorizing its complete returned call. In the next request,
 send the assistant call and its tool result with the original ID.
+
+## Handling outcomes
+
+Use `ConverseJSONWithUsage` when the result must satisfy a local schema.
+A joined error may match both `ErrInvalidResponse` and a terminal reason.
+`IsCorrectableResponse(err)` excludes known refusals, filtering, truncation,
+invalid requests, unsupported options, cancellation, timeouts and throttling.
+It cannot infer the meaning of an application validator error. Check your
+policy, remaining budget and any external effects before requesting correction.
+Never send a filtered prompt to another destination to bypass the filter.
+
+`EmbedIndividually(ctx, provider, req)` splits a validated request into
+sequential single-text calls. Inspect both the batch error and each item's
+Err. The Index refers to the original input. A failed item can be submitted
+separately under application policy. Persist successes before redelivery.
+Each item can incur a separate charge. Use Embed for native batching.
+Missing Usage stays nil.
+
+After checking the complete turn, decode a finished call with
+`llm.DecodeToolArguments[Query](tool, call)`. Keep validators pure because
+decoding validates again. Never execute streamed argument fragments.
+Bind approval to the authenticated principal, tool version and exact arguments.
+Record intent before dispatch and reconcile uncertain outcomes with the target.
+
+Provider authors can call `llmtest.CheckChat(t, localProvider, request, want)`
+with a deterministic fixture to check text, streaming, early exit and cancellation.
+See the Bedrock and OpenAI chat tests. This helper makes multiple calls.
+
+`llmtest.CheckEmbeddings(t, localProvider, request, want)` compares the
+ordered batch with fixed expected vectors and checks cancellation. Use a
+deterministic local fixture. The function does not print input text or vectors.
+
+`llmtest.CheckStructured(t, fixture, request, options)` verifies a valid
+typed result, rejection by the application validator and cancellation.
+It returns the first summary for optional metadata assertions. Use local
+fixtures only. The helper performs multiple calls. For quality comparisons
+use a held-out dataset and application scoring, as demonstrated in the
+[paired evaluation example](../examples/standalone/llm/composed/evaluation_test.go).

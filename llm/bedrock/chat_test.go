@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/bedrock"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestChatAndStreaming(t *testing.T) {
@@ -80,6 +82,7 @@ func TestChatAndStreaming(t *testing.T) {
 		got.FinishReason != "stop" || got.Model != reply.Model {
 		t.Fatalf("stream = %q %+v, err = %v, cause = %v", text.String(), got, err, errors.Unwrap(err))
 	}
+	llmtest.CheckChat(t, client, request, "Hello world")
 }
 
 func writeEvent(t *testing.T, dst io.Writer, kind, payload string) {
@@ -124,5 +127,39 @@ func TestRateLimit(t *testing.T) {
 	_, err := client.Chat(t.Context(), llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "hello"}}})
 	if !errors.Is(err, llm.ErrThrottled) || !errors.Is(err, core.ErrThrottled) {
 		t.Fatal(err)
+	}
+}
+
+func TestPhysicalAttempts(t *testing.T) {
+	for _, status := range []int{429, 503} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			var sends atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				sends.Add(1)
+				w.Header().Set("X-Amzn-Errortype", map[int]string{429: "ThrottlingException", 503: "ServiceUnavailableException"}[status])
+				w.WriteHeader(status)
+				_, _ = io.WriteString(w, `{"message":"unavailable"}`)
+			}))
+			defer server.Close()
+			client := bedrockFixtureClient(t, server.URL)
+			chat := llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "hello"}}}
+			turn := llm.TurnRequest{Turns: []llm.Turn{{Role: llm.RoleUser, Parts: []llm.Part{{Text: "hello"}}}}}
+			check := func(err error) {
+				t.Helper()
+				if n := sends.Swap(0); n != 1 || err == nil {
+					t.Fatalf("got %d sends, error %v", n, err)
+				}
+			}
+			_, err := client.Chat(t.Context(), chat)
+			check(err)
+			_, err = client.Stream(t.Context(), chat, func(string) error { t.Error("unexpected text"); return nil })
+			check(err)
+			_, err = client.CompleteTurn(t.Context(), turn)
+			check(err)
+			_, err = client.StreamTurn(t.Context(), turn, func(llm.Fragment) error { t.Error("unexpected fragment"); return nil })
+			check(err)
+			_, _, err = client.ConverseStructured(t.Context(), llm.Input{Prompt: "hello", Schema: []byte(`{"type":"object"}`)}, llm.GenerationOptions{})
+			check(err)
+		})
 	}
 }

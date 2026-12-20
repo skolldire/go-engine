@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestChatCompletions(t *testing.T) {
@@ -68,7 +69,7 @@ func TestChatCompletions(t *testing.T) {
 				t.Fatal(err)
 			}
 			type result struct{ Category string }
-			got, err := llm.ConverseJSON(t.Context(), client, llm.Request[result]{
+			req := llm.Request[result]{
 				Input: llm.Input{System: "Classify support tickets.", Prompt: "I was charged twice.", Schema: []byte(`{"type":"object"}`)},
 				Validate: func(got result) error {
 					if got.Category != "billing" {
@@ -76,7 +77,9 @@ func TestChatCompletions(t *testing.T) {
 					}
 					return nil
 				},
-			})
+			}
+			llmtest.CheckStructured(t, client, req, llm.GenerationOptions{})
+			got, err := llm.ConverseJSON(t.Context(), client, req)
 			if err != nil || got.Category != "billing" {
 				t.Fatalf("result = %+v, err = %v", got, err)
 			}

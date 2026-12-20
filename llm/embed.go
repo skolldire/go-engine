@@ -37,3 +37,46 @@ type EmbeddingResponse struct {
 type Embedder interface {
 	Embed(context.Context, EmbeddingRequest) (EmbeddingResponse, error)
 }
+
+// EmbeddingItem records the outcome of one independent request.
+// Usage is nil when the provider did not report consumption.
+type EmbeddingItem struct {
+	Index  int
+	Vector []float32
+	Model  string
+	Usage  *Usage
+	Err    error
+}
+
+// EmbedIndividually opts into one call per input. The result preserves input
+// order, including failed items. Request validation and cancellation are
+// batch errors. On cancellation unstarted items carry the context error.
+// It never retries. Prefer Embed for providers with native batching.
+func EmbedIndividually(ctx context.Context, provider Embedder, req EmbeddingRequest) ([]EmbeddingItem, error) {
+	if ctx == nil || provider == nil {
+		return nil, &ConfigError{"embedding", "requires context and provider"}
+	}
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+	items := make([]EmbeddingItem, len(req.Texts))
+	for i, text := range req.Texts {
+		item := &items[i]
+		item.Index = i
+		if err := ctx.Err(); err != nil {
+			item.Err = err
+			continue
+		}
+		result, err := provider.Embed(ctx, EmbeddingRequest{Texts: []string{text}})
+		item.Model, item.Usage, item.Err = result.Model, result.Usage, err
+		if err != nil {
+			continue
+		}
+		if len(result.Vectors) != 1 || len(result.Vectors[0]) == 0 {
+			item.Err = ErrInvalidResponse
+			continue
+		}
+		item.Vector = result.Vectors[0]
+	}
+	return items, ctx.Err()
+}

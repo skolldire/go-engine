@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestChatAndStreaming(t *testing.T) {
@@ -75,6 +76,7 @@ func TestChatAndStreaming(t *testing.T) {
 		summary.Usage == nil || *summary.Usage != *got.Usage {
 		t.Fatalf("stream: text=%q summary=%+v err=%v", text.String(), summary, err)
 	}
+	llmtest.CheckChat(t, client, request, "Hello world")
 }
 
 func TestThrottleRetryAfter(t *testing.T) {

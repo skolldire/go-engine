@@ -1,3 +1,7 @@
+# v0.2.3
+
+The local fixtures run the shared chat, embedding and structured contracts. No runtime changes.
+
 # v0.2.0
 
 Add structured metadata, multimodal turns and streaming tool arguments for compatible endpoints.

@@ -183,3 +183,18 @@ func (r TurnRequest) Validate() error {
 	}
 	return nil
 }
+
+// DecodeToolArguments checks a completed call against one tool definition
+// and strictly decodes its arguments. It neither approves nor executes a call.
+// Validate the complete turn first to detect duplicate call IDs.
+func DecodeToolArguments[T any](tool Tool, call ToolCall) (T, error) {
+	var zero T
+	if !toolNamePattern.MatchString(tool.Name) || len(tool.Schema) > 16<<10 || !toolObject(tool.Schema) {
+		return zero, &ConfigError{"tool", "requires a valid name and bounded object schema"}
+	}
+	req := TurnRequest{Tools: []Tool{tool}}
+	if err := req.ValidateToolCalls([]ToolCall{call}); err != nil {
+		return zero, err
+	}
+	return decodeResult(call.Arguments, func(T) error { return nil })
+}

@@ -89,3 +89,17 @@ func (e *Failure) Unwrap() []error {
 	}
 	return []error{e.Class, e.Cause}
 }
+
+// IsCorrectableResponse identifies invalid output without a terminal failure.
+// It does not authorize retrying a request or repeating an external effect.
+func IsCorrectableResponse(err error) bool {
+	if !errors.Is(err, ErrInvalidResponse) {
+		return false
+	}
+	for _, terminal := range []error{ErrRefused, ErrFiltered, ErrTruncated, ErrUnsupported, ErrInvalidInput, ErrTimeout, ErrThrottled, context.Canceled, context.DeadlineExceeded} {
+		if errors.Is(err, terminal) {
+			return false
+		}
+	}
+	return true
+}

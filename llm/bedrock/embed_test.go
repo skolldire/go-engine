@@ -12,6 +12,7 @@ import (
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/bedrock"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestEmbeddingsBatch(t *testing.T) {
@@ -52,9 +53,11 @@ func TestEmbeddingsBatch(t *testing.T) {
 	}
 	result, err := client.Embed(t.Context(), llm.EmbeddingRequest{Texts: []string{"a", "bb"}})
 	mu.Lock()
-	defer mu.Unlock()
-	if err != nil || !slices.Equal(inputs, []string{"a", "bb"}) || len(result.Vectors) != 2 || result.Vectors[0][0] != 1 ||
+	snapshot := slices.Clone(inputs)
+	mu.Unlock()
+	if err != nil || !slices.Equal(snapshot, []string{"a", "bb"}) || len(result.Vectors) != 2 || result.Vectors[0][0] != 1 ||
 		result.Vectors[1][0] != 2 || result.Usage == nil || result.Usage.TotalTokens != 3 {
-		t.Fatal(inputs, result, err)
+		t.Fatal(snapshot, result, err)
 	}
+	llmtest.CheckEmbeddings(t, client, llm.EmbeddingRequest{Texts: []string{"a", "bb"}}, result.Vectors)
 }
