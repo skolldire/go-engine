@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"runtime"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -232,36 +232,35 @@ func TestNewDoesNoNetworkOrBackgroundWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	accepted := make(chan struct{}, 16)
-	go func() {
-		for {
-			conn, err := ln.Accept()
-			if err != nil {
-				return
+	defer ln.Close()
+	addr := ln.Addr().String()
+
+	// The bubble checks for leaked workers without counting unrelated goroutines.
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		for range 50 {
+			if _, err := New(valid("http://"+addr), Dependencies{}); err != nil {
+				t.Fatal(err)
 			}
-			accepted <- struct{}{}
-			conn.Close()
 		}
-	}()
-	before := runtime.NumGoroutine()
-	for range 50 {
-		if _, err := New(valid("http://"+ln.Addr().String()), Dependencies{}); err != nil {
-			t.Fatal(err)
+		synctest.Wait()
+		if !time.Now().Equal(start) {
+			t.Fatal("New advanced the test clock")
 		}
-	}
-	if after := runtime.NumGoroutine(); after != before {
-		t.Fatalf("New started goroutines: %d -> %d", before, after)
-	}
-	conn, err := net.Dial("tcp", ln.Addr().String())
+	})
+
+	// The first queued connection must be our probe, never the constructor.
+	probe, err := net.DialTimeout("tcp", addr, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn.Close()
-	<-accepted
-	ln.Close()
-	select {
-	case <-accepted:
+	defer probe.Close()
+	first, err := ln.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	if first.RemoteAddr().String() != probe.LocalAddr().String() {
 		t.Fatal("New opened a connection")
-	default:
 	}
 }
