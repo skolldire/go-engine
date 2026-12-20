@@ -33,7 +33,7 @@ Las reglas aplicables se documentan en [CLAUDE](../CLAUDE.md), [política de com
 
 ### Configuración e inyección
 
-El provider [Open](../engine/providers/aws/bedrock/provider.go) parte de DefaultConfig y decodifica una instancia mediante [DecodeInstance](../engine/config.go). [New](../aws/bedrock/bedrock.go) recibe Config por valor, conserva la sesión y construye el cliente nativo. [llm/bedrock.New](../llm/bedrock/bedrock.go) conserva el puntero al adaptador. La ruta actual del motor usa funciones y Stack. La búsqueda en engine no encontró un tipo AppBuilder. El ejemplo [assembled-app](../examples/assembled-app/app.go) muestra carga inicial, sesión y segunda carga con resolver.
+El provider [Open](../engine/providers/aws/bedrock/provider.go) parte de DefaultConfig y decodifica una instancia mediante [DecodeInstance](../engine/config.go). [New](../aws/bedrock/bedrock.go) recibe Config por valor, conserva la sesión y construye el cliente nativo. [llm/bedrock.New](../llm/bedrock/bedrock.go) conserva el puntero al adaptador. El motor carga la configuración con `engine.Load` y gestiona el cierre de recursos con [`engine.Stack`](../engine/stack.go). El ejemplo [assembled-app](../examples/assembled-app/app.go) muestra carga inicial, sesión y segunda carga con resolver.
 
 Fragmentos ilustrativos con firmas inspeccionadas, sin compilación de estos fragmentos. Los alias awsbr, br, named y yaml corresponden a aws/bedrock, llm/bedrock, engine/providers/aws/bedrock y config/yaml. La aplicación proporciona ctx, sesión ya configurada y sistema de archivos.
 
