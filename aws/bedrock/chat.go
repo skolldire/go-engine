@@ -102,7 +102,7 @@ func (c *Client) StreamText(ctx context.Context, in TextRequest, yield func(stri
 	if err != nil {
 		return TextResult{}, err
 	}
-	return core.Call(ctx, c.session, nil, "converse stream", c.cfg.ModelID, func(ctx context.Context) (TextResult, error) {
+	return c.streamOnceVisible(ctx, yield, func(ctx context.Context, emit func(string) error) (TextResult, error) {
 		out, err := c.native.ConverseStream(ctx, &sdk.ConverseStreamInput{
 			ModelId: input.ModelId, System: input.System, Messages: input.Messages, InferenceConfig: input.InferenceConfig,
 		})
@@ -114,7 +114,7 @@ func (c *Client) StreamText(ctx context.Context, in TextRequest, yield func(stri
 			return TextResult{}, ErrInvalidResponse
 		}
 		defer func() { _ = stream.Close() }()
-		return collectText(ctx, stream.Events(), stream.Err, c.cfg.ModelID, yield)
+		return collectText(ctx, stream.Events(), stream.Err, c.cfg.ModelID, emit)
 	})
 }
 
@@ -159,4 +159,18 @@ func tokenUsage(native *types.TokenUsage) *TokenUsage {
 		return nil
 	}
 	return &TokenUsage{Input: aws.ToInt32(native.InputTokens), Output: aws.ToInt32(native.OutputTokens), Total: aws.ToInt32(native.TotalTokens)}
+}
+
+// Session middleware may re-enter the operation serially. Once a callback has
+// observed a fragment, return the original outcome without replaying the stream.
+func (c *Client) streamOnceVisible(ctx context.Context, yield func(string) error, send func(context.Context, func(string) error) (TextResult, error)) (TextResult, error) {
+	var visible bool
+	var result TextResult
+	var failure error
+	return core.Call(ctx, c.session, nil, "converse stream", c.cfg.ModelID, func(ctx context.Context) (TextResult, error) {
+		if !visible {
+			result, failure = send(ctx, func(part string) error { visible = true; return yield(part) })
+		}
+		return result, failure
+	})
 }

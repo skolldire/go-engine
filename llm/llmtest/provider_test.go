@@ -41,3 +41,8 @@ func TestProviderRecordsIndependentRequests(t *testing.T) {
 		t.Fatal("history was mutated")
 	}
 }
+
+func TestChatContract(t *testing.T) {
+	p := New(Replies{Chat: llm.ChatResponse{Text: "hello"}, Chunks: []string{"he", "llo"}})
+	CheckChat(t, p, llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "say hello"}}}, "hello")
+}

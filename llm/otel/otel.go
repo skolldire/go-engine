@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
 	semconv "go.opentelemetry.io/otel/semconv/v1.41.0"
+	"go.opentelemetry.io/otel/semconv/v1.41.0/genaiconv"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -23,6 +24,7 @@ type Decorator struct {
 	cfg      Config
 	tracer   trace.Tracer
 	duration metric.Float64Histogram
+	tokens   metric.Int64Histogram
 }
 
 // New creates a decorator. The meter is optional.
@@ -39,6 +41,20 @@ func New(cfg Config, tracer trace.Tracer, meter metric.Meter) (Decorator, error)
 		}
 	}
 	return out, nil
+}
+
+// WithTokenUsage returns a copy that records reported positive token counts
+// once per decorated operation. It does not estimate missing counts or cost.
+func (d Decorator) WithTokenUsage(meter metric.Meter) (Decorator, error) {
+	if meter == nil || d.tracer == nil {
+		return d, &llm.ConfigError{Field: "telemetry", Reason: "requires a configured decorator and meter"}
+	}
+	instrument, err := genaiconv.NewClientTokenUsage(meter)
+	if err != nil {
+		return d, err
+	}
+	d.tokens = instrument.Int64Histogram
+	return d, nil
 }
 
 type observation struct {
@@ -85,6 +101,14 @@ func (o *observation) end(ctx context.Context, s llm.Summary, err error) {
 			kind = "timeout"
 		case errors.Is(err, llm.ErrThrottled):
 			kind = "throttled"
+		case errors.Is(err, llm.ErrFiltered):
+			kind = "filtered"
+		case errors.Is(err, llm.ErrRefused):
+			kind = "refused"
+		case errors.Is(err, llm.ErrTruncated):
+			kind = "truncated"
+		case errors.Is(err, llm.ErrUnsupported):
+			kind = "unsupported"
 		case errors.Is(err, llm.ErrInvalidResponse):
 			kind = "invalid_response"
 		}
@@ -92,6 +116,15 @@ func (o *observation) end(ctx context.Context, s llm.Summary, err error) {
 		attrs = append(attrs, semconv.ErrorTypeKey.String(kind))
 	}
 	o.span.SetAttributes(attrs...)
+	if o.owner.tokens != nil && s.Usage != nil {
+		record := func(kind attribute.KeyValue, n int) {
+			if n > 0 {
+				o.owner.tokens.Record(ctx, int64(n), metric.WithAttributes(append(attrs, kind)...))
+			}
+		}
+		record(semconv.GenAITokenTypeInput, s.Usage.InputTokens)
+		record(semconv.GenAITokenTypeOutput, s.Usage.OutputTokens)
+	}
 	if o.owner.duration != nil {
 		o.owner.duration.Record(ctx, time.Since(o.started).Seconds(), metric.WithAttributes(attrs...))
 	}
@@ -157,4 +190,34 @@ func (w embeddings) Embed(ctx context.Context, in llm.EmbeddingRequest) (llm.Emb
 	result, err := w.provider.Embed(ctx, in)
 	o.end(ctx, llm.Summary{Model: result.Model, Usage: result.Usage}, err)
 	return result, err
+}
+
+type chat struct {
+	Decorator
+	provider llm.ChatProvider
+}
+
+// Chat instruments plain chat and streaming calls without collecting content.
+func (d Decorator) Chat(p llm.ChatProvider) llm.ChatProvider { return chat{d, p} }
+
+func (w chat) Chat(ctx context.Context, r llm.ChatRequest) (llm.ChatResponse, error) {
+	ctx, o := w.start(ctx, "chat")
+	v, err := w.provider.Chat(ctx, r)
+	o.end(ctx, v.Summary, err)
+	return v, err
+}
+
+func (w chat) Stream(ctx context.Context, r llm.ChatRequest, yield func(string) error) (llm.Summary, error) {
+	if yield == nil {
+		return llm.Summary{}, &llm.ConfigError{Field: "yield", Reason: "requires a callback"}
+	}
+	ctx, o := w.start(ctx, "chat")
+	v, err := w.provider.Stream(ctx, r, func(s string) error {
+		if s != "" {
+			o.observeFirst()
+		}
+		return yield(s)
+	})
+	o.end(ctx, v, err)
+	return v, err
 }

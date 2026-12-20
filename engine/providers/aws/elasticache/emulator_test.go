@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -13,7 +14,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -164,6 +167,57 @@ func provisionCache(t *testing.T, ctx context.Context, native *sdk.Client, name 
 	}
 }
 
+// The emulator can report an available group before Valkey binds its TLS port.
+// Retry only refused connections within the provisioning context.
+func waitForCacheListener(ctx context.Context, dial func(context.Context) (net.Conn, error)) (net.Conn, error) {
+	for {
+		conn, err := dial(ctx)
+		if !errors.Is(err, syscall.ECONNREFUSED) {
+			return conn, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, errors.Join(ctx.Err(), err)
+		case <-time.After(150 * time.Millisecond):
+		}
+	}
+}
+
+func TestCacheListenerReadiness(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		client, server := net.Pipe()
+		defer func() { _ = client.Close() }()
+		defer func() { _ = server.Close() }()
+		refused := &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
+		attempts := 0
+		conn, err := waitForCacheListener(ctx, func(context.Context) (net.Conn, error) {
+			attempts++
+			if attempts < 3 {
+				return nil, refused
+			}
+			return client, nil
+		})
+		if err != nil || conn != client || attempts != 3 {
+			t.Fatalf("listener startup: attempts=%d, err=%v", attempts, err)
+		}
+		tlsErr := errors.New("TLS handshake failed")
+		_, err = waitForCacheListener(ctx, func(context.Context) (net.Conn, error) {
+			return nil, tlsErr
+		})
+		if !errors.Is(err, tlsErr) || ctx.Err() != nil {
+			t.Fatalf("expected immediate handshake failure, got %v", err)
+		}
+		_, err = waitForCacheListener(ctx, func(context.Context) (net.Conn, error) {
+			return nil, refused
+		})
+		if !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, syscall.ECONNREFUSED) {
+			t.Fatalf("expected deadline and last dial error, got %v", err)
+		}
+	})
+}
+
 func emulatorCacheCA(t *testing.T, ctx context.Context, host string, port int) string {
 	t.Helper()
 	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
@@ -171,7 +225,10 @@ func emulatorCacheCA(t *testing.T, ctx context.Context, host string, port int) s
 	}
 	// #nosec G402 -- pin the certificate from the isolated loopback fixture before testing verified TLS.
 	probe := tls.Dialer{Config: &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}}
-	conn, err := probe.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	conn, err := waitForCacheListener(ctx, func(ctx context.Context) (net.Conn, error) {
+		return probe.DialContext(ctx, "tcp", addr)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

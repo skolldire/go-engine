@@ -25,7 +25,10 @@ case "$mode" in
   *) exit 2 ;;
 esac
 network="go-engine-emulator-$$"
-image=${GO_ENGINE_AWS_EMULATOR_IMAGE:-go-engine-aws-emulator}
+# Qualify new releases against the full suite before changing this pin.
+# 1.0.1338 advertised an available Valkey group without a listening TLS endpoint.
+emulator_version=1.0.961
+image=${GO_ENGINE_AWS_EMULATOR_IMAGE:-go-engine-aws-emulator:$emulator_version}
 redis=
 redis_password='local-test-${literal}-password'
 emulator=
@@ -43,7 +46,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-  docker build -t "$image" -f "$repo/scripts/aws-emulator.Dockerfile" "$scratch"
+  docker build --build-arg "EMULATOR_VERSION=$emulator_version" -t "$image" -f "$repo/scripts/aws-emulator.Dockerfile" "$scratch"
 fi
 if [[ "$mode" == example ]]; then
   redis=$(docker run -d --network "$network" --network-alias redis redis:7-alpine redis-server --requirepass "$redis_password")

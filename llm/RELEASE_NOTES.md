@@ -1,3 +1,9 @@
+# v0.3.0
+
+llmtest.CheckStructured checks a deterministic local provider without adding requirements to StructuredProvider.
+
+Opt into independent embedding results, typed tool decoding, response classification and the local chat contract. Existing provider interfaces remain unchanged.
+
 # v0.2.0
 
 Add typed structured results with usage, turn-based tool calls and multimodal input, and extend llmtest.

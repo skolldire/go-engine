@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/skolldire/go-engine/llm"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestEmbeddingsBatch(t *testing.T) {
@@ -39,6 +40,7 @@ func TestEmbeddingsBatch(t *testing.T) {
 		result.Usage == nil || result.Usage.TotalTokens != 4 {
 		t.Fatal(result, err)
 	}
+	llmtest.CheckEmbeddings(t, client, llm.EmbeddingRequest{Texts: []string{"first", "second"}}, result.Vectors)
 }
 
 func TestRejectMalformedEmbeddingBatch(t *testing.T) {

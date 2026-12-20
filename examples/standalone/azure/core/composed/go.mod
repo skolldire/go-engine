@@ -4,8 +4,8 @@ go 1.27.0
 
 require (
 	github.com/skolldire/go-engine/azure/core v0.1.2
-	github.com/skolldire/go-engine/llm v0.2.2
-	github.com/skolldire/go-engine/llm/openai v0.2.2
+	github.com/skolldire/go-engine/llm v0.3.0
+	github.com/skolldire/go-engine/llm/openai v0.2.3
 )
 
 require (
@@ -19,12 +19,12 @@ require (
 	github.com/kylelemons/godebug v1.1.0 // indirect
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	golang.org/x/crypto v0.60.0 // indirect
-	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/crypto v0.62.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 replace github.com/skolldire/go-engine/azure/core => ../../../../../azure/core

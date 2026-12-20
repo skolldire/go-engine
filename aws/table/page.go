@@ -163,9 +163,15 @@ func (c *Client[T]) queryInput(pk any, opts QueryOptions, index *Index) (dynamod
 }
 
 func (c *Client[T]) query(ctx context.Context, in dynamodb.QueryInput) (*dynamodb.QueryOutput, error) {
-	return core.CallRead(ctx, c.session, c.wrap, "query table", c.name, func(ctx context.Context) (*dynamodb.QueryOutput, error) {
+	out, err := core.CallRead(ctx, c.session, c.wrap, "query table", c.name, func(ctx context.Context) (*dynamodb.QueryOutput, error) {
 		return c.native.Query(ctx, &in)
 	})
+	// A partition key uniquely identifies a row only on a base table
+	// without a sort key. A limit of one can still produce a continuation.
+	if err == nil && c.sk == "" && in.IndexName == nil && len(out.Items) == 1 {
+		out.LastEvaluatedKey = nil
+	}
+	return out, err
 }
 
 func addSort(in *dynamodb.QueryInput, name string, sort SortCondition) error {

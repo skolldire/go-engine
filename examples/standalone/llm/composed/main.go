@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/skolldire/go-engine/llm"
 	"log"
+
+	"github.com/skolldire/go-engine/llm"
 )
 
 type Reply struct {

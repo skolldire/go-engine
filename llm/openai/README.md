@@ -58,3 +58,7 @@ tools, HTTPS or inline image inputs, and named inline PDFs to Chat
 Completions. Endpoint and model support varies. The adapter passes image
 references to the provider and performs no attachment downloads. Embeddings
 send the entire batch in one request and reject missing or duplicate indices.
+
+The local Chat and Stream fixtures also exercise the shared llmtest chat
+contract. Matching this contract does not establish support for tool calls
+or a particular JSON Schema subset on a deployed model.

@@ -11,7 +11,10 @@ import (
 )
 
 // Client uses an existing Bedrock client and its configured model.
-type Client struct{ aws *awsbedrock.Client }
+type Client struct {
+	aws          *awsbedrock.Client
+	nativeSchema bool
+}
 
 var _ llm.Provider = (*Client)(nil)
 
@@ -23,8 +26,23 @@ func New(client *awsbedrock.Client) (*Client, error) {
 	return &Client{aws: client}, nil
 }
 
-// Converse returns structured tool arguments from the configured Bedrock model.
+// NewWithJSONSchema selects native structured output for both JSON methods.
+// New keeps the existing forced-tool strategy. Neither probes the model.
+func NewWithJSONSchema(client *awsbedrock.Client) (*Client, error) {
+	c, err := New(client)
+	if err != nil {
+		return nil, err
+	}
+	c.nativeSchema = true
+	return c, nil
+}
+
+// Converse returns structured JSON from the configured model.
 func (c *Client) Converse(ctx context.Context, in llm.Input) (json.RawMessage, error) {
+	if c.nativeSchema {
+		body, _, err := c.ConverseStructured(ctx, in, llm.GenerationOptions{})
+		return body, err
+	}
 	if ctx == nil {
 		return nil, &llm.ConfigError{Field: "context", Reason: "is required"}
 	}
@@ -38,7 +56,7 @@ func (c *Client) Converse(ctx context.Context, in llm.Input) (json.RawMessage, e
 	return body, conversationError(err)
 }
 
-// ConverseStructured returns tool arguments and completion metadata.
+// ConverseStructured returns structured output and completion metadata.
 func (c *Client) ConverseStructured(ctx context.Context, in llm.Input, opts llm.GenerationOptions) (json.RawMessage, llm.Summary, error) {
 	if ctx == nil {
 		return nil, llm.Summary{}, &llm.ConfigError{Field: "context", Reason: "is required"}
@@ -57,7 +75,11 @@ func (c *Client) ConverseStructured(ctx context.Context, in llm.Input, opts llm.
 		temp := float32(*opts.Temperature)
 		settings.Temperature = &temp
 	}
-	body, meta, err := awsbedrock.ConverseJSONWithMetadata(ctx, c.aws, awsbedrock.Request[json.RawMessage]{
+	invoke := awsbedrock.ConverseJSONWithMetadata[json.RawMessage]
+	if c.nativeSchema {
+		invoke = awsbedrock.ConverseJSONWithSchema[json.RawMessage]
+	}
+	body, meta, err := invoke(ctx, c.aws, awsbedrock.Request[json.RawMessage]{
 		System: in.System, Prompt: in.Prompt, Schema: in.Schema, Validate: func(json.RawMessage) error { return nil },
 	}, settings)
 	details := summary(meta)

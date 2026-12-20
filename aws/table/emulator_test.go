@@ -1,8 +1,11 @@
 package table
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
@@ -16,6 +19,33 @@ import (
 type order struct {
 	ID   string `dynamo:"pk"`
 	Item string
+}
+
+func TestSingleKeyQueryStopsAtUniqueRow(t *testing.T) {
+	t.Setenv("AWS_ACCESS_KEY_ID", "test")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "test")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			ExclusiveStartKey map[string]any
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil || len(request.ExclusiveStartKey) != 0 {
+			http.Error(w, "unexpected query restart", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/x-amz-json-1.0")
+		_, _ = w.Write([]byte(`{"Items":[{"ID":{"S":"42"},"Item":{"S":"pen"}}],"LastEvaluatedKey":{"ID":{"S":"42"}}}`))
+	}))
+	defer server.Close()
+	ctx := t.Context()
+	session, err := core.Load(ctx, core.Config{Region: "us-east-1", Endpoint: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := New[order](session, Config{Name: "orders"}, Dependencies{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkSingleKeyQuery(t, client, Key{PK: "42"})
 }
 
 func TestAWSEmulator(t *testing.T) {
@@ -64,16 +94,7 @@ func TestAWSEmulator(t *testing.T) {
 	if got, err := client.Get(ctx, key); err != nil || got.Item != "pen" {
 		t.Fatal(got, err)
 	}
-	seen := 0
-	for row, err := range client.Query(ctx, "42", QueryOptions{PageSize: 1}) {
-		if err != nil || row.Item != "pen" {
-			t.Fatal(row, err)
-		}
-		seen++
-	}
-	if seen != 1 {
-		t.Fatal(seen)
-	}
+	checkSingleKeyQuery(t, client, key)
 	stale := order{ID: "42", Item: "stale"}
 	if err := client.TransactionConditional(ctx, "", ConditionalWrite[order]{Write: Write[order]{Put: &stale}, Condition: Condition{Attribute: "Item", Equals: "book"}}); !errors.Is(err, ErrConditionFailed) {
 		t.Fatal(err)
@@ -121,5 +142,27 @@ func TestAWSEmulator(t *testing.T) {
 
 	if err := client.Delete(ctx, key); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func checkSingleKeyQuery(t *testing.T, client *Client[order], key Key) {
+	t.Helper()
+	ctx := t.Context()
+	page, err := client.QueryPage(ctx, key.PK, PageOptions{QueryOptions: QueryOptions{PageSize: 1}})
+	if err != nil || len(page.Items) != 1 || page.Items[0].Item != "pen" || page.Next != "" {
+		t.Fatalf("single-key query should end after one row: %+v, %v", page, err)
+	}
+	seen := 0
+	for row, err := range client.Query(ctx, key.PK, QueryOptions{PageSize: 1}) {
+		if err != nil {
+			t.Fatalf("query after %d items: %v", seen, err)
+		}
+		if row.Item != "pen" {
+			t.Fatal(row)
+		}
+		seen++
+	}
+	if seen != 1 {
+		t.Fatal(seen)
 	}
 }

@@ -73,3 +73,35 @@ func ExampleNew() {
 	fmt.Println(err)
 	// Output: <nil>
 }
+
+func TestChatTelemetry(t *testing.T) {
+	backing := noop.NewTracerProvider().Tracer("test")
+	_, base := backing.Start(t.Context(), "test")
+	span := &captureSpan{Span: base}
+	d, err := New(Config{"private", "test"}, captureTracer{backing, span}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := d.Chat(llmtest.New(llmtest.Replies{Chunks: []string{"secret", "second"}, Chat: llm.ChatResponse{Text: "secret"}}))
+	req := llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Text: "secret"}}}
+	if r, e := p.Chat(t.Context(), req); e != nil || r.Text != "secret" {
+		t.Fatal(e)
+	}
+	n := 0
+	_, err = p.Stream(t.Context(), req, func(string) error { n++; return context.Canceled })
+	if err != context.Canceled || n != 1 {
+		t.Fatal(err, n)
+	}
+	first := 0
+	for _, attr := range span.attributes {
+		if attr.Key == "gen_ai.response.time_to_first_chunk" {
+			first++
+		}
+		if strings.Contains(attr.Value.String(), "secret") || strings.HasPrefix(string(attr.Key), "gen_ai.usage.") {
+			t.Fatal(attr.Key)
+		}
+	}
+	if first != 1 {
+		t.Fatal(first)
+	}
+}

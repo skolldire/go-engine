@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/skolldire/go-engine/aws/core"
 	"github.com/skolldire/go-engine/llm"
 	"github.com/skolldire/go-engine/llm/bedrock"
+	"github.com/skolldire/go-engine/llm/llmtest"
 )
 
 func TestBedrockProvider(t *testing.T) {
@@ -93,4 +95,91 @@ func FuzzConverseSchema(f *testing.F) {
 			t.Fatalf("unexpected result: %s, err = %v", got, err)
 		}
 	})
+}
+
+func TestStructuredTerminalFailure(t *testing.T) {
+	for reason, want := range map[string]error{"max_tokens": llm.ErrTruncated, "guardrail_intervened": llm.ErrFiltered} {
+		t.Run(reason, func(t *testing.T) {
+			var requests atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				requests.Add(1)
+				_, _ = io.WriteString(w, `{"output":{"message":{"role":"assistant","content":[]}},"stopReason":"`+reason+`"}`)
+			}))
+			defer server.Close()
+			c := bedrockFixtureClient(t, server.URL)
+			body, _, err := c.ConverseStructured(t.Context(), llm.Input{Prompt: "test", Schema: []byte(`{"type":"object"}`)}, llm.GenerationOptions{})
+			if !errors.Is(err, want) || llm.IsCorrectableResponse(err) || len(body) != 0 || requests.Load() != 1 {
+				t.Fatal(err, requests.Load())
+			}
+		})
+	}
+}
+
+func TestNativeSchema(t *testing.T) {
+	const schema = `{"type":"object","properties":{"value":{"type":"integer"}},"required":["value"],"additionalProperties":false}`
+	t.Setenv("AWS_ACCESS_KEY_ID", "testing")
+	t.Setenv("AWS_SECRET_ACCESS_KEY", "testing")
+	t.Setenv("AWS_SESSION_TOKEN", "")
+	for _, tc := range []struct {
+		name, body, stop string
+		want             error
+	}{
+		{"valid", `{"value":1}`, "end_turn", nil},
+		{"schema", `{"other":1}`, "end_turn", llm.ErrInvalidResponse},
+		{"validator", `{"value":0}`, "end_turn", llm.ErrInvalidResponse},
+		{"truncated", `{"value":1}`, "max_tokens", llm.ErrTruncated},
+		{"blocked", `{"value":1}`, "guardrail_intervened", llm.ErrFiltered},
+		{"malformed", `{"value":`, "end_turn", llm.ErrInvalidResponse},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var sends atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				sends.Add(1)
+				var request struct {
+					ToolConfig   json.RawMessage
+					OutputConfig struct {
+						TextFormat struct {
+							Type      string
+							Structure struct{ JSONSchema struct{ Schema string } }
+						}
+					}
+					InferenceConfig struct{ Temperature *float32 }
+				}
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.ToolConfig != nil || request.OutputConfig.TextFormat.Type != "json_schema" || request.OutputConfig.TextFormat.Structure.JSONSchema.Schema != schema || request.InferenceConfig.Temperature == nil || *request.InferenceConfig.Temperature != 0 {
+					t.Error("unexpected schema request")
+				}
+				if err := json.NewEncoder(w).Encode(map[string]any{"stopReason": tc.stop, "output": map[string]any{"message": map[string]any{"role": "assistant", "content": []any{map[string]string{"text": tc.body}}}}}); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+			session, err := core.Load(t.Context(), core.Config{Region: "us-east-1", Endpoint: server.URL})
+			if err != nil {
+				t.Fatal(err)
+			}
+			c, err := awsbedrock.New(session, awsbedrock.Config{ModelID: "model-a"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			provider, err := bedrock.NewWithJSONSchema(c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			zero := 0.0
+			req := llm.Request[map[string]int]{Input: llm.Input{Prompt: "test", Schema: []byte(schema)}, Validate: func(v map[string]int) error {
+				if v["value"] < 1 {
+					return errors.New("invalid")
+				}
+				return nil
+			}}
+			opts := llm.GenerationOptions{Temperature: &zero}
+			got, err := llm.ConverseJSONWithUsage(t.Context(), provider, req, opts)
+			if !errors.Is(err, tc.want) || sends.Load() != 1 || got.Model != "model-a" || got.Usage != nil || err != nil && got.Value != nil || err == nil && got.Value["value"] != 1 {
+				t.Fatal(err, sends.Load())
+			}
+			if tc.want == nil {
+				llmtest.CheckStructured(t, provider, req, opts)
+			}
+		})
+	}
 }
